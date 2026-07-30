@@ -1,0 +1,2 @@
+class StableEncoder:
+    pass

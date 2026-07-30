@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TZ-mx/Academic-Paper-Agent/schemas/paper-input.schema.json",
+  "title": "Academic Paper Agent canonical input",
+  "type": "object",
+  "required": [
+    "metadata",
+    "methods",
+    "contributions",
+    "metrics",
+    "experiments",
+    "claims",
+    "assets",
+    "citation_seeds",
+    "unknowns",
+    "no_inference_rules",
+    "conflicts"
+  ],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "project_id",
+        "working_title",
+        "paper_root",
+        "target_venue",
+        "template_path",
+        "paper_language",
+        "paper_type",
+        "target_length_words",
+        "generated_by",
+        "input_status",
+        "updated_at",
+        "locked_at",
+        "locked_hash"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "project_id": {
+          "pattern": "^PAPER-[A-Z0-9][A-Z0-9-]*$"
+        },
+        "input_status": {
+          "enum": [
+            "draft",
+            "review_required",
+            "confirmed",
+            "locked"
+          ]
+        },
+        "paper_language": {
+          "enum": [
+            "en",
+            "zh-CN"
+          ]
+        },
+        "target_length_words": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/method"
+      }
+    },
+    "contributions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contribution"
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/metric"
+      }
+    },
+    "experiments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/experiment"
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "citation_seeds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/citationSeed"
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unknown"
+      }
+    },
+    "no_inference_rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/noInference"
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/conflict"
+      }
+    }
+  },
+  "$defs": {
+    "method": {
+      "type": "object",
+      "required": [
+        "method_id",
+        "name",
+        "purpose",
+        "input",
+        "output"
+      ],
+      "properties": {
+        "method_id": {
+          "pattern": "^MTH-[A-Z0-9][A-Z0-9-]*$"
+        }
+      }
+    },
+    "contribution": {
+      "type": "object",
+      "required": [
+        "contribution_id",
+        "type",
+        "text",
+        "status",
+        "claim_ids"
+      ],
+      "properties": {
+        "contribution_id": {
+          "pattern": "^CONTRIB-[A-Z0-9][A-Z0-9-]*$"
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "metric_id",
+        "name",
+        "direction"
+      ],
+      "properties": {
+        "metric_id": {
+          "pattern": "^MET-[A-Z0-9][A-Z0-9-]*$"
+        },
+        "direction": {
+          "enum": [
+            "higher_is_better",
+            "lower_is_better"
+          ]
+        }
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "required": [
+        "experiment_id",
+        "type",
+        "status",
+        "config_paths",
+        "raw_result_paths",
+        "generation_scripts",
+        "metric_ids",
+        "claim_ids"
+      ],
+      "properties": {
+        "experiment_id": {
+          "pattern": "^EXP-[A-Z0-9][A-Z0-9-]*$"
+        },
+        "type": {
+          "enum": [
+            "main",
+            "ablation",
+            "generalization",
+            "robustness",
+            "complexity",
+            "qualitative"
+          ]
+        },
+        "status": {
+          "enum": [
+            "verified",
+            "running",
+            "failed",
+            "placeholder"
+          ]
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "claim_id",
+        "text",
+        "type",
+        "status",
+        "experiment_ids",
+        "citation_ids"
+      ],
+      "properties": {
+        "claim_id": {
+          "pattern": "^CLM-[A-Z0-9][A-Z0-9-]*$"
+        },
+        "status": {
+          "enum": [
+            "verified",
+            "author-claim",
+            "placeholder",
+            "missing"
+          ]
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": [
+        "asset_id",
+        "type",
+        "source",
+        "reference_only"
+      ],
+      "properties": {
+        "asset_id": {
+          "pattern": "^AST-[A-Z0-9][A-Z0-9-]*$"
+        }
+      }
+    },
+    "citationSeed": {
+      "type": "object",
+      "required": [
+        "citation_seed_id",
+        "query",
+        "status"
+      ],
+      "properties": {
+        "citation_seed_id": {
+          "pattern": "^CSEED-[A-Z0-9][A-Z0-9-]*$"
+        }
+      }
+    },
+    "unknown": {
+      "type": "object",
+      "required": [
+        "unknown_id",
+        "content",
+        "blocked_objects"
+      ],
+      "properties": {
+        "unknown_id": {
+          "pattern": "^UNK-[A-Z0-9][A-Z0-9-]*$"
+        }
+      }
+    },
+    "noInference": {
+      "type": "object",
+      "required": [
+        "no_inference_id",
+        "rule",
+        "scope"
+      ],
+      "properties": {
+        "no_inference_id": {
+          "pattern": "^NOINF-[A-Z0-9][A-Z0-9-]*$"
+        }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "required": [
+        "conflict_id",
+        "object",
+        "status"
+      ],
+      "properties": {
+        "conflict_id": {
+          "pattern": "^CONFLICT-[A-Z0-9][A-Z0-9-]*$"
+        },
+        "status": {
+          "enum": [
+            "unresolved",
+            "resolved"
+          ]
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

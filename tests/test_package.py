@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -22,6 +23,7 @@ EXPECTED_SKILLS = {
     "nature-figure",
     "nature-reviewer",
 }
+TEXT_SUFFIXES = {".json", ".md", ".py", ".sty", ".tex", ".yaml", ".yml"}
 
 
 def calculate_skill_hash(skill_directory: Path) -> str:
@@ -33,9 +35,13 @@ def calculate_skill_hash(skill_directory: Path) -> str:
     )
     for path in files:
         relative = path.relative_to(skill_directory).as_posix()
+        content = path.read_bytes()
+        if path.suffix.lower() in TEXT_SUFFIXES:
+            content = content.removeprefix(b"\xef\xbb\xbf")
+            content = content.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
         digest.update(relative.encode("utf-8"))
         digest.update(b"\0")
-        digest.update(path.read_bytes())
+        digest.update(content)
         digest.update(b"\0")
     return digest.hexdigest()
 
@@ -145,6 +151,18 @@ class PluginPackageTests(unittest.TestCase):
             file_count = sum(path.is_file() for path in directory.rglob("*"))
             self.assertEqual(file_count, entry["file_count"])
             self.assertEqual(calculate_skill_hash(directory), entry["sha256"])
+
+    def test_skill_hash_is_stable_across_text_line_endings(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            skill_directory = Path(temporary_directory) / "skill"
+            skill_directory.mkdir()
+            skill_path = skill_directory / "SKILL.md"
+            skill_path.write_bytes(b"line one\nline two\n")
+            lf_hash = calculate_skill_hash(skill_directory)
+            skill_path.write_bytes(b"line one\r\nline two\r\n")
+            crlf_hash = calculate_skill_hash(skill_directory)
+
+            self.assertEqual(lf_hash, crlf_hash)
 
     def test_skill_lock_generator_confirms_current_lock(self) -> None:
         generator = REPO_ROOT / "scripts" / "generate-skill-lock.py"

@@ -56,6 +56,7 @@ SKILL_METADATA = {
         "license": "MIT",
     },
 }
+TEXT_SUFFIXES = {".json", ".md", ".py", ".sty", ".tex", ".yaml", ".yml"}
 
 
 def list_skill_files(skill_directory: Path) -> list[Path]:
@@ -72,9 +73,13 @@ def calculate_skill_hash(skill_directory: Path) -> str:
     digest = hashlib.sha256()
     for path in list_skill_files(skill_directory):
         relative = path.relative_to(skill_directory).as_posix()
+        content = path.read_bytes()
+        if path.suffix.lower() in TEXT_SUFFIXES:
+            content = content.removeprefix(b"\xef\xbb\xbf")
+            content = content.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
         digest.update(relative.encode("utf-8"))
         digest.update(b"\0")
-        digest.update(path.read_bytes())
+        digest.update(content)
         digest.update(b"\0")
     return digest.hexdigest()
 
@@ -96,7 +101,7 @@ def build_lock(skills_root: Path) -> dict[str, object]:
         )
     return {
         "schema_version": "1.0",
-        "hash_algorithm": "sha256(path\\0content\\0)",
+        "hash_algorithm": "sha256(path\\0normalized-content\\0)",
         "skills": entries,
     }
 

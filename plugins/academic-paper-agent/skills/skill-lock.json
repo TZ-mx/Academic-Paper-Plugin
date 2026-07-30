@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "hash_algorithm": "sha256(path\\0content\\0)",
+  "hash_algorithm": "sha256(path\\0normalized-content\\0)",
   "skills": [
     {
       "name": "nature-citation",
@@ -48,7 +48,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "0aa84bbc78e07d59607c11cfe0a5d8e9586888acf69b642b6485cacab624965c"
+      "sha256": "29b15e45ce73c7d1f9cf8900af1d2fad9ef2211ac9c7c02f377fbdd589424f6b"
     },
     {
       "name": "paper-intake",
@@ -56,7 +56,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "00ee7797ce83ec5cb5670b5df17073d4eda08df7b910c10dcab142aff8ff6ebc"
+      "sha256": "96a6e0ff6f7537c22ae65a29a145590f49f2a5997f0863966e7884627157b60e"
     },
     {
       "name": "paper-orchestrator",
@@ -64,7 +64,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "438cd9e1120339895ac5641706c1c52e32efadd8474829318a05a66483dff84c"
+      "sha256": "1d4eddc8f39d4a96c7cb6bc9ea30a267eb691b67493732a3eedf99c1459cd427"
     },
     {
       "name": "scientific-writing",
@@ -80,7 +80,7 @@
       "source": "Mingxin Song personal skill",
       "license": "MIT",
       "file_count": 10,
-      "sha256": "c4653194e36649e5685855e7694bb6f46e8d74a08f6f18c7cba2c7a418596c5a"
+      "sha256": "040f98ddb91ae2db5c500bc4320e0b3f9a030697ddcec3eff53531399f7927dd"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "academic-paper-agent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Evidence-gated academic paper workflow for Codex, from standardized experiment input to audited LaTeX delivery.",
   "author": {
     "name": "Mingxin Song",

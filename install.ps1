@@ -202,10 +202,15 @@ else {
 
 $pluginList = Invoke-CodexCommand -Arguments @("plugin", "list", "--json") | ConvertFrom-Json
 $installedPlugin = $pluginList.installed |
-    Where-Object { $_.pluginId -eq $pluginId -and $_.enabled -eq $true }
+    Where-Object { $_.pluginId -eq $pluginId }
 if (-not $installedPlugin) {
     Invoke-CodexCommand -Arguments @("plugin", "add", $pluginId) | Out-Null
     Write-Host "Plugin installed: $pluginId"
+}
+elseif ($installedPlugin.version -ne $manifest.version -or $installedPlugin.enabled -ne $true) {
+    Invoke-CodexCommand -Arguments @("plugin", "remove", $pluginId) | Out-Null
+    Invoke-CodexCommand -Arguments @("plugin", "add", $pluginId) | Out-Null
+    Write-Host "Plugin updated: $pluginId ($($installedPlugin.version) -> $($manifest.version))"
 }
 else {
     Write-Host "Plugin already installed and enabled: $pluginId"

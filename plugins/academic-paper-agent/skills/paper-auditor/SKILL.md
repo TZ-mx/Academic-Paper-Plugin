@@ -1,0 +1,126 @@
+---
+name: paper-auditor
+description: Independently audit an academic paper project for unsupported claims, untraceable numbers, unverified citations, method-experiment gaps, terminology drift, missing MATLAB or editable Visio sources, artifact mismatches, and LaTeX failures. Use before final delivery, after manuscript corrections, or whenever the user asks for an evidence, consistency, citation, figure, or pre-submission audit.
+---
+
+# Paper Auditor
+
+Audit independently from the writing step. Report defects first; do not edit the manuscript in the
+same audit pass.
+
+## Required reference
+
+Read [references/audit-rules.md](references/audit-rules.md) before evaluating a project.
+
+## Inputs
+
+Read:
+
+- locked `paper_input.md`;
+- `.paper-agent/evidence_ledger.jsonl`;
+- `.paper-agent/claim_ledger.jsonl`;
+- `.paper-agent/citation_ledger.jsonl`;
+- `.paper-agent/terminology_ledger.json`;
+- `.paper-agent/section_contracts.json`;
+- `.paper-agent/artifact_manifest.json`;
+- LaTeX sources, `ref.bib`, build log, figures, VSDX, MATLAB scripts, and raw results.
+
+If an expected artifact does not exist, report it as missing. Do not reconstruct it during audit.
+
+## Deterministic preflight
+
+Run:
+
+```powershell
+python ../../scripts/paper_agent.py audit <paper-root>
+```
+
+Treat a nonzero result as a hard block. Continue reviewer analysis only to produce a more complete
+problem list; do not relabel the project as passed.
+
+## Audit passes
+
+### 1. Claim and number traceability
+
+- Map every Abstract, Introduction contribution, result interpretation, and Conclusion claim to
+  `CLM-*`.
+- Map every quantitative value to `EXP-*`, `MET-*`, a raw result path, and a table or figure source.
+- Reject broader wording than the registered scope permits.
+- Reject formal use of `author-claim`, `running`, `failed`, `placeholder`, or `missing`.
+
+### 2. Method and experiment closure
+
+- Confirm every claimed method module has a motivation, explicit input/output, formula basis or
+  declared unknown, implementation source, and validating experiment.
+- Confirm every experiment answers a registered research question.
+- Flag untested modules, orphan experiments, omitted baselines, and inconsistent dataset splits.
+
+### 3. Citation integrity
+
+- Verify every BibTeX record against DOI, publisher, or legitimate metadata.
+- Confirm the cited paper supports the exact sentence.
+- Flag metadata-only matches, title-only inference, duplicate works, retracted work, and fabricated
+  fields.
+- Confirm each formal citation maps to a claim or section purpose.
+
+### 4. Figure and table integrity
+
+- Compare numeric figure and table values with raw evidence.
+- Require MATLAB source for every experimental numeric figure.
+- Require editable VSDX for every formal method diagram.
+- Confirm exported PDF/SVG/PNG maps to the correct VSDX revision.
+- Confirm captions, panel labels, units, legends, and正文 references agree.
+
+### 5. LaTeX and presentation
+
+- Compile from a clean build state.
+- Flag compilation errors, missing files, undefined references, undefined citations, duplicate
+  labels, overflow that hides content, and blank or malformed pages.
+- Check target-venue constraints and template usage.
+
+### 6. Language and consistency
+
+- Check terminology, abbreviation first use, symbols, tense, dataset names, method names, and
+  capitalization.
+- Flag overclaiming, causal language unsupported by design, and new claims introduced during
+  polishing.
+
+## Output
+
+Write `.paper-agent/final_audit_report.md` with:
+
+- overall result: `pass` or `blocked`;
+- hard blockers;
+- warnings;
+- affected claim, experiment, citation, figure, table, and file IDs;
+- evidence used to identify each issue;
+- minimal correction required;
+- stage that must be rerun.
+
+Use severity:
+
+- `critical`: fabricated or unverifiable evidence, corrupted source, or invalid final artifact;
+- `important`: unsupported claim, wrong number, missing source, or broken LaTeX reference;
+- `minor`: clarity, style, or non-blocking presentation issue.
+
+## Reviewer-corrector separation
+
+Return findings to a separate correction step. After corrections:
+
+1. rerun deterministic audit;
+2. recompile LaTeX;
+3. recheck changed claims, citations, figures, tables, and cross-references;
+4. issue a new report.
+
+Do not approve based on a prior report.
+
+## Pass rule
+
+Pass only when:
+
+- all formal claims are supported;
+- all numbers are traceable;
+- all references are verified;
+- all figure and table sources exist and match;
+- LaTeX compiles without blocking errors;
+- an independent reviewer finds no hard blocker.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Paper Orchestrator"
+  short_description: "Run the evidence-gated academic paper lifecycle"
+  default_prompt: "Use $paper-orchestrator to continue this paper from its locked paper_input.md."

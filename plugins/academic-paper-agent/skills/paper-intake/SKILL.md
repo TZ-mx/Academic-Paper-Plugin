@@ -1,0 +1,157 @@
+---
+name: paper-intake
+description: Standardize conversations, experiment notes, result files, code paths, figures, videos, venue constraints, and known literature into a validated paper_input.md protocol. Use at the start of a new paper, when the user asks to organize research materials or experimental results, when an existing paper_input.md must be revised, or before Academic Paper Agent may write any formal manuscript section.
+---
+
+# Paper Intake
+
+Turn unstructured research materials into the first standard artifact of the paper workflow:
+`paper_input.md`. Do not write formal manuscript prose in this skill.
+
+## Required reference
+
+Read [references/paper-input-protocol.md](references/paper-input-protocol.md) before creating,
+revising, validating, or locking `paper_input.md`.
+
+## Locate the project
+
+1. Identify the paper project root.
+2. Keep `paper_input.md` at that root.
+3. Treat paths relative to the project root unless the user explicitly supplies an external
+   absolute path.
+4. Inspect only materials the user placed in scope.
+5. Preserve existing stable IDs when revising an input file.
+
+If no input exists, initialize it with:
+
+```powershell
+python ../../scripts/paper_agent.py init <paper-root>
+```
+
+Resolve the script path relative to this Skill directory when necessary.
+
+## Intake workflow
+
+### 1. Inventory
+
+Collect and classify:
+
+- target venue, template, language, paper type, and length;
+- research question, task input, task output, scope, and success criteria;
+- method modules, dimensions, equations, theoretical basis, and implementation paths;
+- candidate contributions;
+- metric definitions, direction, units, aggregation, seeds, and calculation scripts;
+- main, ablation, generalization, robustness, complexity, and qualitative experiments;
+- experiment configs, logs, raw results, checkpoints, and result-generation scripts;
+- images, video, scene photos, Mermaid, Visio, SVG, PDF, and drawing references;
+- known papers, DOI values, search terms, time ranges, and allowed source types;
+- unknown information, conflicting values, and explicit no-inference rules.
+
+Separate every item into observed fact, author judgement, candidate contribution, unknown,
+placeholder, or conflict. Do not upgrade one category to another.
+
+### 2. Ask grouped questions
+
+Ask only for information that is missing or contradictory. Group questions in dependency order:
+
+1. venue and template;
+2. research problem and task boundary;
+3. method modules and formula basis;
+4. metrics;
+5. experiments and raw evidence paths;
+6. candidate claims and contributions;
+7. visual assets;
+8. citation seeds;
+9. unknowns and prohibited inference.
+
+When the user cannot answer, create an `UNK-*` item and state what it blocks. Never guess.
+
+### 3. Assign stable IDs
+
+Use:
+
+- `MTH-*` for method modules;
+- `CONTRIB-*` for candidate contributions;
+- `MET-*` for metrics;
+- `EXP-*` for experiments;
+- `CLM-*` for claims;
+- `AST-*` for assets;
+- `CSEED-*` for citation seeds;
+- `UNK-*` for unknowns;
+- `NOINF-*` for prohibited inference;
+- `CONFLICT-*` for contradictory inputs.
+
+Do not reuse a retired ID. Mark retired objects as deprecated and preserve their history.
+
+### 4. Generate the protocol
+
+Use `../../assets/paper_input.template.md` as the structural source. Preserve the fixed Front
+Matter fields, thirteen top-level sections, table column names, and allowed enums.
+
+For each formal claim:
+
+- make the claim atomic and falsifiable;
+- connect it to one or more experiment or verified literature objects;
+- record quantitative values with metric ID, unit, and source path;
+- record allowed sections and scope limits;
+- record expressions that current evidence does not permit.
+
+### 5. Validate
+
+Run:
+
+```powershell
+python ../../scripts/paper_agent.py validate <paper-root>
+```
+
+Read both:
+
+```text
+.paper-agent/paper_input.validation.json
+.paper-agent/input_validation_report.md
+```
+
+Resolve all structural, ID, path, evidence, and conflict errors. Do not remove an error-producing
+fact merely to make validation pass.
+
+### 6. Request author confirmation
+
+Show a compact confirmation summary containing:
+
+- research question and task boundary;
+- candidate contributions;
+- verified, running, failed, and placeholder experiments;
+- claims allowed into formal prose;
+- unresolved unknowns and their impact;
+- explicit no-inference rules;
+- external absolute paths and portability warnings.
+
+Do not interpret silence as confirmation.
+
+### 7. Lock
+
+Only after explicit author confirmation, run:
+
+```powershell
+python ../../scripts/paper_agent.py lock <paper-root> --confirm
+```
+
+The command writes the canonical hash, input snapshot, validation report, and initial run state.
+Any later modification invalidates the lock and downstream stages.
+
+## Hard boundaries
+
+- Do not write Introduction, Related Work, Method, Experiments, Abstract, or Conclusion.
+- Do not modify raw experiment files or values.
+- Do not infer settings from filenames.
+- Do not insert an unverified candidate into `ref.bib`.
+- Do not turn `running`, `failed`, `placeholder`, `author-claim`, or `missing` into verified.
+- Do not resolve `CONFLICT-*` without an explicit author decision.
+- Do not lock a blocked protocol.
+
+## Completion
+
+Finish this skill only when `paper_input.md` exists and the user has either:
+
+- locked a validation-passing version; or
+- received a precise blocking list describing what must be supplied next.

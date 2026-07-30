@@ -1,0 +1,100 @@
+# Independent audit rules
+
+## Contents
+
+1. Evidence
+2. Citations
+3. Figures and tables
+4. LaTeX
+5. Consistency
+6. Severity
+
+## Evidence
+
+Trace in both directions:
+
+```text
+manuscript sentence
+→ CLM-*
+→ EXP-* or verified citation
+→ MET-*
+→ raw path and content hash
+```
+
+Also check reverse coverage: a claimed contribution must appear in Method and be tested in
+Experiments; an experiment included in the paper must answer a registered question.
+
+Treat any scope expansion as unsupported even when the underlying number is correct.
+
+## Citations
+
+Verify:
+
+- exact title;
+- all authors in correct order;
+- year;
+- journal or conference;
+- volume, issue, pages or article number when applicable;
+- DOI;
+- publisher or legitimate academic metadata URL;
+- verification time;
+- sentence-level support strength.
+
+Metadata validity does not prove claim support. Read the abstract, result, method, or full text
+needed for the cited sentence.
+
+## Figures and tables
+
+For numeric artifacts, compare source values, ordering, units, rounding, error bars, statistical
+annotations, legend, caption, and正文 interpretation.
+
+Require one MATLAB source mapping per experimental numeric figure.
+
+For method diagrams, require:
+
+```text
+semantic specification
+→ reference artifact
+→ VSDX revision
+→ exported PDF/SVG/PNG
+→ LaTeX figure path
+```
+
+Check Visio editability, stable semantic IDs, connector attachment, exact labels, and revision hash.
+
+## LaTeX
+
+Inspect the clean compilation log for:
+
+- fatal errors;
+- missing files;
+- undefined references or citations;
+- multiply defined labels;
+- float loss;
+- overfull boxes that hide or overlap content;
+- broken bibliography;
+- template mismatch.
+
+Visual inspection is still required after successful compilation.
+
+## Consistency
+
+Check:
+
+- first-use abbreviation expansion;
+- method, dataset, split, baseline, and metric naming;
+- mathematical symbol definitions;
+- figure, table, equation, section, and appendix labels;
+- tense and claim strength;
+- significant digits and units;
+- contribution order across Abstract, Introduction, Method, Experiments, and Conclusion.
+
+## Severity
+
+`critical` blocks submission and indicates fabricated, corrupted, unverifiable, or materially wrong
+evidence.
+
+`important` blocks completion and indicates unsupported claims, wrong numbers, missing source
+artifacts, invalid citations, or broken LaTeX references.
+
+`minor` does not independently block completion but must be considered in final presentation.

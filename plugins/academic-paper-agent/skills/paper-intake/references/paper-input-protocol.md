@@ -1,0 +1,121 @@
+# paper_input.md protocol
+
+## Contents
+
+1. Lifecycle
+2. Required metadata
+3. Required registries
+4. Status rules
+5. Path and evidence rules
+6. Conflict and confirmation rules
+7. Validation outputs
+
+## Lifecycle
+
+`paper_input.md` is both the first user-visible standard artifact and the only upstream input to
+the formal paper pipeline.
+
+```text
+draft → review_required → confirmed → locked
+```
+
+Only `locked` may enter formal writing. The lock hash normalizes UTF-8 line endings and excludes
+`locked_at` and `locked_hash` from their own hash calculation.
+
+## Required metadata
+
+Keep these Front Matter keys:
+
+```text
+schema_version
+project_id
+working_title
+paper_root
+target_venue
+venue_track
+template_path
+paper_language
+paper_type
+target_length_words
+generated_by
+input_status
+updated_at
+locked_at
+locked_hash
+```
+
+Use `unknown:UNK-*` when a required semantic value is unknown. Do not use an empty string.
+
+## Required registries
+
+Use the thirteen fixed top-level sections from
+`../../assets/paper_input.template.md`. Keep table headers unchanged so the deterministic parser
+can validate them.
+
+Each method records purpose, typed input/output and dimensions, formula basis, implementation path,
+claim links, and experiment links.
+
+Each metric records definition, direction, unit, aggregation, statistical scope, calculation
+source, and display precision.
+
+Each experiment records type, purpose, status, dataset split, baselines, config paths, raw result
+paths, generation scripts, metrics, claims, failure or missing reason, and update time.
+
+Each claim records an atomic statement, status, evidence IDs, key numeric values, allowed sections,
+scope limits, and prohibited extensions.
+
+Each asset records kind, path or legal source, ownership, editability, intended use, reference-only
+status, and linked objects.
+
+Each citation seed records title or query, DOI or URL, keywords, date range, allowed source,
+intended claim or section, and verification stage.
+
+## Status rules
+
+Experiment status:
+
+| Status | Meaning | Formal prose |
+| --- | --- | --- |
+| `verified` | Completed and backed by readable raw evidence | Allowed |
+| `running` | Execution still in progress | Prohibited |
+| `failed` | Execution failed | Prohibited |
+| `placeholder` | Planned or layout-only placeholder | Prohibited |
+
+Claim status:
+
+| Status | Meaning | Formal prose |
+| --- | --- | --- |
+| `verified` | Evidence link passed | Allowed within registered scope |
+| `author-claim` | Author judgement awaiting evidence | Verification list only |
+| `placeholder` | Structural placeholder | Prohibited |
+| `missing` | Required information absent | Prohibited |
+
+## Path and evidence rules
+
+- Prefer paths relative to `paper_root`.
+- Mark project-external absolute paths as portability warnings.
+- Point to raw files, not only manually copied values.
+- A verified experiment requires readable config, raw result, and generation-script paths.
+- Do not interpret names such as `latest`, `best`, or `final2` as evidence of version precedence.
+- When multiple versions exist, record the selected version and retired versions explicitly.
+- Retain content hashes in downstream ledgers and manifests.
+
+## Conflict and confirmation rules
+
+Create `CONFLICT-*` whenever sources disagree. Record both sources, affected objects, current status,
+the author-selected value, reason, and confirmation time. Unresolved conflicts block locking.
+
+Author confirmation must cover the semantic content, not merely file creation. Record it in the
+confirmation table before invoking `lock --confirm`.
+
+## Validation outputs
+
+`validate` writes:
+
+```text
+.paper-agent/paper_input.validation.json
+.paper-agent/input_validation_report.md
+```
+
+The human report must identify exact error code, object ID, field, effect, and required next input.
+Do not suppress an error by deleting the corresponding object.

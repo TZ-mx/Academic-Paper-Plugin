@@ -57,7 +57,7 @@ locked_hash: null
 # 8. 主张登记
 
 | claim_id | 主张 | 类型 | 状态 | 实验证据 | 文献证据 | 关键数值 | 允许章节 | 限制条件 | 禁止表述 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CLM-001 | First duplicate | experiment | verified | EXP-MAIN-001 | 无 | 1 | Experiments | test | 无 |
 | CLM-001 | Second duplicate | experiment | verified | EXP-MISSING-001 | 无 | 2 | Abstract | test | 无 |
 

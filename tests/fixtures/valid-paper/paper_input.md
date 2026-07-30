@@ -62,7 +62,7 @@ locked_hash: null
 # 8. 主张登记
 
 | claim_id | 主张 | 类型 | 状态 | 实验证据 | 文献证据 | 关键数值 | 允许章节 | 限制条件 | 禁止表述 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CLM-001 | Stable Encoder 在已登记跨人划分上提高 Macro F1 | experiment | verified | EXP-MAIN-001 | CSEED-001 | +2.4 percentage points; MET-F1-MACRO; results/main.json | Experiments, Introduction, Abstract, Conclusion | dataset-v1 subject split | 不得推广到未测试数据集 |
 
 # 9. 图像、视频与绘图素材

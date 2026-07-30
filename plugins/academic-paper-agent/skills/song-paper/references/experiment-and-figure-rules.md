@@ -73,7 +73,7 @@ Prefer the local Matlab command-line interface when it is available.
 Recommended command pattern on Windows:
 
 ```powershell
-matlab -batch "run('E:\path\to\paper\matlabcode\fig3_accuracy_comparison.m')"
+matlab -batch "run(fullfile(pwd,'matlabcode','fig3_accuracy_comparison.m'))"
 ```
 
 Each Matlab script should:

@@ -1,0 +1,335 @@
+# Academic Paper Agent
+
+[English](README.en.md)
+
+Academic Paper Agent 是面向 Codex 的证据门禁式论文插件。它把用户的实验结果、代码、
+图像素材、方法信息和目标期刊要求先整理为标准 `paper_input.md`，锁定事实后再按固定状态机
+生成论文。它追求的“全自动”不是在证据不足时继续补写，而是：
+
+> 证据充分时自动推进；证据不足、互相冲突或无法验证时自动停止，并输出精确缺失清单。
+
+当前版本适合个人在本地一键使用，也可以由学生或团队成员在各自电脑上安装。它不包含账号、
+云端数据库和团队权限系统；多人协作时应通过 Git 或现有项目管理工具共享论文项目。
+
+## 核心能力
+
+- 用 `paper-intake` 把零散材料规范为论文输入协议。
+- 为方法、贡献、指标、实验、主张、素材、引用种子和未知项分配稳定 ID。
+- 校验原始结果路径、实验状态、主张—证据关系、未知项和禁止推断规则。
+- 由作者明确确认后锁定输入；输入发生变化时自动使后续状态失效。
+- 按证据账本 → 主张账本 → 故事线 → 图表 → 正文 → 引用 → 审计顺序执行。
+- 检查数值溯源、引用真实性、MATLAB 图源、Visio 可编辑源、LaTeX 编译和全文一致性。
+- 将长任务状态写入 `.paper-agent/run_state.json`，不依赖聊天上下文恢复。
+
+插件内置 10 个 Skill：
+
+| Skill | 职责 |
+| --- | --- |
+| `paper-intake` | 生成、校验和锁定 `paper_input.md` |
+| `paper-orchestrator` | 控制完整生命周期、阶段状态和硬门禁 |
+| `paper-auditor` | 独立审计主张、数值、引用、图表和 LaTeX |
+| `song-paper` | 个人论文框架、章节逻辑和专业工具调度 |
+| `nature-writing` | Nature 风格章节结构和论证 |
+| `scientific-writing` | 科学写作和报告规范 |
+| `nature-citation` | 面向具体主张的文献检索与引用 |
+| `nature-polishing` | 学术语言和 LaTeX 版面润色 |
+| `nature-figure` | 科学图表规划与质量规范 |
+| `nature-reviewer` | 独立审稿视角 |
+
+Nature 系列 Skill 来自
+[Yuan1z0825/nature-skills](https://github.com/Yuan1z0825/nature-skills)，按 Apache-2.0
+许可打包了运行所需子集；`scientific-writing` 的来源和许可见
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 工作流
+
+```mermaid
+flowchart TD
+    A["原始实验、代码、素材与作者说明"] --> B["paper-intake"]
+    B --> C["paper_input.md 校验"]
+    C -->|存在缺失或冲突| D["停止并输出精确清单"]
+    C -->|作者确认| E["锁定输入快照与哈希"]
+    E --> F["证据账本与主张账本"]
+    F --> G["贡献点、故事线与图表规划"]
+    G --> H["Method 与 Experiments"]
+    H --> I["验证文献并写 Related Work"]
+    I --> J["Introduction"]
+    J --> K["Abstract、Title 与 Conclusion"]
+    K --> L["LaTeX 编译与独立审计"]
+    L -->|发现硬错误| M["定点修正后重新审计"]
+    L -->|全部通过| N["论文、源文件与审计报告"]
+```
+
+生成顺序有意不同于论文阅读顺序。Abstract 和 Introduction 必须依赖已经稳定的方法、结果和
+主张，不允许过早承诺尚未被实验支持的结论。
+
+## 系统要求
+
+基础安装要求：
+
+- Windows 10/11 x64。
+- Codex 桌面端或 Codex CLI。
+- Python 3.11 或更高版本。
+- Node.js 22 或更高版本；安装程序在无法直接执行 `codex` 时会明确使用
+  `npx --yes @openai/codex@latest`。
+- Git，用于克隆和更新插件。
+
+完整论文流程还需要按任务安装：
+
+- TeX Live，用于 LaTeX 编译、交叉引用和最终 PDF 检查。
+- MATLAB 及论文绘图代码实际依赖的工具箱，用于所有实验数值图。
+- Microsoft Visio 桌面版和独立的 Visio Scientific Illustrator 插件，用于可编辑方法图。
+- 目标期刊官方 LaTeX 模板。
+
+这些能力是独立门禁。缺少 MATLAB 时不会伪造数值图，缺少 Visio 时不会把位图冒充可编辑
+源文件，缺少 LaTeX 编译器时不会宣称最终排版通过。
+
+### 安装前置软件
+
+可在 PowerShell 中使用 Windows Package Manager 安装基础工具：
+
+```powershell
+winget install --id Git.Git -e
+winget install --id Python.Python.3.11 -e
+winget install --id OpenJS.NodeJS.LTS -e
+```
+
+安装后重新打开 PowerShell，并检查：
+
+```powershell
+git --version
+python --version
+node --version
+npx --yes @openai/codex@latest --version
+```
+
+TeX Live 建议从 [TeX Live on Windows](https://www.tug.org/texlive/windows.html) 获取官方
+安装器。安装后确认 `pdflatex --version` 可用。MATLAB 从
+[MathWorks Downloads](https://www.mathworks.com/downloads/) 安装，并安装论文脚本声明的
+工具箱；本插件不会猜测工具箱依赖。Microsoft Visio 桌面版通过 Microsoft 365 或组织许可
+安装，首次使用前应手动启动一次。
+
+## 安装 Visio Scientific Illustrator
+
+Visio Scientific Illustrator 保持为独立插件，本仓库不复制其二进制文件或 Skill。这样它
+可以独立升级，也可以被其他科研工作流复用。
+
+官方仓库与完整安装说明：
+[TZ-mx/Visio-Illustrator](https://github.com/TZ-mx/Visio-Illustrator)。
+
+```powershell
+git clone https://github.com/TZ-mx/Visio-Illustrator.git
+Set-Location Visio-Illustrator
+.\install.ps1
+```
+
+如果 WindowsApps 中的 `codex.exe` 无法直接执行，可在该仓库根目录使用：
+
+```powershell
+npx --yes @openai/codex@latest plugin marketplace add (Get-Location).Path
+npx --yes @openai/codex@latest plugin add visio-scientific-illustrator@visio-scientific-tools
+```
+
+安装完成后重新启动 Codex 或新建任务。最终方法图的正式来源应为 VSDX，并建立
+`VSDX → PDF/SVG/PNG → LaTeX` 映射。
+
+## 安装 Academic Paper Agent
+
+```powershell
+git clone https://github.com/TZ-mx/Academic-Paper-Agent.git
+Set-Location Academic-Paper-Agent
+.\install.ps1
+```
+
+安装程序会：
+
+1. 校验 Python、Node.js、插件清单和 Codex 调用方式；
+2. 将本仓库注册为 `academic-paper-tools` Marketplace；
+3. 安装并启用 `academic-paper-agent@academic-paper-tools`；
+4. 核对已安装版本；
+5. 报告 LaTeX、MATLAB 和 Visio 能力是否可用。
+
+只做安装前检查，不修改 Codex 配置：
+
+```powershell
+.\install.ps1 -CheckOnly
+```
+
+也可以手动安装：
+
+```powershell
+npx --yes @openai/codex@latest plugin marketplace add (Get-Location).Path
+npx --yes @openai/codex@latest plugin add academic-paper-agent@academic-paper-tools
+```
+
+安装或更新后请重新启动 Codex，或新建一个任务，使新增 Skill 被重新发现。
+
+## 第一次使用
+
+### 1. 整理输入
+
+在 Codex 中说明论文项目目录和现有材料，并调用：
+
+```text
+$paper-intake 请检查这个项目中的实验结果、代码和素材，生成标准 paper_input.md。
+```
+
+该 Skill 会收集：
+
+- 目标期刊、模板、语言、论文类型和篇幅；
+- 研究问题、任务输入输出和边界；
+- 方法模块、公式依据、代码路径和候选贡献；
+- 指标定义、单位、优劣方向和计算脚本；
+- 主实验、消融、泛化、鲁棒性、复杂度与定性实验；
+- `completed`、`running`、`failed`、`placeholder` 四种实验状态；
+- 每项结果的原始文件、配置、日志和生成脚本路径；
+- 图片、视频、场景照片、Mermaid、Visio 和其他绘图素材；
+- 已有工作、DOI、检索关键词和允许使用的来源；
+- 未知信息、冲突信息和明确禁止推断事项；
+- 带 `CLM-*` ID 的原子论文主张及其证据关系。
+
+命令行也可以初始化模板：
+
+```powershell
+python plugins\academic-paper-agent\scripts\paper_agent.py init D:\papers\my-paper
+```
+
+### 2. 校验并锁定
+
+```powershell
+python plugins\academic-paper-agent\scripts\paper_agent.py validate D:\papers\my-paper
+```
+
+读取：
+
+```text
+D:\papers\my-paper\.paper-agent\paper_input.validation.json
+D:\papers\my-paper\.paper-agent\input_validation_report.md
+```
+
+所有硬错误解决后，Codex 会向作者展示确认摘要。只有作者明确确认，才执行：
+
+```powershell
+python plugins\academic-paper-agent\scripts\paper_agent.py lock D:\papers\my-paper --confirm
+```
+
+锁定会保存规范化哈希和输入快照。此后修改 `paper_input.md` 会使锁失效，必须重新校验和
+确认。
+
+### 3. 执行完整论文流水线
+
+```text
+$paper-orchestrator 从已锁定的 paper_input.md 开始，按证据门禁完成论文并保留全部源文件。
+```
+
+流水线固定顺序为：
+
+```text
+evidence_ledger → claim_ledger → story → figure_plan
+→ method → experiments → related_work → introduction
+→ abstract → title → conclusion → polish → latex_compile
+→ independent_review → correction → final_review → delivery
+```
+
+查看或推进确定性状态：
+
+```powershell
+python plugins\academic-paper-agent\scripts\paper_agent.py status D:\papers\my-paper
+python plugins\academic-paper-agent\scripts\paper_agent.py advance D:\papers\my-paper --stage evidence_ledger
+```
+
+`advance` 只应由编排 Skill 在阶段产物和门禁均已检查后调用。
+
+### 4. 独立审计
+
+```text
+$paper-auditor 独立审计当前论文，不要在同一轮直接改稿。
+```
+
+确定性预检：
+
+```powershell
+python plugins\academic-paper-agent\scripts\paper_agent.py audit D:\papers\my-paper
+```
+
+最终交付至少包含：
+
+- 锁定的 `paper_input.md`；
+- LaTeX 源文件、`ref.bib`、最终 PDF 和编译日志；
+- 证据、主张、引用和术语账本；
+- 所有实验数值图的 MATLAB 源码；
+- 方法图 VSDX、导出文件和 LaTeX 映射；
+- 最终独立审计报告。
+
+## 图像模式
+
+方法图先形成语义规格，再选择一种构图参考模式：
+
+1. Codex 宿主确实提供图像生成能力时，可用 GPT Image 生成构图参考；
+2. 没有生图能力且作者明确选择 Mermaid 时，用 Mermaid 表达结构；
+3. 作者也可以上传手绘图、现有图或场景照片作为参考。
+
+模式一旦选择，不会在失败后静默切换。GPT Image、Mermaid 和用户图片都只是构图参考；
+正式可编辑方法图由 Visio Scientific Illustrator 重建、审查、修正并保存为 VSDX。实验
+数值图只能由 MATLAB 从真实结果生成，表格由 LaTeX 生成。
+
+## 硬门禁
+
+以下情况会停止受影响的阶段：
+
+- `paper_input.md` 乱码、字段缺失、枚举非法或路径无法解析；
+- 正式主张没有已完成实验或已验证文献证据；
+- `running`、`failed`、`placeholder` 或推断结果试图进入正文；
+- 冲突项没有作者决定；
+- 引用元数据不能通过 DOI、出版社或合法学术数据库验证；
+- 图表数值无法回溯到原始结果和指标定义；
+- 数值图缺少 MATLAB 源，方法图缺少 VSDX 源；
+- LaTeX 存在编译错误、缺图、未定义引用或未定义文献；
+- Abstract 的数量化结论不能回溯到 `CLM-*`、`EXP-*` 和 `MET-*`；
+- 最终独立 Reviewer 尚未通过。
+
+## 更新与卸载
+
+更新本地克隆后，重新运行安装程序：
+
+```powershell
+git pull --ff-only
+.\install.ps1
+```
+
+查看安装状态：
+
+```powershell
+npx --yes @openai/codex@latest plugin list --json
+```
+
+卸载插件：
+
+```powershell
+npx --yes @openai/codex@latest plugin remove academic-paper-agent@academic-paper-tools
+```
+
+Marketplace 是否保留由用户自行决定；移除命令和当前 Codex 版本支持的选项可通过
+`npx --yes @openai/codex@latest plugin marketplace --help` 查看。
+
+## 开发与发布验证
+
+```powershell
+python -m unittest discover -s tests -v
+.\scripts\verify-package.ps1
+.\scripts\build-release.ps1
+```
+
+发布压缩包输出到 `dist\Academic-Paper-Agent-<version>.zip`。`skill-lock.json` 记录内置
+Skill 的文件数量和 SHA-256，用于检查公开包是否与测试版本一致。
+
+## 边界
+
+本插件不会运行缺失的实验、伪造引用、推断作者没有提供的设置，也不会保证论文被期刊接收。
+它提供的是可恢复、可审计、证据优先的生成流程。作者仍需对研究设计、伦理合规、数据许可、
+署名、利益冲突和最终投稿承担责任。
+
+## 许可证
+
+本仓库原创代码采用 MIT License。打包的第三方 Skill 保留各自许可，详见
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [licenses](licenses/)。

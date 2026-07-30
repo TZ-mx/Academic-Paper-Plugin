@@ -41,6 +41,89 @@ def calculate_skill_hash(skill_directory: Path) -> str:
 
 
 class PluginPackageTests(unittest.TestCase):
+    def test_public_release_entrypoints_exist(self) -> None:
+        required_files = (
+            "README.md",
+            "README.en.md",
+            "install.ps1",
+            "scripts/verify-package.ps1",
+            "scripts/build-release.ps1",
+            ".github/workflows/test.yml",
+        )
+
+        for relative_path in required_files:
+            self.assertTrue(
+                (REPO_ROOT / relative_path).is_file(),
+                f"缺少公开发布文件：{relative_path}",
+            )
+
+    def test_readme_documents_installation_and_prerequisites(self) -> None:
+        readme_path = REPO_ROOT / "README.md"
+        self.assertTrue(readme_path.is_file(), "缺少 README.md")
+        content = readme_path.read_text(encoding="utf-8")
+        required_text = (
+            "https://github.com/TZ-mx/Visio-Illustrator",
+            r".\install.ps1",
+            "npx --yes @openai/codex@latest",
+            "Python 3.11",
+            "Node.js 22",
+            "TeX Live",
+            "MATLAB",
+            "Microsoft Visio",
+            "paper_input.md",
+        )
+
+        for text in required_text:
+            self.assertIn(text, content, f"README 缺少安装说明：{text}")
+
+    def test_package_verifier_accepts_current_source_tree(self) -> None:
+        verifier = REPO_ROOT / "scripts" / "verify-package.ps1"
+        self.assertTrue(verifier.is_file(), "缺少 verify-package.ps1")
+
+        result = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(verifier),
+                "-SkipTests",
+            ],
+            cwd=REPO_ROOT,
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            check=False,
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Package verification passed", result.stdout)
+
+    def test_installer_check_only_accepts_current_environment(self) -> None:
+        installer = REPO_ROOT / "install.ps1"
+        self.assertTrue(installer.is_file(), "缺少 install.ps1")
+
+        result = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(installer),
+                "-CheckOnly",
+            ],
+            cwd=REPO_ROOT,
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            check=False,
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Preflight check passed", result.stdout)
+
     def test_all_required_skills_are_bundled(self) -> None:
         actual = {
             path.name

@@ -1639,7 +1639,9 @@ def main(argv: list[str] | None = None) -> int:
             ),
             file=sys.stderr,
         )
-        if exc.code.startswith("STATE_"):
+        if exc.code == "STATE_STAGE_OUTPUT_MISSING":
+            exit_code = 4
+        elif exc.code.startswith("STATE_"):
             exit_code = 5
         elif exc.code in {"INPUT_TEMPLATE_MISSING", "INPUT_NOT_FOUND"}:
             exit_code = 4

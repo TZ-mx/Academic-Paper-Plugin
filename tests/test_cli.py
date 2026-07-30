@@ -203,6 +203,23 @@ class CommandLineTests(unittest.TestCase):
             self.assertTrue((paper_root / ".paper-agent" / "run_state.json").is_file())
             self.assertIn('"input_hash"', result.stdout)
 
+    def test_advance_returns_file_exit_code_when_stage_output_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+            lock_result = self._run("lock", str(paper_root), "--confirm")
+            self.assertEqual(0, lock_result.returncode, lock_result.stderr)
+
+            result = self._run(
+                "advance",
+                str(paper_root),
+                "--stage",
+                "evidence_ledger",
+            )
+
+            self.assertEqual(4, result.returncode)
+            self.assertIn("STATE_STAGE_OUTPUT_MISSING", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

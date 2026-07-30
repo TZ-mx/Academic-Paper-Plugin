@@ -110,7 +110,7 @@ Gate: no compile error, missing figure, missing BibTeX entry, or undefined refer
 
 ### independent_review
 
-Output: independent reviewer findings.
+Output: `.paper-agent/independent_review_report.md`.
 
 Gate: findings are recorded before correction.
 
@@ -123,6 +123,8 @@ Gate: every changed claim and artifact is revalidated.
 ### final_review
 
 Output: new audit report after correction.
+
+Canonical output: `.paper-agent/final_audit_report.md`.
 
 Gate: zero hard blocker.
 

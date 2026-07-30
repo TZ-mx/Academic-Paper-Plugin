@@ -126,6 +126,10 @@ python plugins\academic-paper-agent\scripts\paper_agent.py status D:\papers\my-p
 python plugins\academic-paper-agent\scripts\paper_agent.py audit D:\papers\my-paper
 ```
 
+Final audit uses canonical files `main.tex`, `ref.bib`, `main.pdf`, and `main.log`, plus the
+evidence, claim, citation, terminology, section, artifact, and independent-review records under
+`.paper-agent`.
+
 ## Figure policy
 
 GPT Image may create a composition reference only when the host exposes image generation.

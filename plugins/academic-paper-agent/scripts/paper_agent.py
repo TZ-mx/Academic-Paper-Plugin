@@ -1097,12 +1097,106 @@ def _extract_numbers(text: str) -> set[str]:
     return set(re.findall(r"(?<![A-Za-z])\d+(?:\.\d+)?", text))
 
 
+def _audit_input_lock(
+    document: PaperInputDocument,
+    input_path: Path,
+) -> list[ValidationIssue]:
+    issues: list[ValidationIssue] = []
+    if document.metadata.get("input_status") != "locked":
+        issues.append(
+            ValidationIssue(
+                code="AUDIT_INPUT_NOT_LOCKED",
+                message="最终审计前必须由作者确认并锁定 paper_input.md",
+                object_id="paper_input.md",
+                field="input_status",
+            )
+        )
+        return issues
+
+    expected_hash = document.metadata.get("locked_hash")
+    current_hash = canonical_input_hash(input_path)
+    if not expected_hash or expected_hash != current_hash:
+        issues.append(
+            ValidationIssue(
+                code="AUDIT_INPUT_HASH_MISMATCH",
+                message="paper_input.md 当前内容与锁定哈希不一致",
+                object_id="paper_input.md",
+                field="locked_hash",
+            )
+        )
+    return issues
+
+
+def _audit_required_artifacts(paper_root: Path) -> list[ValidationIssue]:
+    required_artifacts = (
+        ".paper-agent/input_snapshot.md",
+        ".paper-agent/run_state.json",
+        ".paper-agent/evidence_ledger.jsonl",
+        ".paper-agent/claim_ledger.jsonl",
+        ".paper-agent/citation_ledger.jsonl",
+        ".paper-agent/terminology_ledger.json",
+        ".paper-agent/section_contracts.json",
+        ".paper-agent/artifact_manifest.json",
+        ".paper-agent/independent_review_report.md",
+        "main.tex",
+        "ref.bib",
+        "main.pdf",
+        "main.log",
+    )
+    issues: list[ValidationIssue] = []
+    for relative_path in required_artifacts:
+        artifact_path = paper_root / Path(relative_path)
+        if artifact_path.is_file():
+            continue
+        issues.append(
+            ValidationIssue(
+                code="AUDIT_REQUIRED_ARTIFACT_MISSING",
+                message=f"最终审计缺少必需产物：{relative_path}",
+                object_id=relative_path,
+                field="delivery",
+            )
+        )
+    return issues
+
+
+def _audit_latex_log(paper_root: Path) -> list[ValidationIssue]:
+    log_path = paper_root / "main.log"
+    if not log_path.is_file():
+        return []
+
+    log_text = log_path.read_text(encoding="utf-8", errors="replace")
+    blocking_patterns = (
+        ("AUDIT_LATEX_FATAL_ERROR", r"(?m)^! (?:LaTeX|Package|Class) Error:"),
+        ("AUDIT_LATEX_UNDEFINED_CONTROL", r"Undefined control sequence"),
+        ("AUDIT_LATEX_UNDEFINED_REFERENCE", r"There were undefined references"),
+        ("AUDIT_LATEX_UNDEFINED_CITATION", r"Citation [`'][^`']+[`'] .* undefined"),
+        ("AUDIT_LATEX_MISSING_BIBLIOGRAPHY", r"No file .*\.bbl\."),
+        ("AUDIT_LATEX_EMERGENCY_STOP", r"Emergency stop"),
+        ("AUDIT_LATEX_FATAL_STOP", r"Fatal error occurred"),
+    )
+    issues: list[ValidationIssue] = []
+    for code, pattern in blocking_patterns:
+        if not re.search(pattern, log_text, flags=re.IGNORECASE):
+            continue
+        issues.append(
+            ValidationIssue(
+                code=code,
+                message=f"LaTeX 编译日志包含阻断错误：{pattern}",
+                object_id="main.log",
+                field="latex_compile",
+            )
+        )
+    return issues
+
+
 def audit_project(paper_root: Path) -> AuditReport:
     normalized_root = paper_root.resolve()
     input_path = normalized_root / "paper_input.md"
     document = parse_paper_input(input_path)
     issues: list[ValidationIssue] = []
 
+    issues.extend(_audit_input_lock(document, input_path))
+    issues.extend(_audit_required_artifacts(normalized_root))
     validation = validate_paper_input(document, normalized_root)
     for issue in validation.issues:
         if issue.severity == "error":
@@ -1163,6 +1257,7 @@ def audit_project(paper_root: Path) -> AuditReport:
                 )
             )
 
+    issues.extend(_audit_latex_log(normalized_root))
     status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
     report = AuditReport(status=status, issues=issues)
     _write_audit_report(report, normalized_root)

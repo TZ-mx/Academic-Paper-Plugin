@@ -23,9 +23,22 @@ Read:
 - `.paper-agent/terminology_ledger.json`;
 - `.paper-agent/section_contracts.json`;
 - `.paper-agent/artifact_manifest.json`;
+- `.paper-agent/independent_review_report.md`;
 - LaTeX sources, `ref.bib`, build log, figures, VSDX, MATLAB scripts, and raw results.
 
 If an expected artifact does not exist, report it as missing. Do not reconstruct it during audit.
+
+Use these canonical final artifact paths:
+
+```text
+main.tex
+ref.bib
+main.pdf
+main.log
+```
+
+If a venue build system uses other filenames, the orchestrator must create these canonical final
+artifacts or explicitly normalize the project before final audit.
 
 ## Deterministic preflight
 

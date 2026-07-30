@@ -68,6 +68,33 @@ class DoctorAndAuditTests(unittest.TestCase):
                 (paper_root / ".paper-agent" / "final_audit_report.md").is_file()
             )
 
+    def test_audit_blocks_when_final_delivery_artifacts_are_missing(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+
+            report = module.audit_project(paper_root)
+            codes = {issue.code for issue in report.issues}
+            missing_objects = {
+                issue.object_id
+                for issue in report.issues
+                if issue.code == "AUDIT_REQUIRED_ARTIFACT_MISSING"
+            }
+
+            self.assertTrue(report.blocked)
+            self.assertIn("AUDIT_INPUT_NOT_LOCKED", codes)
+            self.assertIn(".paper-agent/evidence_ledger.jsonl", missing_objects)
+            self.assertIn(".paper-agent/artifact_manifest.json", missing_objects)
+            self.assertIn("main.tex", missing_objects)
+            self.assertIn("ref.bib", missing_objects)
+            self.assertIn("main.pdf", missing_objects)
+            self.assertIn("main.log", missing_objects)
+            self.assertIn(
+                ".paper-agent/independent_review_report.md",
+                missing_objects,
+            )
+
 
 class CommandLineTests(unittest.TestCase):
     def _run(self, *arguments: str) -> subprocess.CompletedProcess[str]:

@@ -255,11 +255,11 @@ python plugins\academic-paper-agent\scripts\paper_agent.py audit D:\papers\my-pa
 最终交付至少包含：
 
 - 锁定的 `paper_input.md`；
-- LaTeX 源文件、`ref.bib`、最终 PDF 和编译日志；
+- 规范路径 `main.tex`、`ref.bib`、`main.pdf` 和 `main.log`；
 - 证据、主张、引用和术语账本；
 - 所有实验数值图的 MATLAB 源码；
 - 方法图 VSDX、导出文件和 LaTeX 映射；
-- 最终独立审计报告。
+- `.paper-agent/independent_review_report.md` 和最终独立审计报告。
 
 ## 图像模式
 

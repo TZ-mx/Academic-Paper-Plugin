@@ -1,0 +1,20 @@
+{
+  "name": "academic-paper-tools",
+  "interface": {
+    "displayName": "Academic Paper Tools"
+  },
+  "plugins": [
+    {
+      "name": "academic-paper-agent",
+      "source": {
+        "source": "local",
+        "path": "./plugins/academic-paper-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

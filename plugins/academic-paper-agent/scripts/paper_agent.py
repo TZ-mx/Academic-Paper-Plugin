@@ -990,6 +990,8 @@ def _command_details(command: str, version_argument: str) -> tuple[bool, str]:
 def _detect_visio() -> tuple[bool, str]:
     if platform.system() != "Windows":
         return False, "Microsoft Visio COM 仅支持 Windows"
+    available = False
+    details = "未注册 Visio.Application COM 类"
     try:
         import winreg
 
@@ -998,9 +1000,11 @@ def _detect_visio() -> tuple[bool, str]:
             r"Visio.Application\CLSID",
         ) as key:
             clsid, _ = winreg.QueryValueEx(key, None)
-        return True, f"已注册 Visio.Application：{clsid}"
+        available = True
+        details = f"已注册 Visio.Application：{clsid}"
     except OSError:
-        return False, "未注册 Visio.Application COM 类"
+        available = False
+    return available, details
 
 
 def _detect_visio_plugin() -> tuple[bool, str]:
@@ -1243,8 +1247,9 @@ def main(argv: list[str] | None = None) -> int:
     sys.stderr.reconfigure(encoding="utf-8")
     parser = _build_argument_parser()
     arguments = parser.parse_args(argv)
+    exit_code = 0
     try:
-        return _run_command(arguments)
+        exit_code = _run_command(arguments)
     except PaperAgentError as exc:
         print(
             json.dumps(
@@ -1254,16 +1259,17 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         if exc.code.startswith("STATE_"):
-            return 5
-        if exc.code in {"INPUT_TEMPLATE_MISSING", "INPUT_NOT_FOUND"}:
-            return 4
-        if exc.code in {
+            exit_code = 5
+        elif exc.code in {"INPUT_TEMPLATE_MISSING", "INPUT_NOT_FOUND"}:
+            exit_code = 4
+        elif exc.code in {
             "INPUT_ALREADY_EXISTS",
             "INPUT_CONFIRMATION_REQUIRED",
             "INPUT_VALIDATION_BLOCKED",
         }:
-            return 3
-        return 2
+            exit_code = 3
+        else:
+            exit_code = 2
     except PaperInputError as exc:
         print(
             json.dumps(
@@ -1272,7 +1278,7 @@ def main(argv: list[str] | None = None) -> int:
             ),
             file=sys.stderr,
         )
-        return 2
+        exit_code = 2
     except FileNotFoundError as exc:
         print(
             json.dumps(
@@ -1281,7 +1287,8 @@ def main(argv: list[str] | None = None) -> int:
             ),
             file=sys.stderr,
         )
-        return 4
+        exit_code = 4
+    return exit_code
 
 
 if __name__ == "__main__":

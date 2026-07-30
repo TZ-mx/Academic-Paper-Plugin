@@ -1,0 +1,123 @@
+import importlib.util
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = (
+    REPO_ROOT
+    / "plugins"
+    / "academic-paper-agent"
+    / "scripts"
+    / "paper_agent.py"
+)
+VALID_ROOT = REPO_ROOT / "tests" / "fixtures" / "valid-paper"
+BLOCKED_ROOT = REPO_ROOT / "tests" / "fixtures" / "blocked-paper"
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("paper_agent_cli", MODULE_PATH)
+    if spec is None or spec.loader is None:
+        raise AssertionError("无法加载 paper_agent 模块")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class DoctorAndAuditTests(unittest.TestCase):
+    def test_doctor_reports_all_required_capabilities(self) -> None:
+        module = load_module()
+
+        report = module.run_doctor(None)
+        names = {item.name for item in report.items}
+
+        self.assertEqual(
+            {"python", "node", "latex", "matlab", "visio", "visio_plugin"},
+            names,
+        )
+        for item in report.items:
+            self.assertIsInstance(item.available, bool)
+            self.assertIsInstance(item.required, bool)
+            self.assertTrue(item.details)
+
+    def test_audit_detects_untraceable_abstract_number_and_missing_matlab(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+            (paper_root / "matlabcode" / "main_figure.m").unlink()
+            (paper_root / "main.tex").write_text(
+                "\\begin{abstract}\n"
+                "The method improves Macro F1 by 9.9 percentage points.\n"
+                "\\end{abstract}\n",
+                encoding="utf-8",
+            )
+
+            report = module.audit_project(paper_root)
+            codes = {issue.code for issue in report.issues}
+
+            self.assertTrue(report.blocked)
+            self.assertIn("AUDIT_ABSTRACT_CLAIM_UNTRACEABLE", codes)
+            self.assertIn("AUDIT_MATLAB_SOURCE_MISSING", codes)
+            self.assertTrue(
+                (paper_root / ".paper-agent" / "final_audit_report.md").is_file()
+            )
+
+
+class CommandLineTests(unittest.TestCase):
+    def _run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(MODULE_PATH), *arguments],
+            cwd=REPO_ROOT,
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            check=False,
+        )
+
+    def test_help_lists_supported_commands(self) -> None:
+        result = self._run("--help")
+
+        self.assertEqual(0, result.returncode)
+        for command in ("init", "validate", "lock", "status", "advance", "doctor", "audit"):
+            self.assertIn(command, result.stdout)
+
+    def test_validate_returns_zero_for_valid_input(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+
+            result = self._run("validate", str(paper_root))
+
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn('"status": "pass"', result.stdout)
+
+    def test_validate_returns_gate_exit_code_for_blocked_input(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(BLOCKED_ROOT, paper_root)
+
+            result = self._run("validate", str(paper_root))
+
+            self.assertEqual(3, result.returncode)
+            self.assertIn('"status": "blocked"', result.stdout)
+
+    def test_lock_command_initializes_run_state(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+
+            result = self._run("lock", str(paper_root), "--confirm")
+
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertTrue((paper_root / ".paper-agent" / "run_state.json").is_file())
+            self.assertIn('"input_hash"', result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

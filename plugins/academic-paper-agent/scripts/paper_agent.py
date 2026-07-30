@@ -1,7 +1,11 @@
+import argparse
 import hashlib
 import json
+import platform
 import re
 import shutil
+import subprocess
+import sys
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -145,6 +149,47 @@ class PaperAgentError(RuntimeError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
+
+
+@dataclass
+class DoctorItem:
+    name: str
+    available: bool
+    required: bool
+    details: str
+
+
+@dataclass
+class DoctorReport:
+    items: list[DoctorItem]
+
+    @property
+    def blocked(self) -> bool:
+        return any(item.required and not item.available for item in self.items)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "status": "blocked" if self.blocked else "pass",
+            "blocked": self.blocked,
+            "items": [asdict(item) for item in self.items],
+        }
+
+
+@dataclass
+class AuditReport:
+    status: str
+    issues: list[ValidationIssue] = field(default_factory=list)
+
+    @property
+    def blocked(self) -> bool:
+        return any(issue.severity == "error" for issue in self.issues)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "blocked": self.blocked,
+            "issues": [asdict(issue) for issue in self.issues],
+        }
 
 
 def _parse_scalar(value: str) -> Any:
@@ -922,3 +967,322 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
     state["updated_at"] = timestamp
     _write_json(normalized_root / ".paper-agent" / "run_state.json", state)
     return state
+
+
+def _command_details(command: str, version_argument: str) -> tuple[bool, str]:
+    executable = shutil.which(command)
+    if executable is None:
+        return False, f"未找到命令：{command}"
+    completed = subprocess.run(
+        [executable, version_argument],
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+        check=False,
+        timeout=15,
+    )
+    output = (completed.stdout or completed.stderr).strip().splitlines()
+    details = output[0] if output else executable
+    return completed.returncode == 0, details
+
+
+def _detect_visio() -> tuple[bool, str]:
+    if platform.system() != "Windows":
+        return False, "Microsoft Visio COM 仅支持 Windows"
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_CLASSES_ROOT,
+            r"Visio.Application\CLSID",
+        ) as key:
+            clsid, _ = winreg.QueryValueEx(key, None)
+        return True, f"已注册 Visio.Application：{clsid}"
+    except OSError:
+        return False, "未注册 Visio.Application COM 类"
+
+
+def _detect_visio_plugin() -> tuple[bool, str]:
+    home = Path.home()
+    personal = home / "plugins" / "visio-scientific-illustrator"
+    cache_root = home / ".codex" / "plugins" / "cache"
+    cached = (
+        list(cache_root.glob("*/visio-scientific-illustrator/*"))
+        if cache_root.is_dir()
+        else []
+    )
+    if personal.is_dir():
+        return True, f"已发现本地插件：{personal}"
+    if cached:
+        return True, f"已发现 Codex 插件缓存：{cached[-1]}"
+    return False, "未发现 Visio Scientific Illustrator 插件"
+
+
+def run_doctor(paper_root: Path | None) -> DoctorReport:
+    python_available = sys.version_info >= (3, 11)
+    node_available, node_details = _command_details("node", "--version")
+    latex_available, latex_details = _command_details("pdflatex", "--version")
+    matlab_available, matlab_details = _command_details("matlab", "-help")
+    visio_available, visio_details = _detect_visio()
+    visio_plugin_available, visio_plugin_details = _detect_visio_plugin()
+
+    python_details = (
+        f"Python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    )
+    if paper_root is not None and not paper_root.resolve().is_dir():
+        python_available = False
+        python_details = f"论文目录不存在：{paper_root.resolve()}"
+
+    return DoctorReport(
+        items=[
+            DoctorItem("python", python_available, True, python_details),
+            DoctorItem("node", node_available, True, node_details),
+            DoctorItem("latex", latex_available, True, latex_details),
+            DoctorItem("matlab", matlab_available, True, matlab_details),
+            DoctorItem("visio", visio_available, True, visio_details),
+            DoctorItem(
+                "visio_plugin",
+                visio_plugin_available,
+                True,
+                visio_plugin_details,
+            ),
+        ]
+    )
+
+
+def _write_audit_report(report: AuditReport, paper_root: Path) -> None:
+    output_path = paper_root.resolve() / ".paper-agent" / "final_audit_report.md"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "# 自动论文独立审计报告",
+        "",
+        f"- 审计结论：`{report.status}`",
+        f"- 阻断项：{sum(issue.severity == 'error' for issue in report.issues)}",
+        f"- 警告项：{sum(issue.severity == 'warning' for issue in report.issues)}",
+        "",
+        "## 问题清单",
+        "",
+    ]
+    if report.issues:
+        for issue in report.issues:
+            owner = f"；对象：`{issue.object_id}`" if issue.object_id else ""
+            lines.append(f"- `{issue.code}`：{issue.message}{owner}")
+    else:
+        lines.append("- 无")
+    lines.extend(
+        [
+            "",
+            "审计阶段不直接修改论文。修正后必须重新执行独立审计。",
+            "",
+        ]
+    )
+    output_path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+
+
+def _extract_abstract(tex_text: str) -> str:
+    match = re.search(
+        r"\\begin\{abstract\}(.*?)\\end\{abstract\}",
+        tex_text,
+        flags=re.DOTALL,
+    )
+    return match.group(1) if match else ""
+
+
+def _extract_numbers(text: str) -> set[str]:
+    return set(re.findall(r"(?<![A-Za-z])\d+(?:\.\d+)?", text))
+
+
+def audit_project(paper_root: Path) -> AuditReport:
+    normalized_root = paper_root.resolve()
+    input_path = normalized_root / "paper_input.md"
+    document = parse_paper_input(input_path)
+    issues: list[ValidationIssue] = []
+
+    validation = validate_paper_input(document, normalized_root)
+    for issue in validation.issues:
+        if issue.severity == "error":
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_INPUT_INVALID",
+                    message=f"{issue.code}：{issue.message}",
+                    object_id=issue.object_id,
+                    field=issue.field,
+                )
+            )
+
+    for experiment in document.tables["experiments"]:
+        script_value = experiment.get("结果生成脚本", "")
+        if experiment.get("状态") != "verified":
+            continue
+        for script_path in _split_path_values(script_value):
+            if _is_missing_value(script_path):
+                continue
+            resolved = _resolve_input_path(script_path, normalized_root)
+            if resolved.suffix.lower() == ".m" and not resolved.is_file():
+                issues.append(
+                    ValidationIssue(
+                        code="AUDIT_MATLAB_SOURCE_MISSING",
+                        message=f"实验图缺少 MATLAB 源码：{script_path}",
+                        object_id=experiment.get("experiment_id"),
+                        field="结果生成脚本",
+                    )
+                )
+
+    for claim in document.tables["claims"]:
+        if claim.get("状态") != "verified" and claim.get("允许章节") not in {
+            "",
+            "无",
+        }:
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_UNVERIFIED_CLAIM_IN_FORMAL_SCOPE",
+                    message="未验证主张被允许进入正式章节",
+                    object_id=claim.get("claim_id"),
+                    field="允许章节",
+                )
+            )
+
+    main_tex = normalized_root / "main.tex"
+    if main_tex.is_file():
+        abstract = _extract_abstract(main_tex.read_text(encoding="utf-8"))
+        abstract_numbers = _extract_numbers(abstract)
+        claim_numbers: set[str] = set()
+        for claim in document.tables["claims"]:
+            claim_numbers.update(_extract_numbers(claim.get("关键数值", "")))
+        for number in sorted(abstract_numbers - claim_numbers):
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_ABSTRACT_CLAIM_UNTRACEABLE",
+                    message=f"Abstract 数值无法回溯到主张账本：{number}",
+                    field="Abstract",
+                )
+            )
+
+    status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
+    report = AuditReport(status=status, issues=issues)
+    _write_audit_report(report, normalized_root)
+    return report
+
+
+def _build_argument_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="paper-agent",
+        description="Academic Paper Agent 的确定性输入、状态与审计工具",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    init_parser = subparsers.add_parser("init", help="初始化 paper_input.md")
+    init_parser.add_argument("paper_root", type=Path)
+
+    validate_parser = subparsers.add_parser("validate", help="校验 paper_input.md")
+    validate_parser.add_argument("paper_root", type=Path)
+
+    lock_parser = subparsers.add_parser("lock", help="确认并锁定 paper_input.md")
+    lock_parser.add_argument("paper_root", type=Path)
+    lock_parser.add_argument("--confirm", action="store_true")
+
+    status_parser = subparsers.add_parser("status", help="读取论文运行状态")
+    status_parser.add_argument("paper_root", type=Path)
+
+    advance_parser = subparsers.add_parser("advance", help="将指定阶段标记为通过")
+    advance_parser.add_argument("paper_root", type=Path)
+    advance_parser.add_argument("--stage", required=True)
+
+    doctor_parser = subparsers.add_parser("doctor", help="检查本机前置条件")
+    doctor_parser.add_argument("paper_root", type=Path, nargs="?")
+
+    audit_parser = subparsers.add_parser("audit", help="独立审计论文项目")
+    audit_parser.add_argument("paper_root", type=Path)
+    return parser
+
+
+def _print_json(payload: dict[str, Any]) -> None:
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
+def _run_command(arguments: argparse.Namespace) -> int:
+    command = arguments.command
+    if command == "init":
+        created = initialize_paper_project(arguments.paper_root)
+        _print_json({"status": "created", "path": str(created)})
+        return 0
+    if command == "validate":
+        document = parse_paper_input(arguments.paper_root / "paper_input.md")
+        report = validate_paper_input(document, arguments.paper_root)
+        write_validation_outputs(report, arguments.paper_root)
+        _print_json(report.to_dict())
+        return 3 if report.blocked else 0
+    if command == "lock":
+        locked_hash = lock_paper_input(
+            arguments.paper_root / "paper_input.md",
+            confirmed=arguments.confirm,
+        )
+        state = initialize_run_state(arguments.paper_root, locked_hash)
+        _print_json({"status": "locked", "input_hash": locked_hash, "state": state})
+        return 0
+    if command == "status":
+        _print_json(get_run_status(arguments.paper_root))
+        return 0
+    if command == "advance":
+        _print_json(advance_stage(arguments.paper_root, arguments.stage))
+        return 0
+    if command == "doctor":
+        report = run_doctor(arguments.paper_root)
+        _print_json(report.to_dict())
+        return 3 if report.blocked else 0
+    if command == "audit":
+        report = audit_project(arguments.paper_root)
+        _print_json(report.to_dict())
+        return 3 if report.blocked else 0
+    raise PaperAgentError("COMMAND_UNKNOWN", f"未知命令：{command}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    parser = _build_argument_parser()
+    arguments = parser.parse_args(argv)
+    try:
+        return _run_command(arguments)
+    except PaperAgentError as exc:
+        print(
+            json.dumps(
+                {"status": "error", "code": exc.code, "message": str(exc)},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
+        if exc.code.startswith("STATE_"):
+            return 5
+        if exc.code in {"INPUT_TEMPLATE_MISSING", "INPUT_NOT_FOUND"}:
+            return 4
+        if exc.code in {
+            "INPUT_ALREADY_EXISTS",
+            "INPUT_CONFIRMATION_REQUIRED",
+            "INPUT_VALIDATION_BLOCKED",
+        }:
+            return 3
+        return 2
+    except PaperInputError as exc:
+        print(
+            json.dumps(
+                {"status": "error", "code": "INPUT_PARSE_ERROR", "message": str(exc)},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
+        return 2
+    except FileNotFoundError as exc:
+        print(
+            json.dumps(
+                {"status": "error", "code": "FILE_NOT_FOUND", "message": str(exc)},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
+        return 4
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

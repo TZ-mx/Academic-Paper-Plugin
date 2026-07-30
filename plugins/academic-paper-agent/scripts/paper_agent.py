@@ -1,6 +1,9 @@
+import hashlib
 import json
 import re
+import shutil
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +79,28 @@ LOCAL_PATH_FIELDS = {
     "assets": ("路径或来源",),
 }
 VERIFIED_EXPERIMENT_PATH_FIELDS = ("配置路径", "原始结果路径", "结果生成脚本")
+STAGE_ORDER = (
+    "intake",
+    "input_validation",
+    "input_lock",
+    "evidence_ledger",
+    "claim_ledger",
+    "story",
+    "figure_plan",
+    "method",
+    "experiments",
+    "related_work",
+    "introduction",
+    "abstract",
+    "title",
+    "conclusion",
+    "polish",
+    "latex_compile",
+    "independent_review",
+    "correction",
+    "final_review",
+    "delivery",
+)
 
 
 @dataclass
@@ -114,6 +139,12 @@ class PaperInputDocument:
 
 class PaperInputError(ValueError):
     pass
+
+
+class PaperAgentError(RuntimeError):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
 
 
 def _parse_scalar(value: str) -> Any:
@@ -628,3 +659,266 @@ def write_validation_outputs(report: ValidationReport, paper_root: Path) -> None
         ]
     )
     markdown_path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+
+
+def initialize_paper_project(paper_root: Path) -> Path:
+    normalized_root = paper_root.resolve()
+    normalized_root.mkdir(parents=True, exist_ok=True)
+    target = normalized_root / "paper_input.md"
+    if target.exists():
+        raise PaperAgentError(
+            "INPUT_ALREADY_EXISTS",
+            f"目标文件已存在，拒绝覆盖：{target}",
+        )
+    template = Path(__file__).resolve().parents[1] / "assets" / "paper_input.template.md"
+    if not template.is_file():
+        raise PaperAgentError(
+            "INPUT_TEMPLATE_MISSING",
+            f"插件输入模板不存在：{template}",
+        )
+    shutil.copyfile(template, target)
+    return target
+
+
+def _canonical_input_text(path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = re.sub(
+        r"(?m)^locked_at:\s*.*$",
+        "locked_at: null",
+        normalized,
+        count=1,
+    )
+    normalized = re.sub(
+        r"(?m)^locked_hash:\s*.*$",
+        "locked_hash: null",
+        normalized,
+        count=1,
+    )
+    return normalized.rstrip("\n") + "\n"
+
+
+def canonical_input_hash(path: Path) -> str:
+    canonical = _canonical_input_text(path)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _replace_front_matter_value(text: str, key: str, rendered_value: str) -> str:
+    pattern = re.compile(rf"(?m)^{re.escape(key)}:\s*.*$")
+    updated, count = pattern.subn(f"{key}: {rendered_value}", text, count=1)
+    if count != 1:
+        raise PaperAgentError(
+            "INPUT_REQUIRED_FIELD_MISSING",
+            f"无法更新缺失的 Front Matter 字段：{key}",
+        )
+    return updated
+
+
+def lock_paper_input(path: Path, confirmed: bool) -> str:
+    if not confirmed:
+        raise PaperAgentError(
+            "INPUT_CONFIRMATION_REQUIRED",
+            "锁定 paper_input.md 前必须由作者显式确认",
+        )
+
+    normalized_path = path.resolve()
+    paper_root = normalized_path.parent
+    document = parse_paper_input(normalized_path)
+    report = validate_paper_input(document, paper_root)
+    write_validation_outputs(report, paper_root)
+    if report.blocked:
+        raise PaperAgentError(
+            "INPUT_VALIDATION_BLOCKED",
+            "paper_input.md 存在阻断项，不能锁定",
+        )
+
+    text = normalized_path.read_text(encoding="utf-8")
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = _replace_front_matter_value(text, "input_status", '"locked"')
+    timestamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    text = _replace_front_matter_value(text, "locked_at", json.dumps(timestamp))
+    text = _replace_front_matter_value(text, "locked_hash", "null")
+    normalized_path.write_text(
+        text.rstrip("\n") + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    locked_hash = canonical_input_hash(normalized_path)
+    text = normalized_path.read_text(encoding="utf-8")
+    text = _replace_front_matter_value(
+        text,
+        "locked_hash",
+        json.dumps(locked_hash),
+    )
+    normalized_path.write_text(
+        text.rstrip("\n") + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    state_directory = paper_root / ".paper-agent"
+    state_directory.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(normalized_path, state_directory / "input_snapshot.md")
+    return locked_hash
+
+
+def _utc_timestamp() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = path.with_suffix(path.suffix + ".tmp")
+    temporary_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    temporary_path.replace(path)
+
+
+def initialize_run_state(paper_root: Path, input_hash: str) -> dict[str, Any]:
+    normalized_root = paper_root.resolve()
+    input_path = normalized_root / "paper_input.md"
+    if not input_path.is_file():
+        raise PaperAgentError(
+            "INPUT_NOT_FOUND",
+            f"论文目录缺少 paper_input.md：{input_path}",
+        )
+    document = parse_paper_input(input_path)
+    if document.metadata.get("input_status") != "locked":
+        raise PaperAgentError(
+            "STATE_INPUT_NOT_LOCKED",
+            "初始化运行状态前必须锁定 paper_input.md",
+        )
+    current_hash = canonical_input_hash(input_path)
+    if current_hash != input_hash or document.metadata.get("locked_hash") != input_hash:
+        raise PaperAgentError(
+            "STATE_INPUT_HASH_MISMATCH",
+            "paper_input.md 当前内容与锁定哈希不一致",
+        )
+
+    timestamp = _utc_timestamp()
+    stages: dict[str, dict[str, Any]] = {}
+    for stage_id in STAGE_ORDER:
+        passed = stage_id in {"intake", "input_validation", "input_lock"}
+        stages[stage_id] = {
+            "status": "passed" if passed else "pending",
+            "input_hash": input_hash,
+            "output_hash": None,
+            "started_at": timestamp if passed else None,
+            "completed_at": timestamp if passed else None,
+            "skill_versions": {},
+            "review_result": None,
+            "blocking_reason": None,
+        }
+    state: dict[str, Any] = {
+        "schema_version": "1.0",
+        "project_id": document.metadata.get("project_id"),
+        "input_hash": input_hash,
+        "input_changed": False,
+        "updated_at": timestamp,
+        "stages": stages,
+    }
+    _write_json(normalized_root / ".paper-agent" / "run_state.json", state)
+    return state
+
+
+def _load_run_state(paper_root: Path) -> dict[str, Any]:
+    state_path = paper_root.resolve() / ".paper-agent" / "run_state.json"
+    if not state_path.is_file():
+        raise PaperAgentError(
+            "STATE_NOT_FOUND",
+            f"运行状态不存在：{state_path}",
+        )
+    try:
+        payload = json.loads(state_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise PaperAgentError(
+            "STATE_INVALID",
+            f"运行状态不是有效 JSON：{state_path}",
+        ) from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("stages"), dict):
+        raise PaperAgentError(
+            "STATE_INVALID",
+            "run_state.json 缺少 stages 对象",
+        )
+    return payload
+
+
+def _invalidate_changed_input(
+    paper_root: Path, state: dict[str, Any]
+) -> None:
+    state["input_changed"] = True
+    state["updated_at"] = _utc_timestamp()
+    stages = state["stages"]
+    stages["input_lock"]["status"] = "stale"
+    stages["input_lock"]["blocking_reason"] = "paper_input.md 锁定哈希失配"
+    for stage_id in STAGE_ORDER[3:]:
+        stages[stage_id]["status"] = "pending"
+        stages[stage_id]["started_at"] = None
+        stages[stage_id]["completed_at"] = None
+        stages[stage_id]["output_hash"] = None
+        stages[stage_id]["blocking_reason"] = None
+    _write_json(paper_root.resolve() / ".paper-agent" / "run_state.json", state)
+
+
+def get_run_status(paper_root: Path) -> dict[str, Any]:
+    normalized_root = paper_root.resolve()
+    state = _load_run_state(normalized_root)
+    input_path = normalized_root / "paper_input.md"
+    current_hash = canonical_input_hash(input_path)
+    if current_hash != state.get("input_hash"):
+        _invalidate_changed_input(normalized_root, state)
+    return state
+
+
+def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
+    normalized_root = paper_root.resolve()
+    state = _load_run_state(normalized_root)
+    if stage_id not in STAGE_ORDER:
+        raise PaperAgentError(
+            "STATE_STAGE_UNKNOWN",
+            f"未知阶段：{stage_id}",
+        )
+
+    input_path = normalized_root / "paper_input.md"
+    document = parse_paper_input(input_path)
+    current_hash = canonical_input_hash(input_path)
+    expected_hash = state.get("input_hash")
+    if (
+        current_hash != expected_hash
+        or document.metadata.get("locked_hash") != expected_hash
+        or document.metadata.get("input_status") != "locked"
+    ):
+        _invalidate_changed_input(normalized_root, state)
+        raise PaperAgentError(
+            "STATE_INPUT_HASH_MISMATCH",
+            "paper_input.md 已变化，必须重新校验和锁定",
+        )
+
+    stage_index = STAGE_ORDER.index(stage_id)
+    upstream = STAGE_ORDER[:stage_index]
+    unpassed = [
+        upstream_id
+        for upstream_id in upstream
+        if state["stages"][upstream_id]["status"] != "passed"
+    ]
+    if unpassed:
+        raise PaperAgentError(
+            "STATE_UPSTREAM_NOT_PASSED",
+            f"阶段 {stage_id} 的上游尚未通过：{', '.join(unpassed)}",
+        )
+
+    stage = state["stages"][stage_id]
+    if stage["status"] == "passed":
+        return state
+    timestamp = _utc_timestamp()
+    stage["status"] = "passed"
+    stage["started_at"] = stage["started_at"] or timestamp
+    stage["completed_at"] = timestamp
+    stage["blocking_reason"] = None
+    state["updated_at"] = timestamp
+    _write_json(normalized_root / ".paper-agent" / "run_state.json", state)
+    return state

@@ -1,0 +1,107 @@
+import importlib.util
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = (
+    REPO_ROOT
+    / "plugins"
+    / "academic-paper-agent"
+    / "scripts"
+    / "paper_agent.py"
+)
+VALID_ROOT = REPO_ROOT / "tests" / "fixtures" / "valid-paper"
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("paper_agent_state", MODULE_PATH)
+    if spec is None or spec.loader is None:
+        raise AssertionError("无法加载 paper_agent 模块")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class RunStateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.paper_root = Path(self.temporary_directory.name) / "paper"
+        shutil.copytree(VALID_ROOT, self.paper_root)
+
+    def tearDown(self) -> None:
+        self.temporary_directory.cleanup()
+
+    def _lock_and_initialize(self, module):
+        locked_hash = module.lock_paper_input(
+            self.paper_root / "paper_input.md",
+            confirmed=True,
+        )
+        return module.initialize_run_state(self.paper_root, locked_hash)
+
+    def test_initialize_marks_input_stages_passed(self) -> None:
+        module = load_module()
+
+        state = self._lock_and_initialize(module)
+
+        self.assertEqual("passed", state["stages"]["intake"]["status"])
+        self.assertEqual("passed", state["stages"]["input_validation"]["status"])
+        self.assertEqual("passed", state["stages"]["input_lock"]["status"])
+        self.assertEqual("pending", state["stages"]["evidence_ledger"]["status"])
+        self.assertTrue((self.paper_root / ".paper-agent" / "run_state.json").is_file())
+
+    def test_unknown_stage_is_rejected(self) -> None:
+        module = load_module()
+        self._lock_and_initialize(module)
+
+        with self.assertRaises(module.PaperAgentError) as context:
+            module.advance_stage(self.paper_root, "invented-stage")
+
+        self.assertEqual("STATE_STAGE_UNKNOWN", context.exception.code)
+
+    def test_stage_cannot_skip_unpassed_upstream(self) -> None:
+        module = load_module()
+        self._lock_and_initialize(module)
+
+        with self.assertRaises(module.PaperAgentError) as context:
+            module.advance_stage(self.paper_root, "method")
+
+        self.assertEqual("STATE_UPSTREAM_NOT_PASSED", context.exception.code)
+
+    def test_stage_advances_after_upstream_passes(self) -> None:
+        module = load_module()
+        self._lock_and_initialize(module)
+
+        state = module.advance_stage(self.paper_root, "evidence_ledger")
+
+        self.assertEqual("passed", state["stages"]["evidence_ledger"]["status"])
+
+    def test_modified_locked_input_invalidates_downstream_and_blocks_advance(self) -> None:
+        module = load_module()
+        self._lock_and_initialize(module)
+        input_path = self.paper_root / "paper_input.md"
+        input_path.write_text(
+            input_path.read_text(encoding="utf-8") + "\n作者修改\n",
+            encoding="utf-8",
+        )
+
+        with self.assertRaises(module.PaperAgentError) as context:
+            module.advance_stage(self.paper_root, "evidence_ledger")
+
+        self.assertEqual("STATE_INPUT_HASH_MISMATCH", context.exception.code)
+        state = json.loads(
+            (self.paper_root / ".paper-agent" / "run_state.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual("stale", state["stages"]["input_lock"]["status"])
+        self.assertEqual("pending", state["stages"]["evidence_ledger"]["status"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Song Paper"
+  short_description: "Personal manuscript framework for Mingxin Song paper writing."
+  default_prompt: "Use $song-paper to plan and draft my paper with my preferred structure, citation, figure, and experiment rules."

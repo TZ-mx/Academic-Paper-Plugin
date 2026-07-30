@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "hash_algorithm": "sha256(path\\0content\\0)",
+  "skills": [
+    {
+      "name": "nature-citation",
+      "version": "2.0.0",
+      "source": "https://github.com/Yuan1z0825/nature-skills",
+      "license": "Apache-2.0",
+      "file_count": 11,
+      "sha256": "3d113f7e671d8ba7e596b184b5697a3a2992927c8b9aa2ac0def1d964ea5982e"
+    },
+    {
+      "name": "nature-figure",
+      "version": "2.0.0-runtime-subset",
+      "source": "https://github.com/Yuan1z0825/nature-skills",
+      "license": "Apache-2.0",
+      "file_count": 17,
+      "sha256": "0f8b4291a47afd3f311f3123ab0d40b15cd098aae1a2c77f124a2f28502acf51"
+    },
+    {
+      "name": "nature-polishing",
+      "version": "6.1.0",
+      "source": "https://github.com/Yuan1z0825/nature-skills",
+      "license": "Apache-2.0",
+      "file_count": 28,
+      "sha256": "9ce9247d2d8226f92ecb555d5bfa4fc447512812dcb5e3762544677ba4d90835"
+    },
+    {
+      "name": "nature-reviewer",
+      "version": "0.1.0",
+      "source": "https://github.com/Yuan1z0825/nature-skills",
+      "license": "Apache-2.0",
+      "file_count": 8,
+      "sha256": "6862babc53c1771f9b7c5335490fd3a11ba9b3613c9b801a5c91728e040929d3"
+    },
+    {
+      "name": "nature-writing",
+      "version": "1.0.0",
+      "source": "https://github.com/Yuan1z0825/nature-skills",
+      "license": "Apache-2.0",
+      "file_count": 64,
+      "sha256": "c6e43c944ccd0730a2195dbdafb876708e3bdc61f8811321b2900d84b945c341"
+    },
+    {
+      "name": "paper-auditor",
+      "version": "0.1.0",
+      "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
+      "license": "MIT",
+      "file_count": 3,
+      "sha256": "5d8b27ff9b4e092fec5ccec9010fb39673d8d8b41cf27a655f4702fb71da9e8c"
+    },
+    {
+      "name": "paper-intake",
+      "version": "0.1.0",
+      "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
+      "license": "MIT",
+      "file_count": 3,
+      "sha256": "00ee7797ce83ec5cb5670b5df17073d4eda08df7b910c10dcab142aff8ff6ebc"
+    },
+    {
+      "name": "paper-orchestrator",
+      "version": "0.1.0",
+      "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
+      "license": "MIT",
+      "file_count": 3,
+      "sha256": "5fdce299fc4bee12f622d9b4681e34161e9b34a02639516759bde995dac3c39f"
+    },
+    {
+      "name": "scientific-writing",
+      "version": "2026.07.30",
+      "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
+      "license": "MIT",
+      "file_count": 10,
+      "sha256": "f55e9ad5dc7f5ef2718f5d2ccaa96c9be7cdfe9f52df1e25032520fba535ac3f"
+    },
+    {
+      "name": "song-paper",
+      "version": "2026.07.30",
+      "source": "Mingxin Song personal skill",
+      "license": "MIT",
+      "file_count": 10,
+      "sha256": "50336b9bd15c830994bd91755b1756fedd6e44d62cc29db276fc3bb6b37d0144"
+    }
+  ]
+}

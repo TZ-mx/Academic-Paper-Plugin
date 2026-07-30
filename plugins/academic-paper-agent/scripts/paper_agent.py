@@ -105,6 +105,40 @@ STAGE_ORDER = (
     "final_review",
     "delivery",
 )
+STAGE_OUTPUT_PATHS = {
+    "evidence_ledger": (".paper-agent/evidence_ledger.jsonl",),
+    "claim_ledger": (".paper-agent/claim_ledger.jsonl",),
+    "story": (".paper-agent/story.md",),
+    "figure_plan": (
+        ".paper-agent/figure_plan.md",
+        ".paper-agent/artifact_manifest.json",
+    ),
+    "method": (".paper-agent/sections/method.tex",),
+    "experiments": (".paper-agent/sections/experiments.tex",),
+    "related_work": (".paper-agent/sections/related_work.tex",),
+    "introduction": (".paper-agent/sections/introduction.tex",),
+    "abstract": (".paper-agent/sections/abstract.tex",),
+    "title": (".paper-agent/sections/title.tex",),
+    "conclusion": (".paper-agent/sections/conclusion.tex",),
+    "polish": (".paper-agent/manuscript_pre_review.tex",),
+    "latex_compile": (
+        ".paper-agent/builds/pre_review/main.pdf",
+        ".paper-agent/builds/pre_review/main.log",
+    ),
+    "independent_review": (".paper-agent/independent_review_report.md",),
+    "correction": (
+        ".paper-agent/manuscript_corrected.tex",
+        ".paper-agent/correction_report.md",
+    ),
+    "final_review": (
+        ".paper-agent/final_audit_report.md",
+        "main.tex",
+        "ref.bib",
+        "main.pdf",
+        "main.log",
+    ),
+    "delivery": (".paper-agent/delivery_manifest.json",),
+}
 
 
 @dataclass
@@ -909,6 +943,87 @@ def _invalidate_changed_input(
     _write_json(paper_root.resolve() / ".paper-agent" / "run_state.json", state)
 
 
+def _stage_output_hash(paper_root: Path, stage_id: str) -> str:
+    output_paths = STAGE_OUTPUT_PATHS.get(stage_id, ())
+    digest = hashlib.sha256()
+    for relative_path in output_paths:
+        output_path = paper_root.resolve() / Path(relative_path)
+        if not output_path.is_file():
+            raise PaperAgentError(
+                "STATE_STAGE_OUTPUT_MISSING",
+                f"阶段 {stage_id} 缺少规范产物：{relative_path}",
+            )
+        digest.update(relative_path.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(output_path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def _invalidate_changed_stage_output(
+    paper_root: Path,
+    state: dict[str, Any],
+    stage_id: str,
+) -> None:
+    stage_index = STAGE_ORDER.index(stage_id)
+    stage = state["stages"][stage_id]
+    stage["status"] = "stale"
+    stage["blocking_reason"] = "阶段产物缺失或哈希变化"
+    for downstream_id in STAGE_ORDER[stage_index + 1 :]:
+        downstream = state["stages"][downstream_id]
+        downstream["status"] = "pending"
+        downstream["started_at"] = None
+        downstream["completed_at"] = None
+        downstream["output_hash"] = None
+        downstream["blocking_reason"] = None
+    state["updated_at"] = _utc_timestamp()
+    _write_json(paper_root.resolve() / ".paper-agent" / "run_state.json", state)
+
+
+def _verify_passed_stage_outputs(
+    paper_root: Path,
+    state: dict[str, Any],
+) -> None:
+    for stage_id in STAGE_ORDER[3:]:
+        stage = state["stages"][stage_id]
+        if stage["status"] != "passed":
+            continue
+        expected_hash = stage.get("output_hash")
+        current_hash: str | None = None
+        try:
+            current_hash = _stage_output_hash(paper_root, stage_id)
+        except PaperAgentError as exc:
+            if exc.code != "STATE_STAGE_OUTPUT_MISSING":
+                raise
+        if current_hash is None:
+            _invalidate_changed_stage_output(paper_root, state, stage_id)
+            return
+        if not expected_hash or current_hash != expected_hash:
+            _invalidate_changed_stage_output(paper_root, state, stage_id)
+            return
+
+
+def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
+    if stage_id == "latex_compile":
+        latex_issues = _audit_latex_log(
+            paper_root.resolve(),
+            ".paper-agent/builds/pre_review/main.log",
+        )
+        if latex_issues:
+            raise PaperAgentError(
+                "STATE_STAGE_GATE_FAILED",
+                f"LaTeX 编译门禁失败：{latex_issues[0].code}",
+            )
+    if stage_id == "final_review":
+        report_path = paper_root.resolve() / ".paper-agent" / "final_audit_report.md"
+        report_text = report_path.read_text(encoding="utf-8")
+        if "- 审计结论：`pass`" not in report_text:
+            raise PaperAgentError(
+                "STATE_STAGE_GATE_FAILED",
+                "final_review 只能使用结论为 pass 的最新审计报告",
+            )
+
+
 def get_run_status(paper_root: Path) -> dict[str, Any]:
     normalized_root = paper_root.resolve()
     state = _load_run_state(normalized_root)
@@ -916,6 +1031,8 @@ def get_run_status(paper_root: Path) -> dict[str, Any]:
     current_hash = canonical_input_hash(input_path)
     if current_hash != state.get("input_hash"):
         _invalidate_changed_input(normalized_root, state)
+        return state
+    _verify_passed_stage_outputs(normalized_root, state)
     return state
 
 
@@ -943,6 +1060,7 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
             "paper_input.md 已变化，必须重新校验和锁定",
         )
 
+    _verify_passed_stage_outputs(normalized_root, state)
     stage_index = STAGE_ORDER.index(stage_id)
     upstream = STAGE_ORDER[:stage_index]
     unpassed = [
@@ -959,8 +1077,11 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
     stage = state["stages"][stage_id]
     if stage["status"] == "passed":
         return state
+    output_hash = _stage_output_hash(normalized_root, stage_id)
+    _enforce_stage_specific_gate(normalized_root, stage_id)
     timestamp = _utc_timestamp()
     stage["status"] = "passed"
+    stage["output_hash"] = output_hash
     stage["started_at"] = stage["started_at"] or timestamp
     stage["completed_at"] = timestamp
     stage["blocking_reason"] = None
@@ -1159,8 +1280,11 @@ def _audit_required_artifacts(paper_root: Path) -> list[ValidationIssue]:
     return issues
 
 
-def _audit_latex_log(paper_root: Path) -> list[ValidationIssue]:
-    log_path = paper_root / "main.log"
+def _audit_latex_log(
+    paper_root: Path,
+    relative_path: str = "main.log",
+) -> list[ValidationIssue]:
+    log_path = paper_root / Path(relative_path)
     if not log_path.is_file():
         return []
 
@@ -1182,10 +1306,171 @@ def _audit_latex_log(paper_root: Path) -> list[ValidationIssue]:
             ValidationIssue(
                 code=code,
                 message=f"LaTeX 编译日志包含阻断错误：{pattern}",
-                object_id="main.log",
+                object_id=relative_path,
                 field="latex_compile",
             )
         )
+    return issues
+
+
+def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
+    manifest_path = paper_root / ".paper-agent" / "artifact_manifest.json"
+    if not manifest_path.is_file():
+        return []
+    payload: Any = None
+    invalid_json = False
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        invalid_json = True
+    if invalid_json:
+        return [
+            ValidationIssue(
+                code="AUDIT_ARTIFACT_MANIFEST_INVALID",
+                message="artifact_manifest.json 不是有效 JSON",
+                object_id=".paper-agent/artifact_manifest.json",
+                field="artifacts",
+            )
+        ]
+
+    artifacts = payload.get("artifacts") if isinstance(payload, dict) else None
+    if not isinstance(artifacts, list):
+        return [
+            ValidationIssue(
+                code="AUDIT_ARTIFACT_MANIFEST_INVALID",
+                message="artifact_manifest.json 缺少 artifacts 数组",
+                object_id=".paper-agent/artifact_manifest.json",
+                field="artifacts",
+            )
+        ]
+
+    issues: list[ValidationIssue] = []
+    for index, artifact in enumerate(artifacts):
+        if not isinstance(artifact, dict):
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_ARTIFACT_ENTRY_INVALID",
+                    message=f"artifacts[{index}] 必须是对象",
+                    object_id=f"artifacts[{index}]",
+                    field="artifacts",
+                )
+            )
+            continue
+        artifact_id = str(artifact.get("artifact_id") or f"artifacts[{index}]")
+        kind = artifact.get("kind")
+        source_value = artifact.get("source_path")
+        if not isinstance(source_value, str) or not source_value.strip():
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_ARTIFACT_SOURCE_MISSING",
+                    message="正式图表缺少 source_path",
+                    object_id=artifact_id,
+                    field="source_path",
+                )
+            )
+            continue
+
+        source_path = _resolve_input_path(source_value, paper_root)
+        if kind == "method_diagram" and source_path.suffix.lower() != ".vsdx":
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_VISIO_SOURCE_INVALID",
+                    message="正式方法图的可编辑源文件必须是 VSDX",
+                    object_id=artifact_id,
+                    field="source_path",
+                )
+            )
+        if kind == "numeric_figure" and source_path.suffix.lower() != ".m":
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_MATLAB_SOURCE_INVALID",
+                    message="实验数值图的生成源文件必须是 MATLAB .m 文件",
+                    object_id=artifact_id,
+                    field="source_path",
+                )
+            )
+        if not source_path.is_file():
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_ARTIFACT_SOURCE_MISSING",
+                    message=f"图表源文件不存在：{source_value}",
+                    object_id=artifact_id,
+                    field="source_path",
+                )
+            )
+        else:
+            expected_hash = artifact.get("source_sha256")
+            actual_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
+            if not isinstance(expected_hash, str) or not expected_hash:
+                issues.append(
+                    ValidationIssue(
+                        code="AUDIT_ARTIFACT_HASH_MISSING",
+                        message="图表源文件缺少 source_sha256",
+                        object_id=artifact_id,
+                        field="source_sha256",
+                    )
+                )
+            elif expected_hash.lower() != actual_hash:
+                issues.append(
+                    ValidationIssue(
+                        code="AUDIT_ARTIFACT_HASH_MISMATCH",
+                        message=f"图表源文件哈希不匹配：{source_value}",
+                        object_id=artifact_id,
+                        field="source_sha256",
+                    )
+                )
+
+        export_values = artifact.get("export_paths")
+        if not isinstance(export_values, list) or not export_values:
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_ARTIFACT_EXPORT_MISSING",
+                    message="正式图表缺少 export_paths",
+                    object_id=artifact_id,
+                    field="export_paths",
+                )
+            )
+            export_values = []
+        for export_value in export_values:
+            if not isinstance(export_value, str):
+                issues.append(
+                    ValidationIssue(
+                        code="AUDIT_ARTIFACT_ENTRY_INVALID",
+                        message="export_paths 只能包含字符串路径",
+                        object_id=artifact_id,
+                        field="export_paths",
+                    )
+                )
+                continue
+            if not _resolve_input_path(export_value, paper_root).is_file():
+                issues.append(
+                    ValidationIssue(
+                        code="AUDIT_ARTIFACT_EXPORT_MISSING",
+                        message=f"图表导出文件不存在：{export_value}",
+                        object_id=artifact_id,
+                        field="export_paths",
+                    )
+                )
+
+        latex_value = artifact.get("latex_path")
+        if not isinstance(latex_value, str) or not latex_value:
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_ARTIFACT_LATEX_MAPPING_MISSING",
+                    message="正式图表缺少 latex_path",
+                    object_id=artifact_id,
+                    field="latex_path",
+                )
+            )
+        elif latex_value not in export_values:
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_ARTIFACT_LATEX_MAPPING_INVALID",
+                    message="latex_path 必须对应 export_paths 中的正式导出文件",
+                    object_id=artifact_id,
+                    field="latex_path",
+                )
+            )
     return issues
 
 
@@ -1257,6 +1542,7 @@ def audit_project(paper_root: Path) -> AuditReport:
                 )
             )
 
+    issues.extend(_audit_artifact_manifest(normalized_root))
     issues.extend(_audit_latex_log(normalized_root))
     status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
     report = AuditReport(status=status, issues=issues)

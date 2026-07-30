@@ -238,7 +238,27 @@ python plugins\academic-paper-agent\scripts\paper_agent.py status D:\papers\my-p
 python plugins\academic-paper-agent\scripts\paper_agent.py advance D:\papers\my-paper --stage evidence_ledger
 ```
 
-`advance` 只应由编排 Skill 在阶段产物和门禁均已检查后调用。
+`advance` 会先检查该阶段的规范产物并记录聚合 SHA-256。规范产物被删除或修改后，该阶段会
+自动变为 `stale`，所有下游阶段回到 `pending`。主要中间产物包括：
+
+```text
+.paper-agent/evidence_ledger.jsonl
+.paper-agent/claim_ledger.jsonl
+.paper-agent/story.md
+.paper-agent/figure_plan.md
+.paper-agent/artifact_manifest.json
+.paper-agent/sections/*.tex
+.paper-agent/manuscript_pre_review.tex
+.paper-agent/builds/pre_review/main.pdf
+.paper-agent/builds/pre_review/main.log
+.paper-agent/independent_review_report.md
+.paper-agent/manuscript_corrected.tex
+.paper-agent/correction_report.md
+.paper-agent/final_audit_report.md
+.paper-agent/delivery_manifest.json
+```
+
+`advance` 只应由编排 Skill 在阶段产物和门禁均已检查后调用；CLI 仍会再次执行确定性门禁。
 
 ### 4. 独立审计
 

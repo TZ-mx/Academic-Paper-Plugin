@@ -73,13 +73,54 @@ class RunStateTests(unittest.TestCase):
 
         self.assertEqual("STATE_UPSTREAM_NOT_PASSED", context.exception.code)
 
-    def test_stage_advances_after_upstream_passes(self) -> None:
+    def test_stage_cannot_advance_without_required_output(self) -> None:
         module = load_module()
         self._lock_and_initialize(module)
+
+        with self.assertRaises(module.PaperAgentError) as context:
+            module.advance_stage(self.paper_root, "evidence_ledger")
+
+        self.assertEqual("STATE_STAGE_OUTPUT_MISSING", context.exception.code)
+
+    def test_stage_advances_and_records_output_hash(self) -> None:
+        module = load_module()
+        self._lock_and_initialize(module)
+        ledger_path = self.paper_root / ".paper-agent" / "evidence_ledger.jsonl"
+        ledger_path.write_text(
+            '{"evidence_id":"EVD-001","status":"verified"}\n',
+            encoding="utf-8",
+        )
 
         state = module.advance_stage(self.paper_root, "evidence_ledger")
 
         self.assertEqual("passed", state["stages"]["evidence_ledger"]["status"])
+        self.assertRegex(
+            state["stages"]["evidence_ledger"]["output_hash"],
+            r"^[0-9a-f]{64}$",
+        )
+
+    def test_changed_stage_output_invalidates_that_stage_and_downstream(self) -> None:
+        module = load_module()
+        self._lock_and_initialize(module)
+        ledger_path = self.paper_root / ".paper-agent" / "evidence_ledger.jsonl"
+        ledger_path.write_text(
+            '{"evidence_id":"EVD-001","status":"verified"}\n',
+            encoding="utf-8",
+        )
+        module.advance_stage(self.paper_root, "evidence_ledger")
+        ledger_path.write_text(
+            '{"evidence_id":"EVD-001","status":"changed"}\n',
+            encoding="utf-8",
+        )
+
+        state = module.get_run_status(self.paper_root)
+
+        self.assertEqual("stale", state["stages"]["evidence_ledger"]["status"])
+        self.assertEqual(
+            "阶段产物缺失或哈希变化",
+            state["stages"]["evidence_ledger"]["blocking_reason"],
+        )
+        self.assertEqual("pending", state["stages"]["claim_ledger"]["status"])
 
     def test_modified_locked_input_invalidates_downstream_and_blocks_advance(self) -> None:
         module = load_module()

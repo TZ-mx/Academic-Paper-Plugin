@@ -20,6 +20,31 @@ Every stage has:
 
 Do not advance a stage merely because prose was produced.
 
+The deterministic controller requires these canonical outputs:
+
+| Stage | Canonical output |
+| --- | --- |
+| `evidence_ledger` | `.paper-agent/evidence_ledger.jsonl` |
+| `claim_ledger` | `.paper-agent/claim_ledger.jsonl` |
+| `story` | `.paper-agent/story.md` |
+| `figure_plan` | `.paper-agent/figure_plan.md`, `.paper-agent/artifact_manifest.json` |
+| `method` | `.paper-agent/sections/method.tex` |
+| `experiments` | `.paper-agent/sections/experiments.tex` |
+| `related_work` | `.paper-agent/sections/related_work.tex` |
+| `introduction` | `.paper-agent/sections/introduction.tex` |
+| `abstract` | `.paper-agent/sections/abstract.tex` |
+| `title` | `.paper-agent/sections/title.tex` |
+| `conclusion` | `.paper-agent/sections/conclusion.tex` |
+| `polish` | `.paper-agent/manuscript_pre_review.tex` |
+| `latex_compile` | `.paper-agent/builds/pre_review/main.pdf`, `.paper-agent/builds/pre_review/main.log` |
+| `independent_review` | `.paper-agent/independent_review_report.md` |
+| `correction` | `.paper-agent/manuscript_corrected.tex`, `.paper-agent/correction_report.md` |
+| `final_review` | `.paper-agent/final_audit_report.md` with result `pass`, final `main.tex`, `ref.bib`, `main.pdf`, `main.log` |
+| `delivery` | `.paper-agent/delivery_manifest.json` |
+
+`advance` hashes all canonical outputs. If a passed output is later changed or removed, that stage
+becomes `stale` and every downstream stage returns to `pending`.
+
 ## Evidence stages
 
 ### evidence_ledger
@@ -61,6 +86,19 @@ Assign:
 - composition reference to the selected image, Mermaid, or user-reference mode.
 
 Gate: each planned artifact has source, destination, evidence links, and review method.
+
+Every `artifacts` entry in `artifact_manifest.json` must contain:
+
+- `artifact_id`;
+- `kind`, including `method_diagram`, `numeric_figure`, or `latex_table`;
+- `source_path`;
+- `source_sha256`;
+- `export_paths`;
+- `latex_path`;
+- evidence and claim IDs;
+- generating tool and version.
+
+A `method_diagram` source must be `.vsdx`. A `numeric_figure` source must be a MATLAB `.m` file.
 
 ## Writing stages
 

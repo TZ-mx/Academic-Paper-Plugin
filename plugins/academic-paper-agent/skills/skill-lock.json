@@ -48,7 +48,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "3482f05ef029c1bdcb4a4786ec49b6c37d6c68a05a5af7815d4425fd4cd4aabe"
+      "sha256": "0aa84bbc78e07d59607c11cfe0a5d8e9586888acf69b642b6485cacab624965c"
     },
     {
       "name": "paper-intake",
@@ -64,7 +64,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "7a80c22bb04a3864fb7336292b9424920c413a23dd3c4044cd9f20558d965a2c"
+      "sha256": "438cd9e1120339895ac5641706c1c52e32efadd8474829318a05a66483dff84c"
     },
     {
       "name": "scientific-writing",

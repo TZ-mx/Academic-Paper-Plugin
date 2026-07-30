@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import shutil
 import subprocess
 import sys
@@ -94,6 +95,63 @@ class DoctorAndAuditTests(unittest.TestCase):
                 ".paper-agent/independent_review_report.md",
                 missing_objects,
             )
+
+    def test_audit_rejects_noneditable_method_and_non_matlab_numeric_sources(
+        self,
+    ) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+            state_root = paper_root / ".paper-agent"
+            state_root.mkdir()
+            (state_root / "artifact_manifest.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1.0",
+                        "artifacts": [
+                            {
+                                "artifact_id": "FIG-METHOD-001",
+                                "kind": "method_diagram",
+                                "source_path": "figures/method.png",
+                                "export_paths": ["figures/method.pdf"],
+                                "latex_path": "figures/method.pdf",
+                                "source_sha256": "missing",
+                            },
+                            {
+                                "artifact_id": "FIG-RESULT-001",
+                                "kind": "numeric_figure",
+                                "source_path": "figures/result.py",
+                                "export_paths": ["figures/result.pdf"],
+                                "latex_path": "figures/result.pdf",
+                                "source_sha256": "missing",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            report = module.audit_project(paper_root)
+            codes = {issue.code for issue in report.issues}
+
+            self.assertIn("AUDIT_VISIO_SOURCE_INVALID", codes)
+            self.assertIn("AUDIT_MATLAB_SOURCE_INVALID", codes)
+
+    def test_audit_detects_undefined_latex_references(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+            (paper_root / "main.log").write_text(
+                "LaTeX Warning: There were undefined references.\n",
+                encoding="utf-8",
+            )
+
+            report = module.audit_project(paper_root)
+            codes = {issue.code for issue in report.issues}
+
+            self.assertIn("AUDIT_LATEX_UNDEFINED_REFERENCE", codes)
 
 
 class CommandLineTests(unittest.TestCase):

@@ -62,6 +62,34 @@ semantic specification
 
 Check Visio editability, stable semantic IDs, connector attachment, exact labels, and revision hash.
 
+The deterministic artifact manifest uses:
+
+```json
+{
+  "schema_version": "1.0",
+  "artifacts": [
+    {
+      "artifact_id": "FIG-METHOD-001",
+      "kind": "method_diagram",
+      "source_path": "figures/method.vsdx",
+      "source_sha256": "<sha256>",
+      "export_paths": ["figures/method.pdf"],
+      "latex_path": "figures/method.pdf",
+      "claim_ids": ["CLM-001"],
+      "evidence_ids": ["EVD-001"],
+      "tool": {
+        "name": "Visio Scientific Illustrator",
+        "version": "<installed-version>"
+      }
+    }
+  ]
+}
+```
+
+Reject a method diagram whose source is not `.vsdx`, a numeric figure whose source is not `.m`,
+any missing source or export, a source hash mismatch, or a LaTeX path that does not select a formal
+export.
+
 ## LaTeX
 
 Inspect the clean compilation log for:

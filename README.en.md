@@ -110,7 +110,7 @@ prohibited inferences, and stable IDs for every formal claim.
 Validate and lock only after explicit author confirmation:
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile draft
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile planning
 python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-paper --confirm --profile draft
 ```
 

@@ -106,7 +106,7 @@ For each formal claim:
 Run:
 
 ```powershell
-python ../../scripts/paper_plugin.py validate <paper-root> --profile draft
+python ../../scripts/paper_plugin.py validate <paper-root> --profile planning
 ```
 
 Read both:

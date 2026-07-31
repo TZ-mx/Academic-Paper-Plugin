@@ -749,17 +749,18 @@ def _validate_readiness_profile(
     profile: str,
     issues: list[ValidationIssue],
 ) -> None:
-    if profile not in {"draft", "submission"}:
+    if profile not in {"planning", "draft", "submission"}:
         raise PaperPluginError(
             "INPUT_VALIDATION_PROFILE_INVALID",
             f"未知校验配置：{profile}",
         )
     readiness_level = document.metadata.get("readiness_level")
-    allowed_levels = (
-        {"draft_ready", "submission_ready"}
-        if profile == "draft"
-        else {"submission_ready"}
-    )
+    if profile == "planning":
+        allowed_levels = {"planning", "draft_ready", "submission_ready"}
+    elif profile == "draft":
+        allowed_levels = {"draft_ready", "submission_ready"}
+    else:
+        allowed_levels = {"submission_ready"}
     if readiness_level not in allowed_levels:
         issues.append(
             ValidationIssue(
@@ -991,7 +992,7 @@ def validate_paper_input(
     _validate_paths(document, paper_root.resolve(), issues)
     _validate_conflicts_and_unknowns(document, issues)
     _validate_readiness_profile(document, profile, issues)
-    if document.metadata.get("readiness_level") in {
+    if profile != "planning" and document.metadata.get("readiness_level") in {
         "draft_ready",
         "submission_ready",
     }:
@@ -2176,7 +2177,7 @@ def _build_argument_parser() -> argparse.ArgumentParser:
     validate_parser.add_argument("paper_root", type=Path)
     validate_parser.add_argument(
         "--profile",
-        choices=("draft", "submission"),
+        choices=("planning", "draft", "submission"),
         required=True,
     )
 

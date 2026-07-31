@@ -205,11 +205,12 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py init D:\papers\my-p
 ### 2. 校验并锁定
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile draft
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile planning
 ```
 
 随后调用 `experiment-readiness-review`。它会从专业审稿人视角给出最低、推荐和可选补实验，
 并等待作者逐项确认。接受的建议必须映射到 `EXP-*`；不得自动接受建议或虚构结果。
+确认完成并达到 `draft_ready` 后，再运行 `validate --profile draft` 并锁定。
 
 实验仍在进行时，可以继续生成带水印的结构稿：
 

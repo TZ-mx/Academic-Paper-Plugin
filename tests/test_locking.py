@@ -44,6 +44,24 @@ class PaperInputLockingTests(unittest.TestCase):
             self.assertEqual("INPUT_ALREADY_EXISTS", context.exception.code)
             self.assertEqual(original_hash, hashlib.sha256(created.read_bytes()).hexdigest())
 
+    def test_initialized_template_accepts_planning_validation(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            input_path = module.initialize_paper_project(paper_root)
+            document = module.parse_paper_input(input_path)
+
+            report = module.validate_paper_input(
+                document,
+                paper_root,
+                profile="planning",
+            )
+
+            self.assertNotIn(
+                "INPUT_READINESS_GATE_NOT_MET",
+                {issue.code for issue in report.issues},
+            )
+
     def test_lock_requires_explicit_confirmation(self) -> None:
         module = load_module()
         with tempfile.TemporaryDirectory() as temporary_directory:

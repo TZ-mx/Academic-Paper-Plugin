@@ -80,7 +80,7 @@ flowchart TD
 - TeX Live，用于 LaTeX 编译、交叉引用和最终 PDF 检查。
 - MATLAB 及论文绘图代码实际依赖的工具箱，用于所有实验数值图。
 - Microsoft Visio 桌面版和独立的 Visio Scientific Illustrator 插件，用于可编辑方法图。
-- 目标期刊官方 LaTeX 模板。
+- IEEE 期刊可以直接使用插件内置模板；其他期刊需要作者提供官方 LaTeX 模板。
 
 这些能力是独立门禁。缺少 MATLAB 时不会伪造数值图，缺少 Visio 时不会把位图冒充可编辑
 源文件，缺少 LaTeX 编译器时不会宣称最终排版通过。
@@ -171,6 +171,33 @@ claude plugin install academic-paper-plugin@academic-paper-tools --scope user
 ```
 
 安装或更新后请重启对应宿主，或新建任务，使新增 Skill 被重新发现。
+
+## 内置 IEEE LaTeX 模板
+
+插件内置了经过脱敏的 IEEE journal 模板：
+
+```text
+plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
+```
+
+其中保留 `IEEEtran.cls`、`IEEEtran_test.bst`、空 `ref.bib`、引导性 `main.tex` 和
+`fig1.png` 图片位置示例，不包含原论文的正文、作者、单位、基金、实验数值或引用。
+
+`paper-intake` 在目标为 IEEE 且论文项目没有模板时，会把整个目录复制到
+`<paper-root>/template/`。也可以在插件仓库根目录手动复制：
+
+```powershell
+Copy-Item -Recurse `
+  .\plugins\academic-paper-plugin\assets\latex-templates\ieee-journal `
+  D:\papers\my-paper\template
+```
+
+生成后的入口为 `<paper-root>/template/main.tex`。`fig1.png` 只用于说明图片存放位置和
+LaTeX 引用方式，投稿前必须替换或删除。
+
+如果目标是其他期刊，用户需要从期刊官方渠道取得完整 LaTeX 模板，并整体替换
+`<paper-root>/template/`；插件不会把 IEEE 模板自动改造成其他期刊格式，也不会自行搜索
+非官方模板。
 
 ## 第一次使用
 

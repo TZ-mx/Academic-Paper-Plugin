@@ -10,7 +10,7 @@
       "name": "academic-paper-plugin",
       "source": "./plugins/academic-paper-plugin",
       "description": "Build auditable papers while incomplete experiments run in parallel.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "productivity"
     }
   ]

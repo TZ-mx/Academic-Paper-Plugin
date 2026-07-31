@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "experiment-readiness-review",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
@@ -64,7 +64,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "f0206b9d358f2e9383b1921c02484f961ac561236f4d56c9449ef4745327099b"
+      "sha256": "92ad44de27142d472f826f69e0d0288c97ab640426570901263f236f1b8bea0e"
     },
     {
       "name": "paper-orchestrator",
@@ -72,7 +72,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "99d3b41dcd845a2d9e0dc6d4220e6a40438490408251e03c6fb19f61e556e195"
+      "sha256": "7e7681ea123ff59d4cd22b82a845c65f5cc0e921e4a1dc7962c992d0d5a89abc"
     },
     {
       "name": "scientific-writing",

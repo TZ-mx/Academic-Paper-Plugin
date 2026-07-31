@@ -1,0 +1,124 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{textcomp}
+\usepackage{url}
+\usepackage{cite}
+
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+
+\begin{document}
+
+\title{Replace this title with a concise description of the paper}
+
+\author{First A. Author, Second B. Author, and Third C. Author}
+
+\maketitle
+
+\begin{abstract}
+Replace this paragraph with a self-contained summary of the research problem,
+the proposed approach, the experimental setting, the principal verified
+results, and the main conclusion. Add quantitative statements only after they
+can be traced to registered experiments and source files.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Replace these terms, IEEE template, manuscript preparation, reproducible
+research.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{T}{his} section should establish the application context,
+identify the unresolved research gap, state the precise research question,
+and summarize only those contributions supported by evidence. End the section
+with a short roadmap of the remaining paper.
+
+\section{Related Work}
+Organize prior work by technical theme rather than by listing papers. For each
+theme, explain the dominant approach, its limitations, and how the present
+study differs. Add a citation only after its metadata and claim support have
+been verified and recorded in the project evidence ledger.
+
+\section{Methodology}
+\subsection{Problem Definition}
+Define the task inputs, outputs, assumptions, symbols, and evaluation scope.
+The following equation is a formatting example and must be replaced by a
+method-specific, evidence-backed formulation:
+\begin{equation}
+    \hat{y} = f_{\theta}(x).
+    \label{eq:example_mapping}
+\end{equation}
+
+\subsection{Proposed Method}
+Describe the method in execution order. Explain the motivation, inputs,
+outputs, dimensions, and theoretical basis of each module. Keep terminology
+and notation consistent with the figure, implementation, and experiment
+configuration.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig1}
+    \caption{Replace this caption with a self-contained explanation of the
+    final figure. The bundled image shows where a figure file is stored and
+    how it is referenced from the template.}
+    \label{fig:example}
+\end{figure}
+
+\subsection{Training or Optimization Procedure}
+State the objective, optimization process, initialization, stopping criteria,
+and implementation settings required for reproducibility. If the method does
+not involve training, rename this subsection to match the actual procedure.
+
+\section{Experimental Evaluation}
+\subsection{Research Questions and Protocol}
+List the research questions addressed by the experiments. Describe datasets,
+splits, baselines, hardware, repeated trials, statistical analysis, and fair
+comparison constraints. Every reported value must be traceable to a registered
+experiment and a metric definition.
+
+\subsection{Main Results}
+Insert the verified main comparison table and explain what the evidence
+supports. Do not insert estimated, simulated, or visually plausible placeholder
+values.
+
+\begin{table}[!t]
+    \caption{Replace with a concise, self-contained table caption}
+    \label{tab:example}
+    \centering
+    \begin{tabular}{lll}
+        \toprule
+        Method & Primary metric & Secondary metric \\
+        \midrule
+        Replace with verified rows & Replace & Replace \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Ablation, Generalization, and Complexity}
+Report the experiments required to isolate each claimed contribution, assess
+generalization, and quantify computational cost. If an experiment is still
+running, retain an explicit project-level placeholder and keep it out of the
+submission manuscript.
+
+\section{Discussion}
+Interpret the results without exceeding the evidence. Discuss failure cases,
+limitations, applicability boundaries, and the consequences of the method's
+assumptions.
+
+\section{Conclusion}
+Summarize the problem, method, and verified findings. Avoid introducing new
+claims, citations, or numerical results in this section.
+
+\section*{Acknowledgment}
+Replace this sentence with verified acknowledgments, or remove the section.
+
+\bibliographystyle{IEEEtran_test}
+\bibliography{ref}
+
+\end{document}

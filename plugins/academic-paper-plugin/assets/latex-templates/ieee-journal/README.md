@@ -1,0 +1,24 @@
+# IEEE Journal LaTeX Template
+
+This directory is the bundled default template for an IEEE journal manuscript.
+Copy the entire directory into a paper project's `template/` directory before
+drafting:
+
+```powershell
+Copy-Item -Recurse `
+  plugins\academic-paper-plugin\assets\latex-templates\ieee-journal `
+  D:\papers\my-paper\template
+```
+
+The files serve these purposes:
+
+- `main.tex`: sanitized IEEE manuscript structure with instructional prose;
+- `ref.bib`: empty bibliography database for verified references;
+- `fig1.png`: example image showing the expected figure location and LaTeX use;
+- `IEEEtran.cls`: IEEE journal document class;
+- `IEEEtran_test.bst`: bibliography style supplied with the source template.
+
+Replace all instructional text before submission. Do not put predicted or
+placeholder numerical results into the manuscript. For a non-IEEE venue,
+obtain the official template from the venue and replace the complete
+`template/` directory instead of adapting this IEEE class.

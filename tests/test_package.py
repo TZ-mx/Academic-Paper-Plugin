@@ -11,6 +11,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_ROOT = REPO_ROOT / "plugins" / "academic-paper-plugin"
 SKILLS_ROOT = PLUGIN_ROOT / "skills"
+IEEE_TEMPLATE_ROOT = (
+    PLUGIN_ROOT / "assets" / "latex-templates" / "ieee-journal"
+)
 EXPECTED_SKILLS = {
     "paper-intake",
     "experiment-readiness-review",
@@ -48,6 +51,68 @@ def calculate_skill_hash(skill_directory: Path) -> str:
 
 
 class PluginPackageTests(unittest.TestCase):
+    def test_bundled_ieee_template_is_sanitized_and_complete(self) -> None:
+        required_files = {
+            "main.tex",
+            "ref.bib",
+            "fig1.png",
+            "IEEEtran.cls",
+            "IEEEtran_test.bst",
+            "README.md",
+        }
+        actual_files = {
+            path.name for path in IEEE_TEMPLATE_ROOT.iterdir() if path.is_file()
+        }
+
+        self.assertEqual(required_files, actual_files)
+        main_tex = (IEEE_TEMPLATE_ROOT / "main.tex").read_text(encoding="utf-8")
+        self.assertLess(len(main_tex), 15_000)
+        self.assertIn(r"\documentclass[journal]{IEEEtran}", main_tex)
+        self.assertIn(
+            r"\includegraphics[width=\columnwidth]{fig1}",
+            main_tex,
+        )
+        self.assertIn(r"\bibliographystyle{IEEEtran_test}", main_tex)
+        self.assertIn("Replace this title", main_tex)
+        self.assertNotIn(r"\thanks{", main_tex)
+        self.assertNotIn(r"\cite{", main_tex)
+        self.assertNotRegex(main_tex, r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
+        self.assertNotRegex(main_tex, r"https?://|doi\s*[:=]")
+        self.assertNotRegex(main_tex, r"\b\d+(?:\.\d+)?\\?%")
+        self.assertEqual(
+            b"\x89PNG\r\n\x1a\n",
+            (IEEE_TEMPLATE_ROOT / "fig1.png").read_bytes()[:8],
+        )
+        self.assertEqual(
+            "",
+            (IEEE_TEMPLATE_ROOT / "ref.bib").read_text(encoding="utf-8"),
+        )
+        notices = (REPO_ROOT / "THIRD_PARTY_NOTICES.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("IEEEtran", notices)
+        self.assertIn("LaTeX Project Public License 1.3", notices)
+
+    def test_bundled_ieee_template_workflow_is_documented(self) -> None:
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        english_readme = (REPO_ROOT / "README.en.md").read_text(
+            encoding="utf-8"
+        )
+        intake = (SKILLS_ROOT / "paper-intake" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        orchestrator = (
+            SKILLS_ROOT / "paper-orchestrator" / "SKILL.md"
+        ).read_text(encoding="utf-8")
+
+        for content in (readme, english_readme, intake, orchestrator):
+            self.assertIn("assets/latex-templates/ieee-journal", content)
+            self.assertIn("<paper-root>/template/", content)
+        self.assertIn("其他期刊", readme)
+        self.assertIn("official template", english_readme)
+        self.assertIn("copy the complete bundled directory", intake)
+        self.assertIn("must replace the complete template directory", orchestrator)
+
     def test_release_metadata_uses_plugin_name_and_dual_install_docs(self) -> None:
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         build = (REPO_ROOT / "scripts" / "build-release.ps1").read_text(

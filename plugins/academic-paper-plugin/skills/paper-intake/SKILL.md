@@ -30,6 +30,19 @@ python ../../scripts/paper_plugin.py init <paper-root>
 
 Resolve the script path relative to this Skill directory when necessary.
 
+## Resolve the LaTeX template
+
+The bundled IEEE journal template is stored at
+`assets/latex-templates/ieee-journal` under the plugin root.
+
+- If the target venue is IEEE and `<paper-root>/template/` does not exist, copy the complete bundled directory to `<paper-root>/template/`.
+- If `<paper-root>/template/` already exists, inspect it and do not overwrite any author-provided file without explicit confirmation.
+- Record `<paper-root>/template/main.tex` as the template entry point in `paper_input.md`.
+- For a non-IEEE venue, do not adapt the bundled IEEE class. The author must obtain the venue's official LaTeX package and replace the complete `<paper-root>/template/` directory.
+
+The bundled `fig1.png` is only a placement and `\includegraphics` example. It is not scientific
+evidence and must be replaced or removed before submission.
+
 ## Intake workflow
 
 ### 1. Inventory

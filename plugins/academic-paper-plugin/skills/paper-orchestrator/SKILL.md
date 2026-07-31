@@ -32,6 +32,21 @@ python ../../scripts/paper_plugin.py status <paper-root>
 
 Never use chat history as the run-state source.
 
+## LaTeX template gate
+
+Use `assets/latex-templates/ieee-journal` as the bundled source only for an IEEE target venue.
+The working template must be the complete directory at `<paper-root>/template/`, with
+`<paper-root>/template/main.tex` as its entry point.
+
+If an IEEE project has no template directory, call `paper-intake` to copy the complete bundled
+directory. Never overwrite an existing author template silently. For any non-IEEE venue, the
+author must replace the complete template directory with the venue's official package before
+LaTeX drafting or compilation can pass. Do not search for, approximate, or synthesize a venue
+template.
+
+Treat the bundled `fig1.png` and its caption as instructional content. Replace or remove them
+before final review, and never treat the image as a result artifact.
+
 ## Controller priority
 
 Apply rules in this order:

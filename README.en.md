@@ -25,7 +25,8 @@ Base installation:
 
 Full manuscript production additionally requires:
 
-- TeX Live and the target venue's LaTeX template
+- TeX Live; IEEE journal projects may use the bundled template, while other venues require the
+  author to provide the official LaTeX template
 - MATLAB and the toolboxes explicitly required by the project's plotting scripts
 - Microsoft Visio desktop
 - [TZ-mx/Visio-Illustrator](https://github.com/TZ-mx/Visio-Illustrator)
@@ -94,6 +95,34 @@ claude plugin install academic-paper-plugin@academic-paper-tools --scope user
 ```
 
 Restart Codex or open a new task after installation.
+
+## Bundled IEEE LaTeX template
+
+The sanitized IEEE journal template is included at:
+
+```text
+plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
+```
+
+It contains `IEEEtran.cls`, `IEEEtran_test.bst`, an empty `ref.bib`, an instructional `main.tex`,
+and `fig1.png` as an image-placement example. It contains no manuscript body, author identity,
+affiliation, funding statement, experimental values, or citations from the source paper.
+
+When the target venue is IEEE and no template exists, `paper-intake` copies the complete directory
+to `<paper-root>/template/`. It can also be copied manually from the plugin repository root:
+
+```powershell
+Copy-Item -Recurse `
+  .\plugins\academic-paper-plugin\assets\latex-templates\ieee-journal `
+  D:\papers\my-paper\template
+```
+
+The working entry point is `<paper-root>/template/main.tex`. Replace or remove `fig1.png` before
+submission because it is only an instructional asset.
+
+For any other venue, the author must obtain the official template and replace the complete
+`<paper-root>/template/` directory. The plugin does not convert the IEEE class into another venue
+format and does not search for unofficial templates.
 
 ## Use
 

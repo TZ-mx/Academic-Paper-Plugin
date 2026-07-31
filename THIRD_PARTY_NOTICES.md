@@ -1,6 +1,18 @@
 # Third-party notices
 
-Academic Paper Agent 的原创插件代码、控制 Skill、模板和文档使用 MIT License。
+Academic Paper Plugin 的原创插件代码、控制 Skill、模板引导文本和文档使用 MIT License。
+
+## IEEEtran
+
+内置 IEEE journal 模板包含未经修改的 `IEEEtran.cls` 1.8b 和源模板提供的
+`IEEEtran_test.bst`（文件头声明为 IEEEtran bibliography style 1.14）。这两个文件的
+版权声明保留在文件头中，由 Michael Shell 及列明贡献者依据
+LaTeX Project Public License 1.3 分发：
+
+<https://www.latex-project.org/lppl/lppl-1-3c/>
+
+本项目未修改类文件或 bibliography style 的内容。模板中的 `main.tex`、`README.md` 和
+示例图片不代表 IEEE 官方背书；作者仍需在投稿前核对目标 IEEE 期刊当前的官方要求。
 
 ## Nature Skills
 

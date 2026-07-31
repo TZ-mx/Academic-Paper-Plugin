@@ -7,8 +7,8 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_ROOT = REPO_ROOT / "plugins" / "academic-paper-agent"
-MODULE_PATH = PLUGIN_ROOT / "scripts" / "paper_agent.py"
+PLUGIN_ROOT = REPO_ROOT / "plugins" / "academic-paper-plugin"
+MODULE_PATH = PLUGIN_ROOT / "scripts" / "paper_plugin.py"
 VALID_ROOT = REPO_ROOT / "tests" / "fixtures" / "valid-paper"
 BLOCKED_ROOT = REPO_ROOT / "tests" / "fixtures" / "blocked-paper"
 
@@ -16,9 +16,9 @@ BLOCKED_ROOT = REPO_ROOT / "tests" / "fixtures" / "blocked-paper"
 def load_module():
     if not MODULE_PATH.exists():
         raise AssertionError(f"CLI 模块尚未实现：{MODULE_PATH}")
-    spec = importlib.util.spec_from_file_location("paper_agent", MODULE_PATH)
+    spec = importlib.util.spec_from_file_location("paper_plugin", MODULE_PATH)
     if spec is None or spec.loader is None:
-        raise AssertionError("无法加载 paper_agent 模块")
+        raise AssertionError("无法加载 paper_plugin 模块")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

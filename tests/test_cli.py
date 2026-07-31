@@ -12,18 +12,18 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = (
     REPO_ROOT
     / "plugins"
-    / "academic-paper-agent"
+    / "academic-paper-plugin"
     / "scripts"
-    / "paper_agent.py"
+    / "paper_plugin.py"
 )
 VALID_ROOT = REPO_ROOT / "tests" / "fixtures" / "valid-paper"
 BLOCKED_ROOT = REPO_ROOT / "tests" / "fixtures" / "blocked-paper"
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location("paper_agent_cli", MODULE_PATH)
+    spec = importlib.util.spec_from_file_location("paper_plugin_cli", MODULE_PATH)
     if spec is None or spec.loader is None:
-        raise AssertionError("无法加载 paper_agent 模块")
+        raise AssertionError("无法加载 paper_plugin 模块")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -31,6 +31,12 @@ def load_module():
 
 
 class DoctorAndAuditTests(unittest.TestCase):
+    def test_plugin_cli_is_the_only_runtime_entrypoint(self) -> None:
+        scripts_root = MODULE_PATH.parent
+
+        self.assertTrue(MODULE_PATH.is_file())
+        self.assertFalse((scripts_root / "paper_agent.py").exists())
+
     def test_doctor_reports_all_required_capabilities(self) -> None:
         module = load_module()
 

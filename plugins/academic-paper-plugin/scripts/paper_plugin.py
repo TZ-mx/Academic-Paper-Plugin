@@ -179,7 +179,7 @@ class PaperInputError(ValueError):
     pass
 
 
-class PaperAgentError(RuntimeError):
+class PaperPluginError(RuntimeError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
@@ -745,13 +745,13 @@ def initialize_paper_project(paper_root: Path) -> Path:
     normalized_root.mkdir(parents=True, exist_ok=True)
     target = normalized_root / "paper_input.md"
     if target.exists():
-        raise PaperAgentError(
+        raise PaperPluginError(
             "INPUT_ALREADY_EXISTS",
             f"目标文件已存在，拒绝覆盖：{target}",
         )
     template = Path(__file__).resolve().parents[1] / "assets" / "paper_input.template.md"
     if not template.is_file():
-        raise PaperAgentError(
+        raise PaperPluginError(
             "INPUT_TEMPLATE_MISSING",
             f"插件输入模板不存在：{template}",
         )
@@ -786,7 +786,7 @@ def _replace_front_matter_value(text: str, key: str, rendered_value: str) -> str
     pattern = re.compile(rf"(?m)^{re.escape(key)}:\s*.*$")
     updated, count = pattern.subn(f"{key}: {rendered_value}", text, count=1)
     if count != 1:
-        raise PaperAgentError(
+        raise PaperPluginError(
             "INPUT_REQUIRED_FIELD_MISSING",
             f"无法更新缺失的 Front Matter 字段：{key}",
         )
@@ -795,7 +795,7 @@ def _replace_front_matter_value(text: str, key: str, rendered_value: str) -> str
 
 def lock_paper_input(path: Path, confirmed: bool) -> str:
     if not confirmed:
-        raise PaperAgentError(
+        raise PaperPluginError(
             "INPUT_CONFIRMATION_REQUIRED",
             "锁定 paper_input.md 前必须由作者显式确认",
         )
@@ -806,7 +806,7 @@ def lock_paper_input(path: Path, confirmed: bool) -> str:
     report = validate_paper_input(document, paper_root)
     write_validation_outputs(report, paper_root)
     if report.blocked:
-        raise PaperAgentError(
+        raise PaperPluginError(
             "INPUT_VALIDATION_BLOCKED",
             "paper_input.md 存在阻断项，不能锁定",
         )
@@ -861,19 +861,19 @@ def initialize_run_state(paper_root: Path, input_hash: str) -> dict[str, Any]:
     normalized_root = paper_root.resolve()
     input_path = normalized_root / "paper_input.md"
     if not input_path.is_file():
-        raise PaperAgentError(
+        raise PaperPluginError(
             "INPUT_NOT_FOUND",
             f"论文目录缺少 paper_input.md：{input_path}",
         )
     document = parse_paper_input(input_path)
     if document.metadata.get("input_status") != "locked":
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_INPUT_NOT_LOCKED",
             "初始化运行状态前必须锁定 paper_input.md",
         )
     current_hash = canonical_input_hash(input_path)
     if current_hash != input_hash or document.metadata.get("locked_hash") != input_hash:
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_INPUT_HASH_MISMATCH",
             "paper_input.md 当前内容与锁定哈希不一致",
         )
@@ -907,19 +907,19 @@ def initialize_run_state(paper_root: Path, input_hash: str) -> dict[str, Any]:
 def _load_run_state(paper_root: Path) -> dict[str, Any]:
     state_path = paper_root.resolve() / ".paper-agent" / "run_state.json"
     if not state_path.is_file():
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_NOT_FOUND",
             f"运行状态不存在：{state_path}",
         )
     try:
         payload = json.loads(state_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_INVALID",
             f"运行状态不是有效 JSON：{state_path}",
         ) from exc
     if not isinstance(payload, dict) or not isinstance(payload.get("stages"), dict):
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_INVALID",
             "run_state.json 缺少 stages 对象",
         )
@@ -949,7 +949,7 @@ def _stage_output_hash(paper_root: Path, stage_id: str) -> str:
     for relative_path in output_paths:
         output_path = paper_root.resolve() / Path(relative_path)
         if not output_path.is_file():
-            raise PaperAgentError(
+            raise PaperPluginError(
                 "STATE_STAGE_OUTPUT_MISSING",
                 f"阶段 {stage_id} 缺少规范产物：{relative_path}",
             )
@@ -992,7 +992,7 @@ def _verify_passed_stage_outputs(
         current_hash: str | None = None
         try:
             current_hash = _stage_output_hash(paper_root, stage_id)
-        except PaperAgentError as exc:
+        except PaperPluginError as exc:
             if exc.code != "STATE_STAGE_OUTPUT_MISSING":
                 raise
         if current_hash is None:
@@ -1010,7 +1010,7 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
             ".paper-agent/builds/pre_review/main.log",
         )
         if latex_issues:
-            raise PaperAgentError(
+            raise PaperPluginError(
                 "STATE_STAGE_GATE_FAILED",
                 f"LaTeX 编译门禁失败：{latex_issues[0].code}",
             )
@@ -1018,7 +1018,7 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
         report_path = paper_root.resolve() / ".paper-agent" / "final_audit_report.md"
         report_text = report_path.read_text(encoding="utf-8")
         if "- 审计结论：`pass`" not in report_text:
-            raise PaperAgentError(
+            raise PaperPluginError(
                 "STATE_STAGE_GATE_FAILED",
                 "final_review 只能使用结论为 pass 的最新审计报告",
             )
@@ -1040,7 +1040,7 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
     normalized_root = paper_root.resolve()
     state = _load_run_state(normalized_root)
     if stage_id not in STAGE_ORDER:
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_STAGE_UNKNOWN",
             f"未知阶段：{stage_id}",
         )
@@ -1055,7 +1055,7 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
         or document.metadata.get("input_status") != "locked"
     ):
         _invalidate_changed_input(normalized_root, state)
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_INPUT_HASH_MISMATCH",
             "paper_input.md 已变化，必须重新校验和锁定",
         )
@@ -1069,7 +1069,7 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
         if state["stages"][upstream_id]["status"] != "passed"
     ]
     if unpassed:
-        raise PaperAgentError(
+        raise PaperPluginError(
             "STATE_UPSTREAM_NOT_PASSED",
             f"阶段 {stage_id} 的上游尚未通过：{', '.join(unpassed)}",
         )
@@ -1552,8 +1552,8 @@ def audit_project(paper_root: Path) -> AuditReport:
 
 def _build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="paper-agent",
-        description="Academic Paper Agent 的确定性输入、状态与审计工具",
+        prog="paper-plugin",
+        description="Academic Paper Plugin 的确定性输入、状态与审计工具",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -1620,7 +1620,7 @@ def _run_command(arguments: argparse.Namespace) -> int:
         report = audit_project(arguments.paper_root)
         _print_json(report.to_dict())
         return 3 if report.blocked else 0
-    raise PaperAgentError("COMMAND_UNKNOWN", f"未知命令：{command}")
+    raise PaperPluginError("COMMAND_UNKNOWN", f"未知命令：{command}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1631,7 +1631,7 @@ def main(argv: list[str] | None = None) -> int:
     exit_code = 0
     try:
         exit_code = _run_command(arguments)
-    except PaperAgentError as exc:
+    except PaperPluginError as exc:
         print(
             json.dumps(
                 {"status": "error", "code": exc.code, "message": str(exc)},

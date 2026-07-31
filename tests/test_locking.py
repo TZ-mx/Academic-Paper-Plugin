@@ -11,18 +11,18 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = (
     REPO_ROOT
     / "plugins"
-    / "academic-paper-agent"
+    / "academic-paper-plugin"
     / "scripts"
-    / "paper_agent.py"
+    / "paper_plugin.py"
 )
 VALID_ROOT = REPO_ROOT / "tests" / "fixtures" / "valid-paper"
 BLOCKED_ROOT = REPO_ROOT / "tests" / "fixtures" / "blocked-paper"
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location("paper_agent_locking", MODULE_PATH)
+    spec = importlib.util.spec_from_file_location("paper_plugin_locking", MODULE_PATH)
     if spec is None or spec.loader is None:
-        raise AssertionError("无法加载 paper_agent 模块")
+        raise AssertionError("无法加载 paper_plugin 模块")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -39,7 +39,7 @@ class PaperInputLockingTests(unittest.TestCase):
 
             self.assertTrue(created.is_file())
             original_hash = hashlib.sha256(created.read_bytes()).hexdigest()
-            with self.assertRaises(module.PaperAgentError) as context:
+            with self.assertRaises(module.PaperPluginError) as context:
                 module.initialize_paper_project(paper_root)
             self.assertEqual("INPUT_ALREADY_EXISTS", context.exception.code)
             self.assertEqual(original_hash, hashlib.sha256(created.read_bytes()).hexdigest())
@@ -50,7 +50,7 @@ class PaperInputLockingTests(unittest.TestCase):
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(VALID_ROOT, paper_root)
 
-            with self.assertRaises(module.PaperAgentError) as context:
+            with self.assertRaises(module.PaperPluginError) as context:
                 module.lock_paper_input(paper_root / "paper_input.md", confirmed=False)
 
             self.assertEqual("INPUT_CONFIRMATION_REQUIRED", context.exception.code)
@@ -61,7 +61,7 @@ class PaperInputLockingTests(unittest.TestCase):
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(BLOCKED_ROOT, paper_root)
 
-            with self.assertRaises(module.PaperAgentError) as context:
+            with self.assertRaises(module.PaperPluginError) as context:
                 module.lock_paper_input(paper_root / "paper_input.md", confirmed=True)
 
             self.assertEqual("INPUT_VALIDATION_BLOCKED", context.exception.code)

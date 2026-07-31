@@ -48,7 +48,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "29b15e45ce73c7d1f9cf8900af1d2fad9ef2211ac9c7c02f377fbdd589424f6b"
+      "sha256": "42f7e5eda7f2433619468c6a48865c86bf81571089d62c0b489284b963e64f6b"
     },
     {
       "name": "paper-intake",
@@ -56,7 +56,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "96a6e0ff6f7537c22ae65a29a145590f49f2a5997f0863966e7884627157b60e"
+      "sha256": "4ccc956730e616be0c230c0363add095eb41b3efe0197cfff06988920e6b47fa"
     },
     {
       "name": "paper-orchestrator",
@@ -64,7 +64,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "1d4eddc8f39d4a96c7cb6bc9ea30a267eb691b67493732a3eedf99c1459cd427"
+      "sha256": "02381a4ccc58d0cc3ae652c1549e38a3af3d6d539cb47b439a9ab778013b8624"
     },
     {
       "name": "scientific-writing",

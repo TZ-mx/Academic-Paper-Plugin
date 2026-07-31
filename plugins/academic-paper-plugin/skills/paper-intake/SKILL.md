@@ -25,7 +25,7 @@ revising, validating, or locking `paper_input.md`.
 If no input exists, initialize it with:
 
 ```powershell
-python ../../scripts/paper_agent.py init <paper-root>
+python ../../scripts/paper_plugin.py init <paper-root>
 ```
 
 Resolve the script path relative to this Skill directory when necessary.
@@ -101,7 +101,7 @@ For each formal claim:
 Run:
 
 ```powershell
-python ../../scripts/paper_agent.py validate <paper-root>
+python ../../scripts/paper_plugin.py validate <paper-root>
 ```
 
 Read both:
@@ -133,7 +133,7 @@ Do not interpret silence as confirmation.
 Only after explicit author confirmation, run:
 
 ```powershell
-python ../../scripts/paper_agent.py lock <paper-root> --confirm
+python ../../scripts/paper_plugin.py lock <paper-root> --confirm
 ```
 
 The command writes the canonical hash, input snapshot, validation report, and initial run state.

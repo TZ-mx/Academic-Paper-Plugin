@@ -19,9 +19,9 @@ advancing a paper lifecycle.
 2. Run:
 
 ```powershell
-python ../../scripts/paper_agent.py doctor <paper-root>
-python ../../scripts/paper_agent.py validate <paper-root>
-python ../../scripts/paper_agent.py status <paper-root>
+python ../../scripts/paper_plugin.py doctor <paper-root>
+python ../../scripts/paper_plugin.py validate <paper-root>
+python ../../scripts/paper_plugin.py status <paper-root>
 ```
 
 3. Confirm that `paper_input.md` has `input_status: "locked"` and its canonical hash matches
@@ -78,7 +78,7 @@ evidence_ledger
 Before a stage, read its contract and current upstream artifacts. After it passes, record:
 
 ```powershell
-python ../../scripts/paper_agent.py advance <paper-root> --stage <stage-id>
+python ../../scripts/paper_plugin.py advance <paper-root> --stage <stage-id>
 ```
 
 Never mark a stage passed before its output exists and its gate has been checked.

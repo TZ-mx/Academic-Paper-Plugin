@@ -11,17 +11,17 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = (
     REPO_ROOT
     / "plugins"
-    / "academic-paper-agent"
+    / "academic-paper-plugin"
     / "scripts"
-    / "paper_agent.py"
+    / "paper_plugin.py"
 )
 VALID_ROOT = REPO_ROOT / "tests" / "fixtures" / "valid-paper"
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location("paper_agent_state", MODULE_PATH)
+    spec = importlib.util.spec_from_file_location("paper_plugin_state", MODULE_PATH)
     if spec is None or spec.loader is None:
-        raise AssertionError("无法加载 paper_agent 模块")
+        raise AssertionError("无法加载 paper_plugin 模块")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -59,7 +59,7 @@ class RunStateTests(unittest.TestCase):
         module = load_module()
         self._lock_and_initialize(module)
 
-        with self.assertRaises(module.PaperAgentError) as context:
+        with self.assertRaises(module.PaperPluginError) as context:
             module.advance_stage(self.paper_root, "invented-stage")
 
         self.assertEqual("STATE_STAGE_UNKNOWN", context.exception.code)
@@ -68,7 +68,7 @@ class RunStateTests(unittest.TestCase):
         module = load_module()
         self._lock_and_initialize(module)
 
-        with self.assertRaises(module.PaperAgentError) as context:
+        with self.assertRaises(module.PaperPluginError) as context:
             module.advance_stage(self.paper_root, "method")
 
         self.assertEqual("STATE_UPSTREAM_NOT_PASSED", context.exception.code)
@@ -77,7 +77,7 @@ class RunStateTests(unittest.TestCase):
         module = load_module()
         self._lock_and_initialize(module)
 
-        with self.assertRaises(module.PaperAgentError) as context:
+        with self.assertRaises(module.PaperPluginError) as context:
             module.advance_stage(self.paper_root, "evidence_ledger")
 
         self.assertEqual("STATE_STAGE_OUTPUT_MISSING", context.exception.code)
@@ -131,7 +131,7 @@ class RunStateTests(unittest.TestCase):
             encoding="utf-8",
         )
 
-        with self.assertRaises(module.PaperAgentError) as context:
+        with self.assertRaises(module.PaperPluginError) as context:
             module.advance_stage(self.paper_root, "evidence_ledger")
 
         self.assertEqual("STATE_INPUT_HASH_MISMATCH", context.exception.code)

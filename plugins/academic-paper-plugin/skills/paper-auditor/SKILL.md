@@ -45,7 +45,7 @@ artifacts or explicitly normalize the project before final audit.
 Run:
 
 ```powershell
-python ../../scripts/paper_agent.py audit <paper-root>
+python ../../scripts/paper_plugin.py audit <paper-root>
 ```
 
 Treat a nonzero result as a hard block. Continue reviewer analysis only to produce a more complete

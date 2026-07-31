@@ -17,6 +17,7 @@ $pluginId = "academic-paper-plugin@academic-paper-tools"
 $legacyPluginId = "academic-paper-agent@academic-paper-tools"
 $script:codexMode = ""
 $script:codexProgram = ""
+$script:marketplaceSourceRepaired = $false
 
 function Test-CommandVersion {
     param(
@@ -99,6 +100,82 @@ function Invoke-CodexCommand {
         throw "Codex command failed: $($Arguments -join ' ')`n$output"
     }
     return $output.Trim()
+}
+
+function Repair-StaleCodexMarketplaceSource {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot
+    )
+
+    if ($env:CODEX_HOME) {
+        $codexConfigRoot = [System.IO.Path]::GetFullPath($env:CODEX_HOME)
+    }
+    else {
+        $userProfile = [System.Environment]::GetFolderPath(
+            [System.Environment+SpecialFolder]::UserProfile
+        )
+        $codexConfigRoot = Join-Path $userProfile ".codex"
+    }
+    $configPath = Join-Path $codexConfigRoot "config.toml"
+    if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+        return
+    }
+
+    $configText = [System.IO.File]::ReadAllText(
+        $configPath,
+        [System.Text.Encoding]::UTF8
+    )
+    $escapedMarketplaceName = [regex]::Escape($marketplaceName)
+    $sectionPattern = [regex]::new(
+        "(?ms)^\[marketplaces\.$escapedMarketplaceName\]\r?\n.*?(?=^\[|\z)"
+    )
+    $sectionMatch = $sectionPattern.Match($configText)
+    if (-not $sectionMatch.Success) {
+        return
+    }
+
+    $sourcePattern = [regex]::new(
+        "(?m)^source\s*=\s*'(?<path>[^']*)'[^\S\r\n]*\r?$"
+    )
+    $sourceMatch = $sourcePattern.Match($sectionMatch.Value)
+    if (-not $sourceMatch.Success) {
+        return
+    }
+
+    $configuredSource = $sourceMatch.Groups["path"].Value
+    $desiredSource = if ($RepoRoot.StartsWith("\\?\")) {
+        $RepoRoot
+    }
+    else {
+        "\\?\$RepoRoot"
+    }
+    if ($configuredSource -eq $desiredSource) {
+        return
+    }
+    if (Test-Path -LiteralPath $configuredSource -PathType Container) {
+        return
+    }
+
+    $updatedSection = $sourcePattern.Replace(
+        $sectionMatch.Value,
+        "source = '$desiredSource'",
+        1
+    )
+    $updatedConfig = $configText.Remove(
+        $sectionMatch.Index,
+        $sectionMatch.Length
+    ).Insert(
+        $sectionMatch.Index,
+        $updatedSection
+    )
+    [System.IO.File]::WriteAllText(
+        $configPath,
+        $updatedConfig,
+        [System.Text.UTF8Encoding]::new($false)
+    )
+    $script:marketplaceSourceRepaired = $true
+    Write-Host "Recovered stale Codex marketplace source: $configuredSource -> $desiredSource"
 }
 
 function Assert-MinimumVersion {
@@ -185,11 +262,12 @@ if ($CheckOnly) {
     exit 0
 }
 
+$resolvedRepoRoot = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd("\")
+Repair-StaleCodexMarketplaceSource -RepoRoot $resolvedRepoRoot
 $marketplaceList = Invoke-CodexCommand -Arguments @("plugin", "marketplace", "list", "--json") |
     ConvertFrom-Json
 $existingMarketplace = $marketplaceList.marketplaces |
     Where-Object { $_.name -eq $marketplaceName }
-$resolvedRepoRoot = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd("\")
 
 if ($existingMarketplace) {
     $existingRoot = [System.IO.Path]::GetFullPath($existingMarketplace.root).TrimEnd("\")
@@ -241,7 +319,12 @@ if ($legacyPlugin) {
 }
 $installedPlugin = $pluginList.installed |
     Where-Object { $_.pluginId -eq $pluginId }
-if (-not $installedPlugin) {
+if ($script:marketplaceSourceRepaired -and $installedPlugin) {
+    Invoke-CodexCommand -Arguments @("plugin", "remove", $pluginId) | Out-Null
+    Invoke-CodexCommand -Arguments @("plugin", "add", $pluginId) | Out-Null
+    Write-Host "Plugin source refreshed after marketplace recovery: $pluginId"
+}
+elseif (-not $installedPlugin) {
     Invoke-CodexCommand -Arguments @("plugin", "add", $pluginId) | Out-Null
     Write-Host "Plugin installed: $pluginId"
 }

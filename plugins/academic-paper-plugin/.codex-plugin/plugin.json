@@ -1,6 +1,6 @@
 {
   "name": "academic-paper-plugin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Evidence-gated academic paper workflow with experiment-readiness review and safe parallel drafting.",
   "author": {
     "name": "Mingxin Song",

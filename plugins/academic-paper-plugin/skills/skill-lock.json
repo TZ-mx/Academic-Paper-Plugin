@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "experiment-readiness-review",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,

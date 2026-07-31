@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-07-31
+
+- 修复 Codex Marketplace 本地源目录移动或仓库改名后，旧路径失效导致安装器无法启动迁移的问题。
+- 增加缺失 Marketplace 源路径和后续 TOML 配置段的回归测试。
+
 ## 0.2.0 — 2026-07-31
 
 - Rename the project and plugin identity to Academic Paper Plugin.

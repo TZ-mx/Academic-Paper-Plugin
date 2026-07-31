@@ -1,5 +1,8 @@
 # Academic Paper Studio Foundation Implementation Plan
 
+**状态：已于 2026-07-31 完成。** 实际实现补充了受认证优雅关闭、一次性启动 nonce、Windows
+venv 启动器兼容和协议一致性测试；验收记录见 Studio 仓库 `doc/修改记录.md`。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 建立独立 `Academic-Paper-Studio` 仓库，并交付一个可以由 VS Code Extension 启动、通过本地令牌认证、写入 SQLite 状态并安全恢复的 Python Runtime 最小纵向切片。

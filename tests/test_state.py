@@ -41,8 +41,13 @@ class RunStateTests(unittest.TestCase):
         locked_hash = module.lock_paper_input(
             self.paper_root / "paper_input.md",
             confirmed=True,
+            profile="submission",
         )
-        return module.initialize_run_state(self.paper_root, locked_hash)
+        return module.initialize_run_state(
+            self.paper_root,
+            locked_hash,
+            profile="submission",
+        )
 
     def test_initialize_marks_input_stages_passed(self) -> None:
         module = load_module()

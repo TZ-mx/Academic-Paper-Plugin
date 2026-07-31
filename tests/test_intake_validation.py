@@ -11,6 +11,7 @@ PLUGIN_ROOT = REPO_ROOT / "plugins" / "academic-paper-plugin"
 MODULE_PATH = PLUGIN_ROOT / "scripts" / "paper_plugin.py"
 VALID_ROOT = REPO_ROOT / "tests" / "fixtures" / "valid-paper"
 BLOCKED_ROOT = REPO_ROOT / "tests" / "fixtures" / "blocked-paper"
+INCOMPLETE_ROOT = REPO_ROOT / "tests" / "fixtures" / "incomplete-paper"
 
 
 def load_module():
@@ -25,12 +26,34 @@ def load_module():
 
 
 class PaperInputParsingTests(unittest.TestCase):
+    def test_incomplete_experiments_pass_draft_and_block_submission(self) -> None:
+        module = load_module()
+        document = module.parse_paper_input(INCOMPLETE_ROOT / "paper_input.md")
+
+        draft_report = module.validate_paper_input(
+            document,
+            INCOMPLETE_ROOT,
+            profile="draft",
+        )
+        submission_report = module.validate_paper_input(
+            document,
+            INCOMPLETE_ROOT,
+            profile="submission",
+        )
+
+        self.assertFalse(draft_report.blocked)
+        self.assertTrue(submission_report.blocked)
+        self.assertIn(
+            "SUBMISSION_EXPERIMENT_INCOMPLETE",
+            {issue.code for issue in submission_report.issues},
+        )
+
     def test_parse_front_matter_and_sections(self) -> None:
         module = load_module()
 
         document = module.parse_paper_input(VALID_ROOT / "paper_input.md")
 
-        self.assertEqual("1.0", document.metadata["schema_version"])
+        self.assertEqual("2.0", document.metadata["schema_version"])
         self.assertIn("7. 实验登记", document.sections)
         self.assertEqual("EXP-MAIN-001", document.tables["experiments"][0]["experiment_id"])
 
@@ -38,7 +61,11 @@ class PaperInputParsingTests(unittest.TestCase):
         module = load_module()
         document = module.parse_paper_input(VALID_ROOT / "paper_input.md")
 
-        report = module.validate_paper_input(document, VALID_ROOT)
+        report = module.validate_paper_input(
+            document,
+            VALID_ROOT,
+            profile="submission",
+        )
 
         self.assertFalse(report.blocked)
         self.assertEqual("pass", report.status)
@@ -48,7 +75,11 @@ class PaperInputParsingTests(unittest.TestCase):
         module = load_module()
         document = module.parse_paper_input(BLOCKED_ROOT / "paper_input.md")
 
-        report = module.validate_paper_input(document, BLOCKED_ROOT)
+        report = module.validate_paper_input(
+            document,
+            BLOCKED_ROOT,
+            profile="submission",
+        )
         codes = {issue.code for issue in report.issues}
 
         self.assertTrue(report.blocked)
@@ -61,7 +92,11 @@ class PaperInputParsingTests(unittest.TestCase):
         document = module.parse_paper_input(VALID_ROOT / "paper_input.md")
         document.metadata["input_status"] = "finished"
 
-        report = module.validate_paper_input(document, VALID_ROOT)
+        report = module.validate_paper_input(
+            document,
+            VALID_ROOT,
+            profile="submission",
+        )
 
         self.assertIn("INPUT_STATUS_INVALID", {issue.code for issue in report.issues})
 
@@ -69,7 +104,11 @@ class PaperInputParsingTests(unittest.TestCase):
         module = load_module()
         document = module.parse_paper_input(BLOCKED_ROOT / "paper_input.md")
 
-        report = module.validate_paper_input(document, BLOCKED_ROOT)
+        report = module.validate_paper_input(
+            document,
+            BLOCKED_ROOT,
+            profile="submission",
+        )
         codes = {issue.code for issue in report.issues}
 
         self.assertIn("INPUT_VERIFIED_EVIDENCE_MISSING", codes)
@@ -82,7 +121,11 @@ class PaperInputParsingTests(unittest.TestCase):
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(VALID_ROOT, paper_root)
             document = module.parse_paper_input(paper_root / "paper_input.md")
-            report = module.validate_paper_input(document, paper_root)
+            report = module.validate_paper_input(
+                document,
+                paper_root,
+                profile="submission",
+            )
 
             module.write_validation_outputs(report, paper_root)
 

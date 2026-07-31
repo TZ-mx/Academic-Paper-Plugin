@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/TZ-mx/Academic-Paper-Plugin/schemas/paper-input.schema.json",
-  "title": "Academic Paper Agent canonical input",
+  "title": "Academic Paper Plugin canonical input",
   "type": "object",
   "required": [
     "metadata",
@@ -31,13 +31,14 @@
         "target_length_words",
         "generated_by",
         "input_status",
+        "readiness_level",
         "updated_at",
         "locked_at",
         "locked_hash"
       ],
       "properties": {
         "schema_version": {
-          "const": "1.0"
+          "const": "2.0"
         },
         "project_id": {
           "pattern": "^PAPER-[A-Z0-9][A-Z0-9-]*$"
@@ -48,6 +49,13 @@
             "review_required",
             "confirmed",
             "locked"
+          ]
+        },
+        "readiness_level": {
+          "enum": [
+            "planning",
+            "draft_ready",
+            "submission_ready"
           ]
         },
         "paper_language": {

@@ -51,7 +51,11 @@ class PaperInputLockingTests(unittest.TestCase):
             shutil.copytree(VALID_ROOT, paper_root)
 
             with self.assertRaises(module.PaperPluginError) as context:
-                module.lock_paper_input(paper_root / "paper_input.md", confirmed=False)
+                module.lock_paper_input(
+                    paper_root / "paper_input.md",
+                    confirmed=False,
+                    profile="submission",
+                )
 
             self.assertEqual("INPUT_CONFIRMATION_REQUIRED", context.exception.code)
 
@@ -62,7 +66,11 @@ class PaperInputLockingTests(unittest.TestCase):
             shutil.copytree(BLOCKED_ROOT, paper_root)
 
             with self.assertRaises(module.PaperPluginError) as context:
-                module.lock_paper_input(paper_root / "paper_input.md", confirmed=True)
+                module.lock_paper_input(
+                    paper_root / "paper_input.md",
+                    confirmed=True,
+                    profile="submission",
+                )
 
             self.assertEqual("INPUT_VALIDATION_BLOCKED", context.exception.code)
 
@@ -101,7 +109,11 @@ class PaperInputLockingTests(unittest.TestCase):
             shutil.copytree(VALID_ROOT, paper_root)
             input_path = paper_root / "paper_input.md"
 
-            locked_hash = module.lock_paper_input(input_path, confirmed=True)
+            locked_hash = module.lock_paper_input(
+                input_path,
+                confirmed=True,
+                profile="submission",
+            )
 
             document = module.parse_paper_input(input_path)
             self.assertEqual("locked", document.metadata["input_status"])

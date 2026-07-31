@@ -1,5 +1,5 @@
 ---
-schema_version: "1.0"
+schema_version: "2.0"
 project_id: "PAPER-001"
 working_title: "待作者确认的工作标题"
 paper_root: "."
@@ -11,6 +11,7 @@ paper_type: "full-paper"
 target_length_words: 8000
 generated_by: "paper-intake"
 input_status: "draft"
+readiness_level: "planning"
 updated_at: "1970-01-01T00:00:00Z"
 locked_at: null
 locked_hash: null
@@ -47,9 +48,9 @@ locked_hash: null
 
 # 5. 候选贡献点
 
-| contribution_id | 类型 | 候选贡献 | 状态 | 关联主张 |
-| --- | --- | --- | --- | --- |
-| CONTRIB-001 | method | 待作者确认 | placeholder | 无 |
+| contribution_id | 类型 | 候选贡献 | 创新依据 | 研究意义 | 最低证据 | 成熟度 | 状态 | 关联主张 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CONTRIB-001 | method | 待作者确认 | 关联 `UNK-022` | 关联 `UNK-023` | 关联 `UNK-024` | concept | placeholder | 无 |
 
 # 6. 指标定义
 
@@ -59,9 +60,9 @@ locked_hash: null
 
 # 7. 实验登记
 
-| experiment_id | 实验名称 | 类型 | 研究目的 | 状态 | 数据集与划分 | 对比方法 | 配置路径 | 原始结果路径 | 结果生成脚本 | 指标 | 主要发现 | 支持主张 | 失败或缺失说明 | 更新时间 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| EXP-MAIN-001 | 待确认主实验 | main | 关联 `UNK-017` | placeholder | 关联 `UNK-018` | 关联 `UNK-019` | 无 | 无 | 无 | MET-001 | 无 | 无 | 尚未登记原始结果 | 1970-01-01T00:00:00Z |
+| experiment_id | 实验名称 | 类型 | 研究目的 | 自变量 | 控制变量 | 公平比较约束 | 统计方案 | 验收条件 | 预计产物 | 状态 | 数据集与划分 | 对比方法 | 配置路径 | 原始结果路径 | 结果生成脚本 | 指标 | 主要发现 | 支持主张 | 失败或缺失说明 | 更新时间 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EXP-MAIN-001 | 待确认主实验 | main | 关联 `UNK-017` | 关联 `UNK-025` | 关联 `UNK-026` | 关联 `UNK-027` | 关联 `UNK-028` | 关联 `UNK-029` | TABLE-MAIN-001, FIG-MAIN-001 | placeholder | 关联 `UNK-018` | 关联 `UNK-019` | 无 | 无 | 无 | MET-001 | 无 | 无 | 尚未登记原始结果 | 1970-01-01T00:00:00Z |
 
 # 8. 主张登记
 
@@ -106,6 +107,14 @@ locked_hash: null
 | UNK-019 | 对比方法 | 用户尚未提供 | 作者补充 | EXP-MAIN-001 | no |
 | UNK-020 | 方法图参考 | 用户尚未提供 | 作者上传或选择 Mermaid | AST-001 | yes |
 | UNK-021 | 文献检索关键词 | 用户尚未提供 | 作者补充 | Related Work | yes |
+| UNK-022 | 贡献点相对已有工作的创新依据 | 用户尚未提供 | 作者补充或文献检索验证 | CONTRIB-001 | no |
+| UNK-023 | 贡献点的研究或应用意义 | 用户尚未提供 | 作者补充 | CONTRIB-001 | no |
+| UNK-024 | 支撑贡献点所需的最低证据 | 尚未完成专业审稿 | experiment-readiness-review | CONTRIB-001 | no |
+| UNK-025 | 主实验自变量 | 用户尚未提供 | 作者补充 | EXP-MAIN-001 | no |
+| UNK-026 | 主实验控制变量 | 用户尚未提供 | 作者补充 | EXP-MAIN-001 | no |
+| UNK-027 | 公平比较约束 | 用户尚未提供 | 作者补充 | EXP-MAIN-001 | no |
+| UNK-028 | 统计检验与重复运行方案 | 用户尚未提供 | 作者补充 | EXP-MAIN-001 | no |
+| UNK-029 | 主实验验收条件 | 用户尚未提供 | 作者确认 | EXP-MAIN-001 | no |
 
 # 12. 禁止推断事项
 
@@ -117,7 +126,17 @@ locked_hash: null
 | NOINF-004 | 不得把单次运行表述为统计显著 | Abstract、Experiments、Conclusion |
 | NOINF-005 | 不得用 AI 生图模型生成实验数值图 | Figures |
 
-# 13. 输入冲突与作者确认记录
+# 13. 实验完备性审查
+
+| review_id | 输入哈希 | 结论 | 最低缺口 | 生成时间 |
+| --- | --- | --- | --- | --- |
+
+# 14. 待补实验清单
+
+| recommendation_id | 等级 | 决策 | 映射实验 | 理由 |
+| --- | --- | --- | --- | --- |
+
+# 15. 输入冲突与作者确认记录
 
 | conflict_id | 对象 | 来源 A | 来源 B | 影响 | 状态 | 采用值与理由 | 确认时间 |
 | --- | --- | --- | --- | --- | --- | --- | --- |

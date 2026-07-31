@@ -24,6 +24,7 @@ REQUIRED_METADATA = (
     "target_length_words",
     "generated_by",
     "input_status",
+    "readiness_level",
     "updated_at",
     "locked_at",
     "locked_hash",
@@ -42,7 +43,9 @@ REQUIRED_SECTIONS = (
     "10. 已有工作与检索计划",
     "11. 未知信息",
     "12. 禁止推断事项",
-    "13. 输入冲突与作者确认记录",
+    "13. 实验完备性审查",
+    "14. 待补实验清单",
+    "15. 输入冲突与作者确认记录",
 )
 
 TABLE_SPECS = {
@@ -55,7 +58,9 @@ TABLE_SPECS = {
     "citation_seeds": ("10. 已有工作与检索计划", "citation_seed_id"),
     "unknowns": ("11. 未知信息", "unknown_id"),
     "no_inference_rules": ("12. 禁止推断事项", "no_inference_id"),
-    "conflicts": ("13. 输入冲突与作者确认记录", "conflict_id"),
+    "readiness_reviews": ("13. 实验完备性审查", "review_id"),
+    "supplement_backlog": ("14. 待补实验清单", "recommendation_id"),
+    "conflicts": ("15. 输入冲突与作者确认记录", "conflict_id"),
 }
 
 ID_PATTERNS = {
@@ -68,11 +73,14 @@ ID_PATTERNS = {
     "citation_seed_id": re.compile(r"^CSEED-[A-Z0-9][A-Z0-9-]*$"),
     "unknown_id": re.compile(r"^UNK-[A-Z0-9][A-Z0-9-]*$"),
     "no_inference_id": re.compile(r"^NOINF-[A-Z0-9][A-Z0-9-]*$"),
+    "review_id": re.compile(r"^REVIEW-[A-Z0-9][A-Z0-9-]*$"),
+    "recommendation_id": re.compile(r"^EXPREC-[A-Z0-9][A-Z0-9-]*$"),
     "conflict_id": re.compile(r"^CONFLICT-[A-Z0-9][A-Z0-9-]*$"),
 }
 
 REFERENCE_PATTERN = re.compile(
-    r"\b(?:MTH|CONTRIB|MET|EXP|CLM|AST|CSEED|UNK|NOINF|CONFLICT)"
+    r"\b(?:MTH|CONTRIB|MET|EXP|CLM|AST|CSEED|UNK|NOINF|REVIEW|EXPREC|"
+    r"CONFLICT)"
     r"-[A-Z0-9][A-Z0-9-]*\b"
 )
 
@@ -379,11 +387,11 @@ def _validate_metadata(document: PaperInputDocument, issues: list[ValidationIssu
                 f"Front Matter 缺少必填字段：{field_name}",
                 field_name=field_name,
             )
-    if document.metadata.get("schema_version") != "1.0":
+    if document.metadata.get("schema_version") != "2.0":
         _issue(
             issues,
             "INPUT_SCHEMA_VERSION_UNSUPPORTED",
-            "当前仅支持 schema_version 1.0",
+            "当前仅支持 schema_version 2.0",
             field_name="schema_version",
         )
     if document.metadata.get("input_status") not in {
@@ -397,6 +405,17 @@ def _validate_metadata(document: PaperInputDocument, issues: list[ValidationIssu
             "INPUT_STATUS_INVALID",
             "input_status 必须是 draft、review_required、confirmed 或 locked",
             field_name="input_status",
+        )
+    if document.metadata.get("readiness_level") not in {
+        "planning",
+        "draft_ready",
+        "submission_ready",
+    }:
+        _issue(
+            issues,
+            "INPUT_READINESS_LEVEL_INVALID",
+            "readiness_level 必须是 planning、draft_ready 或 submission_ready",
+            field_name="readiness_level",
         )
     if document.metadata.get("paper_language") not in {"en", "zh-CN"}:
         _issue(
@@ -673,8 +692,60 @@ def _validate_conflicts_and_unknowns(
             )
 
 
+def _validate_readiness_profile(
+    document: PaperInputDocument,
+    profile: str,
+    issues: list[ValidationIssue],
+) -> None:
+    if profile not in {"draft", "submission"}:
+        raise PaperPluginError(
+            "INPUT_VALIDATION_PROFILE_INVALID",
+            f"未知校验配置：{profile}",
+        )
+    readiness_level = document.metadata.get("readiness_level")
+    allowed_levels = (
+        {"draft_ready", "submission_ready"}
+        if profile == "draft"
+        else {"submission_ready"}
+    )
+    if readiness_level not in allowed_levels:
+        issues.append(
+            ValidationIssue(
+                code="INPUT_READINESS_GATE_NOT_MET",
+                message=(
+                    f"{profile} 配置不接受 readiness_level={readiness_level}"
+                ),
+                field="readiness_level",
+            )
+        )
+    if profile != "submission":
+        return
+    for experiment in document.tables["experiments"]:
+        if experiment.get("状态") != "verified":
+            issues.append(
+                ValidationIssue(
+                    code="SUBMISSION_EXPERIMENT_INCOMPLETE",
+                    message="投稿配置要求所有登记实验均为 verified",
+                    object_id=experiment.get("experiment_id"),
+                    field="状态",
+                )
+            )
+    for claim in document.tables["claims"]:
+        if claim.get("状态") != "verified":
+            issues.append(
+                ValidationIssue(
+                    code="SUBMISSION_CLAIM_UNVERIFIED",
+                    message="投稿配置要求正式主张均为 verified",
+                    object_id=claim.get("claim_id"),
+                    field="状态",
+                )
+            )
+
+
 def validate_paper_input(
-    document: PaperInputDocument, paper_root: Path
+    document: PaperInputDocument,
+    paper_root: Path,
+    profile: str,
 ) -> ValidationReport:
     issues: list[ValidationIssue] = []
     _validate_metadata(document, issues)
@@ -684,6 +755,7 @@ def validate_paper_input(
     _validate_references(document, all_ids, issues)
     _validate_paths(document, paper_root.resolve(), issues)
     _validate_conflicts_and_unknowns(document, issues)
+    _validate_readiness_profile(document, profile, issues)
     status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
     return ValidationReport(status=status, issues=issues)
 
@@ -793,7 +865,79 @@ def _replace_front_matter_value(text: str, key: str, rendered_value: str) -> str
     return updated
 
 
-def lock_paper_input(path: Path, confirmed: bool) -> str:
+def _insert_front_matter_value(text: str, key: str, rendered_value: str) -> str:
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        raise PaperPluginError(
+            "INPUT_FRONT_MATTER_MISSING",
+            "缺少 YAML Front Matter",
+        )
+    closing_index = next(
+        (
+            index
+            for index, line in enumerate(lines[1:], start=1)
+            if line.strip() == "---"
+        ),
+        None,
+    )
+    if closing_index is None:
+        raise PaperPluginError(
+            "INPUT_FRONT_MATTER_UNCLOSED",
+            "YAML Front Matter 未闭合",
+        )
+    if any(
+        line.split(":", 1)[0].strip() == key
+        for line in lines[1:closing_index]
+        if ":" in line
+    ):
+        raise PaperPluginError("INPUT_FRONT_MATTER_KEY_EXISTS", key)
+    lines.insert(closing_index, f"{key}: {rendered_value}{newline}")
+    return "".join(lines)
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    temporary_path = path.with_suffix(path.suffix + ".tmp")
+    temporary_path.write_text(text, encoding="utf-8", newline="")
+    temporary_path.replace(path)
+
+
+def migrate_paper_input(path: Path, target_version: str) -> Path:
+    document = parse_paper_input(path)
+    if target_version != "2.0":
+        raise PaperPluginError(
+            "INPUT_MIGRATION_TARGET_UNSUPPORTED",
+            target_version,
+        )
+    if document.metadata.get("schema_version") != "1.0":
+        raise PaperPluginError(
+            "INPUT_MIGRATION_SOURCE_UNSUPPORTED",
+            "仅支持从 1.0 迁移",
+        )
+    text = path.read_text(encoding="utf-8")
+    text = _replace_front_matter_value(text, "schema_version", '"2.0"')
+    text = _insert_front_matter_value(text, "readiness_level", '"planning"')
+    old_heading = "# 13. 输入冲突与作者确认记录"
+    if old_heading not in text:
+        raise PaperPluginError(
+            "INPUT_MIGRATION_SECTION_MISSING",
+            f"缺少迁移锚点：{old_heading}",
+        )
+    replacement = (
+        "# 13. 实验完备性审查\n\n"
+        "| review_id | 输入哈希 | 结论 | 最低缺口 | 生成时间 |\n"
+        "| --- | --- | --- | --- | --- |\n\n"
+        "# 14. 待补实验清单\n\n"
+        "| recommendation_id | 等级 | 决策 | 映射实验 | 理由 |\n"
+        "| --- | --- | --- | --- | --- |\n\n"
+        "# 15. 输入冲突与作者确认记录"
+    )
+    text = text.replace(old_heading, replacement, 1)
+    _atomic_write_text(path, text)
+    return path
+
+
+def lock_paper_input(path: Path, confirmed: bool, profile: str) -> str:
     if not confirmed:
         raise PaperPluginError(
             "INPUT_CONFIRMATION_REQUIRED",
@@ -803,7 +947,7 @@ def lock_paper_input(path: Path, confirmed: bool) -> str:
     normalized_path = path.resolve()
     paper_root = normalized_path.parent
     document = parse_paper_input(normalized_path)
-    report = validate_paper_input(document, paper_root)
+    report = validate_paper_input(document, paper_root, profile)
     write_validation_outputs(report, paper_root)
     if report.blocked:
         raise PaperPluginError(
@@ -857,7 +1001,11 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
     temporary_path.replace(path)
 
 
-def initialize_run_state(paper_root: Path, input_hash: str) -> dict[str, Any]:
+def initialize_run_state(
+    paper_root: Path,
+    input_hash: str,
+    profile: str,
+) -> dict[str, Any]:
     normalized_root = paper_root.resolve()
     input_path = normalized_root / "paper_input.md"
     if not input_path.is_file():
@@ -893,8 +1041,9 @@ def initialize_run_state(paper_root: Path, input_hash: str) -> dict[str, Any]:
             "blocking_reason": None,
         }
     state: dict[str, Any] = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "project_id": document.metadata.get("project_id"),
+        "profile": profile,
         "input_hash": input_hash,
         "input_changed": False,
         "updated_at": timestamp,
@@ -1474,7 +1623,7 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
     return issues
 
 
-def audit_project(paper_root: Path) -> AuditReport:
+def audit_project(paper_root: Path, profile: str) -> AuditReport:
     normalized_root = paper_root.resolve()
     input_path = normalized_root / "paper_input.md"
     document = parse_paper_input(input_path)
@@ -1482,7 +1631,7 @@ def audit_project(paper_root: Path) -> AuditReport:
 
     issues.extend(_audit_input_lock(document, input_path))
     issues.extend(_audit_required_artifacts(normalized_root))
-    validation = validate_paper_input(document, normalized_root)
+    validation = validate_paper_input(document, normalized_root, profile)
     for issue in validation.issues:
         if issue.severity == "error":
             issues.append(
@@ -1562,10 +1711,28 @@ def _build_argument_parser() -> argparse.ArgumentParser:
 
     validate_parser = subparsers.add_parser("validate", help="校验 paper_input.md")
     validate_parser.add_argument("paper_root", type=Path)
+    validate_parser.add_argument(
+        "--profile",
+        choices=("draft", "submission"),
+        required=True,
+    )
+
+    migrate_parser = subparsers.add_parser(
+        "migrate-input",
+        help="显式迁移 paper_input.md 协议版本",
+    )
+    migrate_parser.add_argument("paper_root", type=Path)
+    migrate_parser.add_argument("--to", required=True)
+    migrate_parser.add_argument("--confirm", action="store_true")
 
     lock_parser = subparsers.add_parser("lock", help="确认并锁定 paper_input.md")
     lock_parser.add_argument("paper_root", type=Path)
     lock_parser.add_argument("--confirm", action="store_true")
+    lock_parser.add_argument(
+        "--profile",
+        choices=("draft", "submission"),
+        required=True,
+    )
 
     status_parser = subparsers.add_parser("status", help="读取论文运行状态")
     status_parser.add_argument("paper_root", type=Path)
@@ -1579,6 +1746,11 @@ def _build_argument_parser() -> argparse.ArgumentParser:
 
     audit_parser = subparsers.add_parser("audit", help="独立审计论文项目")
     audit_parser.add_argument("paper_root", type=Path)
+    audit_parser.add_argument(
+        "--profile",
+        choices=("draft", "submission"),
+        required=True,
+    )
     return parser
 
 
@@ -1594,16 +1766,37 @@ def _run_command(arguments: argparse.Namespace) -> int:
         return 0
     if command == "validate":
         document = parse_paper_input(arguments.paper_root / "paper_input.md")
-        report = validate_paper_input(document, arguments.paper_root)
+        report = validate_paper_input(
+            document,
+            arguments.paper_root,
+            arguments.profile,
+        )
         write_validation_outputs(report, arguments.paper_root)
         _print_json(report.to_dict())
         return 3 if report.blocked else 0
+    if command == "migrate-input":
+        if not arguments.confirm:
+            raise PaperPluginError(
+                "INPUT_MIGRATION_CONFIRMATION_REQUIRED",
+                "迁移 paper_input.md 前必须显式传入 --confirm",
+            )
+        migrated_path = migrate_paper_input(
+            arguments.paper_root / "paper_input.md",
+            target_version=arguments.to,
+        )
+        _print_json({"status": "migrated", "path": str(migrated_path)})
+        return 0
     if command == "lock":
         locked_hash = lock_paper_input(
             arguments.paper_root / "paper_input.md",
             confirmed=arguments.confirm,
+            profile=arguments.profile,
         )
-        state = initialize_run_state(arguments.paper_root, locked_hash)
+        state = initialize_run_state(
+            arguments.paper_root,
+            locked_hash,
+            arguments.profile,
+        )
         _print_json({"status": "locked", "input_hash": locked_hash, "state": state})
         return 0
     if command == "status":
@@ -1617,7 +1810,7 @@ def _run_command(arguments: argparse.Namespace) -> int:
         _print_json(report.to_dict())
         return 3 if report.blocked else 0
     if command == "audit":
-        report = audit_project(arguments.paper_root)
+        report = audit_project(arguments.paper_root, arguments.profile)
         _print_json(report.to_dict())
         return 3 if report.blocked else 0
     raise PaperPluginError("COMMAND_UNKNOWN", f"未知命令：{command}")

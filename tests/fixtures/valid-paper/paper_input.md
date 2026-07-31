@@ -1,5 +1,5 @@
 ---
-schema_version: "1.0"
+schema_version: "2.0"
 project_id: "PAPER-VALID-001"
 working_title: "Cross-person sensing with stable representations"
 paper_root: "."
@@ -11,6 +11,7 @@ paper_type: "full-paper"
 target_length_words: 8000
 generated_by: "paper-intake"
 input_status: "review_required"
+readiness_level: "submission_ready"
 updated_at: "2026-07-30T12:00:00+08:00"
 locked_at: null
 locked_hash: null
@@ -89,7 +90,17 @@ locked_hash: null
 | NOINF-001 | 不得推广到未测试数据集 | 全文 |
 | NOINF-002 | 不得把三次运行描述为统计显著 | Abstract、Experiments、Conclusion |
 
-# 13. 输入冲突与作者确认记录
+# 13. 实验完备性审查
+
+| review_id | 输入哈希 | 结论 | 最低缺口 | 生成时间 |
+| --- | --- | --- | --- | --- |
+
+# 14. 待补实验清单
+
+| recommendation_id | 等级 | 决策 | 映射实验 | 理由 |
+| --- | --- | --- | --- | --- |
+
+# 15. 输入冲突与作者确认记录
 
 | conflict_id | 对象 | 来源 A | 来源 B | 影响 | 状态 | 采用值与理由 | 确认时间 |
 | --- | --- | --- | --- | --- | --- | --- | --- |

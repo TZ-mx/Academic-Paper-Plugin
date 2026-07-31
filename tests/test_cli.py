@@ -65,7 +65,7 @@ class DoctorAndAuditTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            report = module.audit_project(paper_root)
+            report = module.audit_project(paper_root, profile="submission")
             codes = {issue.code for issue in report.issues}
 
             self.assertTrue(report.blocked)
@@ -81,7 +81,7 @@ class DoctorAndAuditTests(unittest.TestCase):
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(VALID_ROOT, paper_root)
 
-            report = module.audit_project(paper_root)
+            report = module.audit_project(paper_root, profile="submission")
             codes = {issue.code for issue in report.issues}
             missing_objects = {
                 issue.object_id
@@ -138,7 +138,7 @@ class DoctorAndAuditTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            report = module.audit_project(paper_root)
+            report = module.audit_project(paper_root, profile="submission")
             codes = {issue.code for issue in report.issues}
 
             self.assertIn("AUDIT_VISIO_SOURCE_INVALID", codes)
@@ -154,7 +154,7 @@ class DoctorAndAuditTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            report = module.audit_project(paper_root)
+            report = module.audit_project(paper_root, profile="submission")
             codes = {issue.code for issue in report.issues}
 
             self.assertIn("AUDIT_LATEX_UNDEFINED_REFERENCE", codes)
@@ -183,7 +183,12 @@ class CommandLineTests(unittest.TestCase):
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(VALID_ROOT, paper_root)
 
-            result = self._run("validate", str(paper_root))
+            result = self._run(
+                "validate",
+                str(paper_root),
+                "--profile",
+                "submission",
+            )
 
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertIn('"status": "pass"', result.stdout)
@@ -193,7 +198,12 @@ class CommandLineTests(unittest.TestCase):
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(BLOCKED_ROOT, paper_root)
 
-            result = self._run("validate", str(paper_root))
+            result = self._run(
+                "validate",
+                str(paper_root),
+                "--profile",
+                "submission",
+            )
 
             self.assertEqual(3, result.returncode)
             self.assertIn('"status": "blocked"', result.stdout)
@@ -203,7 +213,13 @@ class CommandLineTests(unittest.TestCase):
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(VALID_ROOT, paper_root)
 
-            result = self._run("lock", str(paper_root), "--confirm")
+            result = self._run(
+                "lock",
+                str(paper_root),
+                "--confirm",
+                "--profile",
+                "submission",
+            )
 
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertTrue((paper_root / ".paper-agent" / "run_state.json").is_file())
@@ -213,7 +229,13 @@ class CommandLineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(VALID_ROOT, paper_root)
-            lock_result = self._run("lock", str(paper_root), "--confirm")
+            lock_result = self._run(
+                "lock",
+                str(paper_root),
+                "--confirm",
+                "--profile",
+                "submission",
+            )
             self.assertEqual(0, lock_result.returncode, lock_result.stderr)
 
             result = self._run(

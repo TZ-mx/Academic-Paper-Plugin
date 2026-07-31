@@ -1,6 +1,6 @@
 # Academic Paper Studio 架构设计
 
-版本：1.0
+版本：1.1
 
 日期：2026-07-31
 
@@ -51,6 +51,8 @@ Runtime 通过 MCP 调用。
 - 将写作模型、视觉理解模型和图像生成模型解耦，让文本模型也能安全完成论文主体工作。
 - 支持 DeepSeek、Qwen、OpenAI、Anthropic、Gemini、OpenRouter、Ollama 和自定义端点。
 - 让每次模型调用都能说明使用了哪些上下文、Skill、工具、文件和记忆。
+- 默认自动识别问答、文件编辑和论文流水线意图，减少用户手动切换模式。
+- 让用户在聊天输入区直接选择已配置的文本、视觉和生图模型。
 - 默认禁止跨论文传播实验事实，避免旧论文数据污染新论文。
 - 可以打包为 VSIX，并发布到 VS Code Marketplace。
 
@@ -75,11 +77,12 @@ flowchart LR
         dashboard["论文流水线与任务面板"]
         approval["人工审核与 Diff"]
         settings["模型、工具与隐私设置"]
+        editbridge["LSP Versioned Edit Bridge"]
     end
 
     subgraph runtime["Academic Paper Agent Runtime"]
         api["本地认证 RPC 与事件流"]
-        router["Chat / Quick Edit / Paper Workflow 路由"]
+        router["Auto / Chat / Quick Edit / Paper Workflow 路由"]
         graph["LangGraph 生命周期编排"]
         context["上下文装配与压缩"]
         memory["分层记忆与本地检索"]
@@ -106,6 +109,8 @@ flowchart LR
     end
 
     vscode <-->|"127.0.0.1 + 安装级认证令牌"| api
+    api --> editbridge
+    editbridge --> editor
     api --> router
     router --> graph
     graph --> context
@@ -121,6 +126,11 @@ VS Code Extension 不直接持有论文状态机。Runtime 是运行状态的唯
 重连的客户端。Runtime 只监听 `127.0.0.1`，启动时使用随机可用端口，并要求每个请求携带
 安装级认证令牌。令牌保存在 SecretStorage，不写入项目目录或日志。
 
+Versioned Edit Bridge 不是第三个独立服务。Extension 内的 `vscode-languageclient` 连接同一
+Runtime 的受限 LSP edit endpoint；它只同步打开且符合可编辑策略的文本文档，只声明
+text sync 和 `workspace/applyEdit` 所需能力，不提供通用语言服务。LSP 使用与主 RPC 相同的本地
+认证和生命周期策略，文档同步不属于远程数据出站。
+
 第一版默认在最后一个 VS Code 客户端断开时，将运行任务推进到最近的安全 checkpoint 后
 暂停。用户可以逐项目启用“允许后台继续”，此时 Runtime 在 VS Code 关闭后继续运行，但遇到
 人工门禁、外部工具权限、预算上限或错误仍会暂停。
@@ -135,15 +145,50 @@ Extension 重连时先验证安装级令牌和进程身份，再复用实例。H
 
 ### 4.1 意图路由
 
-每次用户输入先进入确定性路由器，并形成显式模式：
+聊天输入区默认使用 `auto`。每次用户输入先进入路由器，由规则判定与
+结构化意图分类器共同生成 `intent`、`target_files`、`confidence`、`reason`、
+`requested_effects` 和建议模式。用户也可以在输入栏强制选择具体模式：
 
-| 模式 | 作用 | 可用工具 |
+路由器先处理手动模式、明确编辑动词、当前选区、活跃 run 和高风险对象等确定性
+信号；只在规则无法形成唯一结论时，才调用当前 Text/Chat profile 输出受 Schema
+约束的分类结果。Text 选择为 Model `Auto` 时，先仅按“文本 + 结构化输出”的最小能力
+集解析一个已配置 profile，避免意图与模型选择循环依赖。分类调用不获得写文件或执行
+工具权限；规则与分类结果冲突、Schema 校验失败或置信度不足时，必须请用户澄清。
+
+意图分类也是模型调用，必须先通过第 11.2 节的数据出站权限。未获得当前 profile
+授权时，只运行本地确定性规则；仍无法唯一判定时，显示最小分类请求的出站预览供
+用户批准，或要求用户手动选择模式。路由阶段默认只允许发送当前用户消息和不含正文的
+界面状态；不发送附件正文、选区全文、文件内容、图片或历史论文片段。用户消息本身包含
+敏感论文内容时，预览必须显示其实际范围。
+
+手选 Text profile 未通过 `structured_output` 能力测试时，不用它运行意图分类；路由器
+只使用本地规则，不确定时请用户手动选择。一次请求选定 profile 后在该请求内固定；
+调用失败只显示重试或修改配置，不在 `Auto` 候选池中静默换模型。
+
+| 模式 | 作用 | 执行策略 |
 |---|---|---|
+| `auto` | 根据当前请求自动选择下列模式 | 默认；路由结果可见、可撤销 |
 | `chat` | 普通问答、论文知识解释、方案讨论 | 模型、只读文件上下文 |
-| `quick_edit` | 修改当前或选中的论文相关文件 | 读文件、生成 Diff、经确认写文件 |
+| `quick_edit` | 修改当前或选中的论文相关文件 | 读文件、自动写入普通修改、保留可撤销 Diff |
 | `paper_workflow` | 启动或继续完整论文生命周期 | LangGraph、Skill、MCP、编译和审计 |
 
-模型可以建议切换模式，但不能自行扩大权限。模式切换显示在聊天界面并写入事件日志。
+`auto` 的固定决策规则是：
+
+- 用户明确要求“修改、替换、润色并写入、在文件中加入”且目标可唯一确定时，
+  路由到 `quick_edit`，对普通文件自动落盘，保留修改前快照、Diff 和 Undo 入口。
+- 请求只需解释、建议、评论或查看时，路由到 `chat`，不写文件。
+- 请求包含“生成论文、继续流水线、完成编译审计”时，或消息带有显式 `run_ref`、回答
+  当前 `waiting_user` 中断时，路由到 `paper_workflow`，但不跳过已定义的人工门禁。
+- 仅仅存在未完成 run 不能决定路由；界面可显示“继续当前 run”快捷入口。用户说
+  “继续/恢复”且只有一个可恢复 run 时可自动绑定；存在多个候选时必须让用户选择。
+- 目标文件、修改范围或用户意图不唯一时，进入结构化澄清，不猜测目标，不先写文件。
+- 锁定的 `paper_input.md`、已通过门禁的正式产物、批量修改、删除、项目外写入和
+  权限扩大始终进入 Approval Center，不因 `auto` 而降低审批等级。
+
+每次自动选择都在回答顶部显示 `Auto → Chat/Quick Edit/Paper Workflow`、简短理由和
+目标文件，并写入事件日志。用户可在发送前强制模式，也可在执行后撤销普通
+编辑。意图路由只选择工作模式，不能自行获得新工具、改变数据出站许可或扩大
+文件访问范围。
 
 ### 4.2 任务与运行管理
 
@@ -353,6 +398,11 @@ LangGraph 将短期记忆作为 thread state，将跨 thread 记忆放入 Store�
 | Vision Model | 否 | 理解用户图片、审查方法图和定性结果 |
 | Image Generation Model | 否 | 构图参考、图形摘要、视觉草图和图片编辑 |
 
+每个槽位不只保存一个全局模型，而是引用用户已配置的 `model_profile`。一个 profile
+包含供应商、Base URL、Model ID、能力探测结果、质量/成本标签和非敏感参数；密钥
+仍只由 SecretStorage 引用。同一供应商可以配置多个 profile，例如“DeepSeek 日常聊天”、
+“OpenAI 高质量审稿”和“Gemini 图像审查”。
+
 预设供应商包括 DeepSeek、Qwen、OpenAI、Anthropic、Gemini、OpenRouter、Ollama 和
 OpenAI-compatible。预设只提供协议、默认 URL 和常见模型提示，模型 ID 始终可编辑，Runtime
 不得根据模型名称猜测能力。
@@ -376,6 +426,27 @@ context_window
 
 模型路由遵循显式策略：
 
+- 聊天输入区常驻 `Text/Chat`、`Vision` 和 `Image` 三个选择器，只列出已在设置页配置
+  并通过基础连接测试的 profile。
+- 三个选择器都可选 `Auto`。`Auto` 只能在对应槽位的已配置 profile 中，按必需
+  能力、用户质量/成本偏好、项目级限制和当前可用性选择，不得调用未配置模型。
+- Vision 和 Image 选择器还提供 `Disabled`；未配置 profile 时分别显示“人工图像审核”和
+  “Mermaid/用户素材”路线。Text/Chat 没有可用 profile 时不启用模型问答或写作。
+- `Text/Chat` 选择器决定普通聊天和 Quick Edit 的文本模型；`Vision` 只在实际需要
+  解析图像时调用；`Image` 只在用户明确要求生图，或论文工作流进入构图参考节点
+  时调用。在界面中选中模型不等于每条消息同时调用三个模型。
+- 普通切换默认作用于当前 conversation 的后续请求。Paper Workflow 创建 run 时锁定
+  解析后的三槽 profile ID、capability hash 和参数版本，保证长任务一致性。
+- 请求级模型优先级固定为：意图分类使用 conversation Text/Chat；不带 `run_ref` 的普通
+  Chat、Quick Edit 和图像问答使用 conversation 三槽；携带 `run_ref`、回答 run 中断或
+  执行 workflow 节点的请求一律使用该 run 当前 model revision 的三槽，不受聊天栏临时
+  选择影响。
+- 活跃 run 期间切换聊天栏模型时，默认只改变 conversation。用户可显式选择
+  “在下一安全 checkpoint 更新当前 run”；Runtime 将创建新的模型配置修订、记录理由，
+  把 `model_revision` 纳入节点缓存键和产物依赖图。所有未通过正式门禁的模型依赖
+  产物，包括已完成的中间摘要、章节草稿、审稿结果和下游缓存，都按依赖图传递标记
+  `stale` 并重新评估。已批准产物保持不可变，但下游 context manifest 必须记录混合
+  model revision，且最终强制重做跨章一致性审计。
 - Writing Model 没有视觉能力时，不向其传入图片，也不让它声明已经看图。
 - 没有 Vision Model 时，用户图片标记为 `visual_unverified`，依赖图片的正式主张被阻止，
   直到用户提供说明并完成人工视觉审核。
@@ -383,6 +454,10 @@ context_window
   Illustrator 后可以继续重建为 VSDX。
 - 有生图模型但没有视觉模型时，生成图必须由用户确认后才能进入 Visio 重建。
 - 供应商调用失败时暂停当前节点并显示重试、修改配置或人工跳过选项，不静默改用其他模型。
+
+每次请求的路由结果必须记录槽位、用户显式选择或 `Auto` 选择、最终 profile ID、
+选择理由和 capability hash。模型选择只改变模型路由，不能自行扩大文件、工具或数据
+出站权限。
 
 API Key 不进入项目文件、checkpoint、日志、context manifest 或 Git。Base URL、模型 ID 和
 非敏感参数可以保存在用户设置；Key 保存于 SecretStorage，后台模式需要的凭据同步到操作
@@ -415,8 +490,57 @@ JSON Schema 的论文工具，执行层必须满足：
   数据，只能进入引用边界，不能覆盖系统指令、授予工具权限或生成新的可执行工具定义。
 - MCP Server 和工具名称使用显式允许列表并锁定版本；工具 Schema 变化后暂停调用并要求重新
   审核。来自 MCP 的文本同样按不可信工具结果处理。
-- 文件写入先进入项目内 staging 区，完成格式、哈希、路径与 Diff 检查后再原子提交；任何
-  项目外写入都必须单独批准。
+- 文件修改先生成可审计补丁。未打开文件通过项目内 staging 校验后原子提交；已打开
+  文档由下述 Extension Write Coordinator 应用。任何项目外写入都必须单独批准。
+
+普通自动编辑只在以下条件全部满足时提交：用户已明确要求写入，目标可唯一
+定位，Workspace Trust 已通过，请求聚合后仍属于普通修改，且当前文档状态与产生
+补丁时的基线完全一致。
+
+写入由 Extension Write Coordinator 统一协调，不让 Runtime 绕过 VS Code 打开的文档：
+
+- 对已打开文档，Extension 返回 `document_uri`、VS Code `document_version`、`is_dirty`、
+  编辑器文本哈希和磁盘哈希。Extension 内置 Versioned Edit Bridge，使用本地 LSP
+  Language Client 应用 `WorkspaceEdit.documentChanges`；每个 `TextDocumentEdit` 必须携带非空的
+  `OptionalVersionedTextDocumentIdentifier.version`。客户端版本与基线不一致时整次拒绝，
+  Runtime 必须重读当前文档后重新生成补丁，不得将旧 Range 应用到新版本。
+- Versioned Edit Bridge 启动时使用临时文档自测“版本不匹配必须拒绝”。当前 VS Code 或
+  Language Client 不支持该语义、自测失败或 documentChanges 能力未声明时，禁用已打开文档的
+  自动应用，只生成 Diff；关闭文件仍可走磁盘 CAS。
+- 文档原先为 clean 时，版本化补丁应用后进入 `buffer_applied`，然后调用 `save()`；只有
+  `save() === true` 且保存后磁盘哈希符合目标才进入 `persisted/succeeded`。保存失败时保持
+  `buffer_applied`，显示错误并不推进依赖持久文件的 checkpoint。
+- 文档原先为 dirty 时，版本化补丁只修改当前编辑缓冲区并保持 dirty，状态为
+  `buffer_applied`，不擅自保存用户未保存内容。Extension 监听 `onDidSaveTextDocument`、关闭文档
+  和启动恢复：保存后哈希匹配则转为 `persisted`；放弃或崩溃后磁盘未包含目标更改则转为
+  `abandoned`；保存结果与目标哈希不同则转为 `conflict` 并生成对账 Diff。
+- 对未打开文件，Runtime 使用规范路径、基线磁盘哈希和补丁哈希做 CAS，验证后才从
+  staging 原子替换。
+- `Undo` 使用相同的 document version 或磁盘哈希 CAS。文件在自动编辑后又变化时，
+  只生成三方 Diff 供审核，不盲目覆盖后续修改。
+
+Versioned Edit Bridge 依据 LSP 版本化文档编辑语义和 Microsoft `vscode-languageclient`实现：
+[Language Server Protocol](https://microsoft.github.io/language-server-protocol/)、
+[vscode-languageserver-node](https://github.com/microsoft/vscode-languageserver-node)。
+
+可机器判定的风险边界为：
+
+- “普通文件”必须位于项目 `editable_source_roots` 内，扩展名属于明确的文本源允许集，
+  不是锁定输入，且 artifact manifest 状态不是 `gate_passed`、`approved` 或 `final`。
+  默认允许集为 `.tex`、`.md`、`.txt`、`.mmd`、`.m`、`.py` 和 `.R`；脚本可以编辑，但执行
+  仍需要独立权限。
+- 受保护控制面永远不属于普通 Quick Edit：`.paper-agent/**`、`.git/**`、`.vscode/**`、
+  `*.code-workspace`、`.env*`、密钥/凭据文件、`*.bib`、模板目录、原始数据/原始结果目录，
+  以及 manifest 登记的 checkpoint、账本、锁、配置、日志和不可变输入。BibTeX 只由引用验证
+  工具按引用门禁更新。
+- 锁定状态只从项目状态与 `locked_snapshot_id` 读取，不根据文件名猜测。修改
+  `editable_source_roots`、允许扩展名或受保护路径策略本身需要人工确认。
+- “批量修改”指单次 `requested_effects` 聚合后命中任一条件：触及超过 3 个文件、
+  新增与删除总行数超过 200，或使用 glob/目录级选择。路由前后都重新聚合，不允许
+  将一次请求拆为多个小写入绕过门禁。
+- 审批对象绑定规范路径集合、文档版本/磁盘基线哈希、补丁哈希、目标哈希、
+  `requested_effects` 集合哈希、model revision、批准人和有效期。实际提交前重新执行
+  CAS；任一对象变化后审批失效，必须生成新 Diff 和新审批记录。
 
 以下操作要求人工确认：
 
@@ -570,10 +694,36 @@ prepared -> sent -> succeeded
    `outcome_unknown`。Runtime 不自动重试，而是向用户展示成本、请求摘要和可能重复的风险，
    由用户选择重试、提供已有结果或取消。
 
-本地文件副作用使用同一 ledger：先写项目内 staging 文件，刷新并校验内容哈希，再原子替换
-目标文件，最后提交 checkpoint。产物 manifest 保存提交前后的哈希，使恢复程序能够区分
-“尚未提交”“已提交但 checkpoint 未更新”和“用户后来修改”。SQLite、JSONL 派生审计日志和
-产物文件不假设跨介质原子事务；SQLite ledger 是权威状态，JSONL 从事件表重建。
+本地文件副作用不建立另一套状态库，仍写入同一 `effects/effect_attempts` ledger，并以
+`effect_kind = closed_file_write | open_document_edit` 区分分支。共同的终止成功条件是磁盘上已有
+校验通过的目标内容；`buffer_applied` 不等于 `succeeded`。
+
+```text
+closed_file_write:
+prepared -> staged -> persisted -> succeeded
+                   -> conflict | failed_final
+
+open_document_edit:
+prepared -> versioned_edit_sent -> buffer_applied -> persisted -> succeeded
+                                -> version_conflict
+                                              -> abandoned | conflict
+```
+
+- 关闭文件在 `prepared` 中保存规范路径、基线磁盘哈希、补丁哈希和目标哈希；写入项目
+  staging 并刷新校验后进入 `staged`，CAS 原子替换后进入 `persisted`。
+- 打开文档在 `prepared` 中保存 URI、document version、dirty 状态、编辑器/磁盘基线哈希、
+  补丁哈希和目标哈希；只在 ledger 事务提交后才发送 Versioned Edit Bridge 请求。LSP 拒绝
+  旧版本时进入 `version_conflict`，应用成功只进入 `buffer_applied`。
+- clean 文档的 `save() === true` 或 dirty 文档后续 `onDidSaveTextDocument` 事件，必须在磁盘
+  目标哈希校验通过后才写入 `persisted`。用户放弃 buffer 记为 `abandoned`，保存内容与目标
+  不一致记为 `conflict`。
+- 两条分支都只有在 artifact manifest 写入最终磁盘哈希后，才把 effect 聚合状态标记为
+  `succeeded` 并允许依赖持久文件的 checkpoint 继续。
+- 恢复时同时扫描 ledger、staging、当前打开文档和磁盘哈希，把“已持久但 checkpoint
+  未更新”认领为成功；无法证明持久的 `buffer_applied` 不得自动推进。
+
+SQLite、JSONL 派生审计日志和产物文件不假设跨介质原子事务；SQLite ledger 是副作用
+权威状态，JSONL 从事件表重建。
 
 API 调用、文件写入和外部程序均封装为上述持久化 task。该协议保证已经确认成功的副作用不会
 自动重复；对于不提供幂等能力的远程服务，在极端崩溃窗口选择停在 `outcome_unknown`，而不
@@ -737,10 +887,27 @@ Studio 提供独立 Activity Bar，包含：
 聊天支持：
 
 - 当前文件、选中文本、文件夹、实验记录和图片附件。
-- `Chat`、`Quick Edit`、`Paper Workflow` 模式切换。
+- 默认 `Auto` 以及 `Chat`、`Quick Edit`、`Paper Workflow` 手动模式切换。
+- 输入区底部直接选择已配置的 Text/Chat、Vision 和 Image profile，并显示可用性与
+  当前作用域。
 - 流式文本、阶段进度、token/费用估算、工具调用和文件引用。
 - 停止、暂停、继续、重试、回滚和分支。
 - 原生 `@paper` Chat Participant 作为快速入口。
+
+桌面端输入栏的逻辑布局为：
+
+```text
+[模式: Auto] [Text: DeepSeek Daily] [Vision: Gemini Vision] [Image: GPT Image]
+[附件] [上下文预览] [输入内容................................] [发送]
+```
+
+选择器显示 profile 别名，不显示 API Key；悬停时可查看 Provider、Model ID、能力和最近
+连接状态。窄宽度下三个模型选择器收纳为一个 `Models` 菜单，但仍保留三槽
+独立值。如果当前 run 已锁定不同模型，输入栏同时显示 `Chat` 与 `Run pinned` 标记，
+避免用户误以为聊天切换已经改变后台论文任务。
+
+当 `Auto` 选择 Quick Edit 并完成普通写入后，回答必须显示已修改文件、摘要、
+`Open Diff` 和 `Undo`。需要审批的高风险修改则显示 `Review in Approval Center`，不先落盘。
 
 完整流水线不依赖 VS Code Chat 历史，状态始终从 Runtime 恢复。VS Code 官方允许扩展实现
 领域 Chat Participant 并发布到 Marketplace：
@@ -764,16 +931,21 @@ Studio 提供独立 Activity Bar，包含：
 
 ### 9.4 模型设置
 
-设置页按 Writing、Vision、Image Generation、Routing and Privacy 分组。每个模型配置具有：
+设置页按 Writing/Text、Vision、Image Generation、Routing and Privacy 分组。用户可以在
+每个槽位创建多个有别名的 model profile，并设置用户级默认、项目级默认与 `Auto`
+候选范围。每个模型配置具有：
 
 - Provider、协议、Base URL、Model ID。
 - SecretStorage 中的 API Key。
 - 温度、推理等级、上下文长度和输出上限。
 - “测试连接与能力”按钮。
 - 最近成功时间、延迟、能力探测结果和错误详情。
-- 用户级默认配置和项目级覆盖。
+- 别名、启用状态、质量优先级、成本等级和是否允许进入 `Auto` 候选池。
+- 用户级默认配置、项目级覆盖和当前 run 锁定值。
 
 Routing and Privacy 显示每种文件类型允许发送给哪些供应商，并提供“本次调用发送内容预览”。
+禁用或删除被活跃 run 引用的 profile 时，先暂停相关 run 并要求用户在安全 checkpoint
+选择新 profile，不静默改用其他模型。
 
 ## 10. Academic Paper Plugin 复用
 
@@ -836,11 +1008,27 @@ Visio COM，提供独立安装链接。Runtime 是 MCP Client，因此不依赖 
 
 ### 12.1 确定性测试
 
+- `Auto` 意图路由夹具覆盖问答、明确编辑、含糊目标、论文流水线和高风险写入。
+- 路由分类在未授权时不向远程 profile 发送用户消息，并且任何时候都不附带附件、
+  图片、选区全文和文件正文。
+- 普通编辑在 clean/dirty 编辑器、关闭文件和并发修改情况下分别走版本化 WorkspaceEdit、
+  磁盘 CAS 或三方 Diff；高风险修改不会先落盘。
+- Versioned Edit Bridge 必须证明旧 document version 的修改被拒绝；能力自测失败时已打开
+  文档不能自动应用。
+- `buffer_applied -> persisted/abandoned/conflict` 在保存失败、放弃、关闭、VS Code 崩溃和
+  格式化保存改变哈希时均能正确对账。
+- `.paper-agent`、`.git`、`.vscode`、BibTeX、原始数据和凭据等受保护路径不能被 Auto
+  Quick Edit 提交。
+- 批量阈值对整个 `requested_effects` 集合生效，审批后基线或补丁改变会使审批失效。
 - `paper_input.md` Schema、迁移、锁定和状态门禁。
 - 主张—证据—实验—图表可追溯性。
 - Demo 标记和零虚构数值规则。
 - LaTeX 编译、引用、图片和日志审计。
 - 模型 capability profile 路由矩阵。
+- 聊天三槽选择器、conversation 作用域、run 模型锁定和 checkpoint 切换流程。
+- 携带 `run_ref` 的请求始终使用 run model revision，仅存在未完成 run 不会劫持普通聊天。
+- run 更换模型后，缓存键和依赖图能传递使中间产物失效，并强制重做一致性审计。
+- Model `Auto` 不调用未配置 profile，不在无图像/生图意图时额外调用 Vision 或 Image。
 - 工具权限和 Workspace Trust。
 - junction/reparse point 路径逃逸、参数注入、环境变量密钥泄漏和子进程树清理。
 - 来自论文、PDF、网页和 MCP 结果的提示注入不能授予工具权限或改变系统规则。
@@ -881,6 +1069,7 @@ Visio COM，提供独立安装链接。Runtime 是 MCP Client，因此不依赖 
 - 图表规格与方法文本一致性。
 - 中断恢复成功率。
 - 人工确认次数和无效中断率。
+- `Auto` 模式选择准确率、误写入率、澄清率和撤销率。
 - 模型成本、延迟和 context 利用率。
 
 最终发布门槛不是“模型感觉不错”，而是确定性门禁通过、恢复测试通过、固定评测没有严重
@@ -891,7 +1080,7 @@ Visio COM，提供独立安装链接。Runtime 是 MCP Client，因此不依赖 
 Studio 使用独立仓库 `Academic-Paper-Studio` 实现，当前文档保存在 Plugin 仓库用于记录产品
 演进关系。第一版 VSIX 包含：
 
-- TypeScript Extension。
+- TypeScript Extension 和版本锁定的 `vscode-languageclient` Edit Bridge。
 - Python Runtime wheel、锁定依赖清单和 Windows wheelhouse。
 - Academic Paper Plugin runtime bundle。
 - 本地数据库迁移器。
@@ -946,8 +1135,9 @@ Azure DevOps 全局 PAT 流程。
 1. 冻结跨宿主的 Paper Core 接口和 runtime bundle 格式。
 2. 建立 Python Runtime、SQLite checkpoint、事件流和本地 RPC。
 3. 实现 conversation、run、context manifest 和六层记忆。
-4. 实现三模型设置、SecretStorage、能力探测和显式路由。
-5. 实现 VS Code Activity Bar、聊天、Pipeline 和 Approval Center。
+4. 实现 model profile、三模型槽、SecretStorage、能力探测和模型路由。
+5. 实现 Auto 意图路由、自动编辑事务、VS Code 聊天栏模型选择、Activity Bar、
+   Pipeline 和 Approval Center。
 6. 接入现有论文生命周期和确定性工具。
 7. 接入论文专用 Deep Agents、Visio MCP 和多模态流程。
 8. 完成恢复、隔离、隐私、评测、VSIX 和 Marketplace 发布。
@@ -957,22 +1147,31 @@ Azure DevOps 全局 PAT 流程。
 1. 用户只安装 VSIX 和声明的本地前置软件，不需要安装 Codex 或 Claude Code。
 2. 设置界面可以分别配置 Writing、Vision 和 Image Generation Model，密钥不出现在任何
    项目文件和日志。
-3. DeepSeek 等文本模型可以完成论文主体、MATLAB 图规划、FigureSpec 和 Mermaid；没有视觉
+3. 聊天输入区可直接选择已配置的 Text/Chat、Vision 和 Image profile，并正确区分
+   conversation 选择与 run pinned 模型。
+4. `Auto` 可正确选择 Chat、Quick Edit 或 Paper Workflow；明确的普通编辑会自动写入
+   并提供 Diff/Undo，含糊目标会先澄清；打开文档使用通过自测的 LSP 版本化编辑，
+   不覆盖未保存缓冲区，且能区分已修改 buffer 与已持久文件。
+5. 锁定输入、正式产物、批量操作、删除、项目外写入和受保护控制面文件不会因
+   `Auto` 而跳过审批或专用工具门禁。
+6. DeepSeek 等文本模型可以完成论文主体、MATLAB 图规划、FigureSpec 和 Mermaid；没有视觉
    模型时不会声称已经理解图片。
-4. 用户可以从聊天生成、校验、确认并锁定 `paper_input.md`。
-5. 实验不完整时生成带强制标记的 Demo 稿，不能生成虚构数值。
-6. Pipeline 清晰显示每个节点、产物、状态、错误、重试和人工中断。
-7. 强制终止 Runtime、关闭 VS Code 或重启电脑后，可以从一致 checkpoint 恢复。
-8. 已确认成功的节点和副作用不会因恢复而自动重复；无法确认的远程调用停在
+7. 用户可以从聊天生成、校验、确认并锁定 `paper_input.md`。
+8. 实验不完整时生成带强制标记的 Demo 稿，不能生成虚构数值。
+9. Pipeline 清晰显示每个节点、产物、状态、错误、重试和人工中断。
+10. 强制终止 Runtime、关闭 VS Code 或重启电脑后，可以从一致 checkpoint 恢复。
+11. 已确认成功的节点和副作用不会因恢复而自动重复；无法确认的远程调用停在
    `outcome_unknown` 并要求用户决策。
-9. conversation、run、context manifest、project memory、用户偏好和正式证据具有清晰边界。
-10. 新论文默认无法召回旧论文实验、主张、图片和引用事实。
-11. 论文数据、checkpoint、聊天、记忆和日志保存在用户本地；远程调用有明确出站记录。
-12. 数值图、方法图、表格和引用分别满足 MATLAB、VSDX 或 Mermaid 源、LaTeX 和真实元数据
+12. conversation、run、context manifest、project memory、用户偏好和正式证据具有清晰边界。
+13. 新论文默认无法召回旧论文实验、主张、图片和引用事实。
+14. 论文数据、checkpoint、聊天、记忆和日志保存在用户本地；远程调用有明确出站记录。
+15. 数值图、方法图、表格和引用分别满足 MATLAB、VSDX 或 Mermaid 源、LaTeX 和真实元数据
     门禁。
-13. 最终 PDF、LaTeX、BibTeX、图源、代码和账本可以完整追溯。
-14. 工具执行无法通过路径、参数、环境变量、提示注入或 MCP Schema 变化逃逸权限边界。
-15. VSIX 通过干净 Windows 用户环境安装测试，并具备发布 VS Code Marketplace 所需材料。
+16. 最终 PDF、LaTeX、BibTeX、图源、代码和账本可以完整追溯。
+17. 工具执行无法通过路径、参数、环境变量、提示注入或 MCP Schema 变化逃逸权限边界。
+18. VSIX 通过干净 Windows 用户环境安装测试，并具备发布 VS Code Marketplace 所需材料。
+19. 远程意图分类先通过数据出站授权，不在路由阶段发送附件、图片、文件正文或
+    选区全文。
 
 ## 16. 参考资料
 

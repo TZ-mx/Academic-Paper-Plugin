@@ -181,7 +181,10 @@ plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
 ```
 
 其中保留 `IEEEtran.cls`、`IEEEtran_test.bst`、空 `ref.bib`、引导性 `main.tex` 和
-`fig1.png` 图片位置示例，不包含原论文的正文、作者、单位、基金、实验数值或引用。
+`fig1.png` 图片位置示例。`main.tex` 还保留了 IEEE 作者 `\IEEEmembership` 会员信息，
+以及基金与通讯作者、
+单位与联系方式、数据与代码可用性三类 `\thanks` 页脚格式；所有内容均已替换为中性
+占位符，不包含原论文的正文、身份信息、基金信息、实验数值或引用。
 
 `paper-intake` 在目标为 IEEE 且论文项目没有模板时，会把整个目录复制到
 `<paper-root>/template/`。也可以在插件仓库根目录手动复制：
@@ -193,7 +196,8 @@ Copy-Item -Recurse `
 ```
 
 生成后的入口为 `<paper-root>/template/main.tex`。`fig1.png` 只用于说明图片存放位置和
-LaTeX 引用方式，投稿前必须替换或删除。
+LaTeX 引用方式，投稿前必须替换或删除。作者还需要逐项替换 `\author` 和 `\thanks`
+中的方括号占位符；不适用的声明应删除，不能编造内容。
 
 如果目标是其他期刊，用户需要从期刊官方渠道取得完整 LaTeX 模板，并整体替换
 `<paper-root>/template/`；插件不会把 IEEE 模板自动改造成其他期刊格式，也不会自行搜索

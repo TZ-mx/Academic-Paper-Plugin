@@ -70,7 +70,7 @@ class InstallerTests(unittest.TestCase):
                     "installed": [
                         {
                             "pluginId": "academic-paper-plugin@academic-paper-tools",
-                            "version": "0.2.2",
+                            "version": "0.2.3",
                             "enabled": True,
                         }
                     ]

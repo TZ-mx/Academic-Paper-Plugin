@@ -18,6 +18,19 @@ The files serve these purposes:
 - `IEEEtran.cls`: IEEE journal document class;
 - `IEEEtran_test.bst`: bibliography style supplied with the source template.
 
+The `\author` block intentionally preserves the complete IEEE title-page
+footnote structure in sanitized form:
+
+- author names and `\IEEEmembership` markers;
+- funding sources, grant numbers, and the corresponding author;
+- affiliations, postal addresses, and author email;
+- verified data and code availability locations.
+
+Replace every bracketed placeholder with verified manuscript information.
+Delete an inapplicable statement instead of inventing content. Keep the
+`\thanks` commands inside `\author` so IEEEtran renders them as title-page
+footnotes.
+
 Replace all instructional text before submission. Do not put predicted or
 placeholder numerical results into the manuscript. For a non-IEEE venue,
 obtain the official template from the venue and replace the complete

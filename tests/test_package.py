@@ -74,11 +74,35 @@ class PluginPackageTests(unittest.TestCase):
         )
         self.assertIn(r"\bibliographystyle{IEEEtran_test}", main_tex)
         self.assertIn("Replace this title", main_tex)
-        self.assertNotIn(r"\thanks{", main_tex)
+        self.assertEqual(3, main_tex.count(r"\thanks{"))
+        self.assertIn(r"\IEEEmembership{Member, IEEE}", main_tex)
+        for placeholder in (
+            "Funding Agency",
+            "Corresponding Author",
+            "Institution",
+            "Author Email",
+            "Data Repository",
+            "Code Repository",
+        ):
+            self.assertIn(placeholder, main_tex)
         self.assertNotIn(r"\cite{", main_tex)
         self.assertNotRegex(main_tex, r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
-        self.assertNotRegex(main_tex, r"https?://|doi\s*[:=]")
+        self.assertNotRegex(main_tex, r"(?i:https?://|doi\s*[:=])")
+        self.assertNotRegex(
+            main_tex,
+            r"(?i:\b10\.\d{4,9}/[-._;()/:A-Z0-9]+\b)",
+        )
+        self.assertNotRegex(main_tex, r"\b\d+\.\d+\b")
+        self.assertNotRegex(
+            main_tex,
+            (
+                r"(?i:\b(?:accuracy|precision|recall|f1(?:-score)?|auc|"
+                r"error|latency|throughput)\s*(?:=|is|was|of)\s*\d)"
+            ),
+        )
         self.assertNotRegex(main_tex, r"\b\d+(?:\.\d+)?\\?%")
+        numeric_scan_text = main_tex.replace("fig1", "fig")
+        self.assertNotRegex(numeric_scan_text, r"\d")
         self.assertEqual(
             b"\x89PNG\r\n\x1a\n",
             (IEEE_TEMPLATE_ROOT / "fig1.png").read_bytes()[:8],
@@ -108,6 +132,23 @@ class PluginPackageTests(unittest.TestCase):
         for content in (readme, english_readme, intake, orchestrator):
             self.assertIn("assets/latex-templates/ieee-journal", content)
             self.assertIn("<paper-root>/template/", content)
+        for content in (readme, english_readme):
+            self.assertIn(r"\IEEEmembership", content)
+            self.assertIn(r"\thanks", content)
+        for category in (
+            "基金与通讯作者",
+            "单位与联系方式",
+            "数据与代码可用性",
+        ):
+            self.assertIn(category, readme)
+        for category in (
+            "funding",
+            "correspondence",
+            "affiliation",
+            "contact details",
+            "data and code availability",
+        ):
+            self.assertIn(category, english_readme)
         self.assertIn("其他期刊", readme)
         self.assertIn("official template", english_readme)
         self.assertIn("copy the complete bundled directory", intake)

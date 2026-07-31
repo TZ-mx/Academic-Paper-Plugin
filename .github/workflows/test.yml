@@ -39,3 +39,17 @@ jobs:
       - name: Build release archive
         shell: powershell
         run: .\scripts\build-release.ps1
+
+  latex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile bundled IEEE template
+        uses: xu-cheng/texlive-action@v3
+        with:
+          texlive_version: 2024
+          run: |
+            cd plugins/academic-paper-plugin/assets/latex-templates/ieee-journal
+            pdflatex -interaction=nonstopmode -halt-on-error main.tex
+            pdflatex -interaction=nonstopmode -halt-on-error main.tex

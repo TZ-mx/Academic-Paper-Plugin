@@ -105,8 +105,11 @@ plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
 ```
 
 It contains `IEEEtran.cls`, `IEEEtran_test.bst`, an empty `ref.bib`, an instructional `main.tex`,
-and `fig1.png` as an image-placement example. It contains no manuscript body, author identity,
-affiliation, funding statement, experimental values, or citations from the source paper.
+and `fig1.png` as an image-placement example. The `main.tex` file also preserves
+`\IEEEmembership` markers and three sanitized `\thanks` footnote patterns covering funding and
+correspondence, affiliation and contact details, and data and code availability. It contains no
+manuscript body, personal identity, actual funding information, experimental values, or citations
+from the source paper.
 
 When the target venue is IEEE and no template exists, `paper-intake` copies the complete directory
 to `<paper-root>/template/`. It can also be copied manually from the plugin repository root:
@@ -118,7 +121,8 @@ Copy-Item -Recurse `
 ```
 
 The working entry point is `<paper-root>/template/main.tex`. Replace or remove `fig1.png` before
-submission because it is only an instructional asset.
+submission because it is only an instructional asset. Replace every bracketed placeholder in
+`\author` and `\thanks`; delete an inapplicable statement instead of inventing content.
 
 For any other venue, the author must obtain the official template and replace the complete
 `<paper-root>/template/` directory. The plugin does not convert the IEEE class into another venue

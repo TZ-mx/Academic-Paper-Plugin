@@ -15,20 +15,20 @@
 **Files:**
 - External config: `C:\Users\songm\.codex\config.toml`
 
-- [ ] **Step 1: 验证失效源**
+- [x] **Step 1: 验证失效源**
 
 确认 `drawio-scientific-tools` 指向的本地目录不存在，并确认 Codex CLI 错误明确来自该源。
 
-- [ ] **Step 2: 创建带时间戳备份**
+- [x] **Step 2: 创建带时间戳备份**
 
 将 `config.toml` 完整复制为同目录备份文件，并验证备份 SHA-256 与原文件一致。
 
-- [ ] **Step 3: 精确删除两个 TOML 段**
+- [x] **Step 3: 精确删除两个 TOML 段**
 
 仅删除 `[marketplaces.drawio-scientific-tools]` 和
 `[plugins."drawio-scientific-illustrator@drawio-scientific-tools"]`，保留其余文本不变。
 
-- [ ] **Step 4: 验证恢复**
+- [x] **Step 4: 验证恢复**
 
 运行 `npx --yes @openai/codex@latest plugin marketplace list --json`，要求成功且仍包含
 `academic-paper-tools`。
@@ -40,21 +40,21 @@
 - Modify: `plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/main.tex`
 - Modify: `plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/README.md`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 要求模板包含 `\IEEEmembership` 和恰好三段 `\thanks`，分别出现 Funding Agency、
 Corresponding Author、Institution、Author Email、Data Repository 与 Code Repository，
 同时继续禁止真实邮箱、URL、实验数值和旧论文标识。
 
-- [ ] **Step 2: 验证测试失败**
+- [x] **Step 2: 验证测试失败**
 
 运行单项 unittest，预期因当前模板没有 `\thanks` 而失败。
 
-- [ ] **Step 3: 实现最小完整作者块**
+- [x] **Step 3: 实现最小完整作者块**
 
 在 `\author` 内加入 IEEE membership 与三段脱敏 `\thanks`，并在模板 README 解释每段用途。
 
-- [ ] **Step 4: 编译和测试**
+- [x] **Step 4: 编译和测试**
 
 运行单项 unittest 与 `pdflatex -interaction=nonstopmode -halt-on-error main.tex`，要求通过。
 
@@ -68,18 +68,18 @@ Corresponding Author、Institution、Author Email、Data Repository 与 Code Rep
 - Modify: `tests/test_installers.py`
 - Modify: `CHANGELOG.md`
 
-- [ ] **Step 1: 将发行版本统一更新为 0.2.3**
+- [x] **Step 1: 将发行版本统一更新为 0.2.3**
 
 更新双宿主清单、锁生成器、安装器测试和变更日志。
 
-- [ ] **Step 2: 执行完整验证**
+- [x] **Step 2: 执行完整验证**
 
 运行 58 项以上 unittest、包验证、项目 Python 规则检查和 Release ZIP 内容检查。
 
-- [ ] **Step 3: 提交并推送**
+- [x] **Step 3: 提交并推送**
 
 提交主分支，创建并推送 `v0.2.3` 标签，发布带 SHA-256 的 GitHub Release。
 
-- [ ] **Step 4: 本机双宿主升级**
+- [x] **Step 4: 本机双宿主升级**
 
 运行 `.\install.ps1 -Target Both`，要求 Codex 与 Claude Code 均报告 0.2.3 enabled。

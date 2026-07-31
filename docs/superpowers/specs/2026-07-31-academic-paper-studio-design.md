@@ -1,6 +1,6 @@
 # Academic Paper Studio 架构设计
 
-版本：1.1
+版本：1.2
 
 日期：2026-07-31
 
@@ -17,12 +17,16 @@ Plugin 的独立 Agent 产品形态。它不复制 Codex、Claude Code 或完整
 利用 VS Code 现有的文件编辑、LaTeX、Git、Diff、终端和扩展生态，提供论文专用聊天、
 长期任务编排、证据门禁、图表生产、断点恢复和本地记忆。
 
-产品由两个进程组成：
+产品由三个本地进程角色组成，不包含 Studio 云端控制面：
 
 1. `Academic Paper Studio Extension`：TypeScript 编写的 VS Code 界面层，负责聊天、
    项目面板、流程状态、文件上下文、Diff、人工审核和运行时生命周期管理。
 2. `Academic Paper Agent Runtime`：Python 编写的本地服务，负责 LangGraph 状态机、
-   对话线程、上下文装配、模型调用、记忆、工具权限、MCP 调用和论文流水线。
+   对话线程、上下文装配、模型请求规划、记忆、工具权限、MCP 调用和论文流水线。
+3. `Academic Paper Security Host`：随 VSIX 安装并在当前 Windows 用户会话运行的最小权限
+   本地进程，包含 Runtime Host 与 Credential Broker，负责凭据库、供应商 HTTPS 请求、后台
+   Runtime 生命周期和进程身份认证；它只转发已经授权的请求，不持久化或检索论文正文，也不
+   执行 Agent 决策。
 
 现有 Academic Paper Plugin 继续作为 Codex/Claude Code 产品，不因 Studio 开发而改名或
 失去独立安装能力。Studio 第一版内置经过版本锁定的论文协议、Skill、脚本和模板快照，
@@ -32,7 +36,10 @@ Runtime 通过 MCP 调用。
 第一版采用 local-first，而不是 cloud-first：
 
 - 论文工程、对话、记忆、checkpoint、任务日志、工具记录和生成产物全部保存在用户本地。
-- API Key 只保存在 VS Code SecretStorage 或操作系统凭据库。
+- API Key 和 Coding Plan Key 统一保存在当前 Windows 用户的 Credential Manager，由本地
+  Credential Broker 按 `secret_id` 使用；SecretStorage 只保存 Host 公钥指纹、安装标识和
+  Extension—Runtime 本地 RPC 认证材料；论文 Runtime、项目文件和其他子进程均不接触明文
+  凭据。
 - 不建设中央账号、云端论文数据库、云端记忆或默认遥测服务。
 - 使用远程大模型、文献数据库或图像服务时，只发送完成该次调用所需的上下文；发送前后均
   记录本地数据出站清单。远程供应商对请求的处理仍受其服务条款约束，因此“本地保存”不等于
@@ -49,7 +56,9 @@ Runtime 通过 MCP 调用。
 - 支持普通学术问答、当前文件解释、选中文本修改和有限的论文相关编程。
 - 支持持续数小时或数天的论文任务，进程崩溃、VS Code 重启或电脑重启后可以恢复。
 - 将写作模型、视觉理解模型和图像生成模型解耦，让文本模型也能安全完成论文主体工作。
-- 支持 DeepSeek、Qwen、OpenAI、Anthropic、Gemini、OpenRouter、Ollama 和自定义端点。
+- 首批内置 DeepSeek、Qwen/阿里云百炼、GLM/智谱、Kimi/Moonshot、OpenAI、Anthropic、
+  Gemini、OpenRouter、硅基流动、MiniMax、火山方舟/豆包、百度千帆/文心、腾讯混元、
+  Ollama、LM Studio 和兼容端点；用户自行提供凭据并选择或填写模型 ID。
 - 让每次模型调用都能说明使用了哪些上下文、Skill、工具、文件和记忆。
 - 默认自动识别问答、文件编辑和论文流水线意图，减少用户手动切换模式。
 - 让用户在聊天输入区直接选择已配置的文本、视觉和生图模型。
@@ -90,6 +99,13 @@ flowchart LR
         permission["工具权限与人工中断"]
     end
 
+    subgraph credential_boundary["Academic Paper Security Host"]
+        broker["Local Credential Broker"]
+        host["Runtime Host / 进程身份与后台生命周期"]
+    end
+
+    providers["远程模型供应商 API"]
+
     subgraph specialists["受控专业执行器"]
         research["文献调研 Agent"]
         experiment["实验完备性 Reviewer"]
@@ -116,6 +132,10 @@ flowchart LR
     graph --> context
     context --> memory
     graph --> model
+    settings --> broker
+    model -->|"secret_id + 请求"| broker
+    broker <-->|"TLS + 注入认证头"| providers
+    host --> api
     graph --> permission
     graph --> specialists
     specialists --> tools
@@ -126,6 +146,29 @@ VS Code Extension 不直接持有论文状态机。Runtime 是运行状态的唯
 重连的客户端。Runtime 只监听 `127.0.0.1`，启动时使用随机可用端口，并要求每个请求携带
 安装级认证令牌。令牌保存在 SecretStorage，不写入项目目录或日志。
 
+Academic Paper Security Host 是本机安全边界，不是 Studio 云服务。用户在设置页第一次粘贴
+Key 时，Extension 的受控凭据适配层只负责通过认证 Named Pipe 执行一次 `put_secret`，随后
+清空表单状态；Key 写入当前 Windows 用户的 Credential Manager。Broker API 不提供
+`get_secret`，只提供 `put_secret`、`use_secret`、`rotate_secret` 和 `delete_secret`。Python
+Agent Runtime 只提交 `secret_id`、目标 provider account、`effect_id` 和已经通过出站授权的
+请求体。Broker 校验目标主机和 channel policy 后注入认证头、完成 HTTPS 请求并流式返回已
+脱敏响应；Runtime 状态、LangGraph checkpoint、环境变量和其他子进程都拿不到原始 Key。
+
+首次信任启动时，Extension 先验证 Security Host 的发布者签名和文件哈希，再通过仅向新建子
+进程继承的匿名 Pipe 完成 bootstrap，不把 nonce 写入参数、环境变量或磁盘。Host 生成安装级
+非对称密钥对：私钥写入当前用户 Credential Manager，公钥指纹和 installation ID 返回
+Extension 并固定在 SecretStorage。以后 Extension 通过 nonce 签名验证 Host 身份；Host 无需也
+不能读取 SecretStorage。
+
+Named Pipe ACL 只允许安装时记录的当前 Windows 用户 SID。Extension 验证 Host 后，请 Host 为
+当前 Python Runtime 签发短期进程 capability，绑定用户 SID、Runtime PID、可执行文件哈希、
+协议版本、项目和允许操作；Broker 每次请求验证 capability，不接受静态共享 Broker token。
+用于认证 `local_custom_manifest` 的安装私钥同样归 Security Host 所有，Extension 和 Runtime 只
+能请求 Host 签发或验证，不能导出私钥。Broker 将 `effect_id` 绑定到一次网络请求，支持取消、
+连接/读取超时和流式背压，但不自行重试模型调用；重试与 `outcome_unknown` 仍由第 7.2 节的
+副作用协议决定。Security Host 与 Python Runtime 分别崩溃时都不能产生第二次未经调度器确认的
+请求。
+
 Versioned Edit Bridge 不是第三个独立服务。Extension 内的 `vscode-languageclient` 连接同一
 Runtime 的受限 LSP edit endpoint；它只同步打开且符合可编辑策略的文本文档，只声明
 text sync 和 `workspace/applyEdit` 所需能力，不提供通用语言服务。LSP 使用与主 RPC 相同的本地
@@ -135,7 +178,7 @@ text sync 和 `workspace/applyEdit` 所需能力，不提供通用语言服务�
 暂停。用户可以逐项目启用“允许后台继续”，此时 Runtime 在 VS Code 关闭后继续运行，但遇到
 人工门禁、外部工具权限、预算上限或错误仍会暂停。
 
-后台模式由 Studio 安装的 Windows Runtime Host 启动隐藏子进程，不注册系统服务，也不设置
+后台模式由 Security Host 内的 Windows Runtime Host 启动隐藏子进程，不注册系统服务，也不设置
 开机自启动。进程注册表保存 PID、实例 ID、端口、RPC 版本、Runtime 版本、启动时间和心跳；
 Extension 重连时先验证安装级令牌和进程身份，再复用实例。Host 可以在 VS Code 关闭后继续，
 但用户注销、电脑关机或进程崩溃后停止；下次 Extension 激活时从 checkpoint 恢复，不宣称
@@ -398,16 +441,126 @@ LangGraph 将短期记忆作为 thread state，将跨 thread 记忆放入 Store�
 | Vision Model | 否 | 理解用户图片、审查方法图和定性结果 |
 | Image Generation Model | 否 | 构图参考、图形摘要、视觉草图和图片编辑 |
 
-每个槽位不只保存一个全局模型，而是引用用户已配置的 `model_profile`。一个 profile
-包含供应商、Base URL、Model ID、能力探测结果、质量/成本标签和非敏感参数；密钥
-仍只由 SecretStorage 引用。同一供应商可以配置多个 profile，例如“DeepSeek 日常聊天”、
-“OpenAI 高质量审稿”和“Gemini 图像审查”。
+#### 4.6.1 Provider Account、访问通道与模型 Profile
 
-预设供应商包括 DeepSeek、Qwen、OpenAI、Anthropic、Gemini、OpenRouter、Ollama 和
-OpenAI-compatible。预设只提供协议、默认 URL 和常见模型提示，模型 ID 始终可编辑，Runtime
-不得根据模型名称猜测能力。
+配置分成三层，避免把供应商账号、密钥和论文任务混成一项：
 
-连接测试实际探测：
+1. `provider_account`：供应商、区域、`access_channel`、协议、内置 Base URL 和
+   `secret_id`。用户提交自己的 API Key；明文凭据不属于该对象。
+2. `model_profile`：引用一个 `provider_account`，保存用户选择或手工填写的精确 Model ID、
+   推理参数、能力探测、质量/成本标签和别名。
+3. `model_slot`：Writing/Text、Vision、Image Generation 对 conversation 或 run 实际绑定的
+   profile。
+
+`access_channel` 必须是以下明确枚举之一：
+
+| 通道 | 典型凭据 | 允许用途由谁决定 | 默认后台流水线 |
+|---|---|---|---:|
+| `standard_api` | 普通 API Key | 供应商标准 API 条款与项目授权 | 允许 |
+| `coding_subscription` | Coding Plan/Code 会员专用 Key | 供应商的工具白名单和交互/批处理条款 | 禁止 |
+| `local_endpoint` | 通常无密钥或本机密钥 | 用户本机设置 | 允许 |
+| `custom_compatible` | 用户提供的兼容端点密钥 | 用户确认的端点条款 | 逐项目授权 |
+
+`official_oauth` 只保留为后续 Schema 扩展点，第一版设置页不展示也不接受 OAuth 登录。某个
+供应商后续要启用 OAuth，必须先在安全策略中定义 authorization/token/revocation endpoint、
+PKCE、scope、client registration、回调 URI、refresh rotation 和吊销流程，并通过独立安全
+评审，不能把 API Key 流程简单改名为 OAuth。
+
+普通 API 与 Coding Plan/Code 会员是两个独立账号通道。它们的 Key、Base URL、模型白名单、
+计费方式和使用条款不得互换；连接测试也不能用一个通道的 Key 去猜测另一个通道。Studio
+不购买、不转售、不共享用户订阅，用户必须使用本人有权使用的凭据。
+
+#### 4.6.2 内置供应商和 Base URL
+
+普通用户只选择“供应商 → 通道 → 区域”，Base URL 由 Studio 的签名 channel policy
+自动填入并只读显示，不要求用户查文档或手工录入。首批一等适配器如下；表中为中国区或
+全球默认端点示例，其他官方区域端点随 manifest 一并内置：
+
+| 供应商 | 通道 | 协议 | 内置 Base URL | 备注 |
+|---|---|---|---|---|
+| DeepSeek | Standard API | OpenAI | `https://api.deepseek.com` | 普通 API Key |
+| DeepSeek | Standard API | Anthropic | `https://api.deepseek.com/anthropic` | 与 OpenAI 协议共用标准 API 通道 |
+| 阿里云百炼/Qwen | Standard API | OpenAI | `https://dashscope.aliyuncs.com/compatible-mode/v1` | 区域必须与 API Key 所属区域一致 |
+| 阿里云百炼/Qwen | Coding Plan | OpenAI | `https://coding.dashscope.aliyuncs.com/v1` | 专用 `sk-sp-...` Key |
+| 阿里云百炼/Qwen | Coding Plan | Anthropic | `https://coding.dashscope.aliyuncs.com/apps/anthropic` | 与普通百炼 Key 不互通 |
+| 智谱 GLM | Standard API | OpenAI | `https://open.bigmodel.cn/api/paas/v4` | 面向正常产品/API 调用 |
+| 智谱 GLM | Coding Plan | OpenAI | `https://open.bigmodel.cn/api/coding/paas/v4` | 仅在官方允许 Studio 时启用 |
+| 智谱 GLM | Coding Plan | Anthropic | `https://open.bigmodel.cn/api/anthropic` | 仅在官方允许 Studio 时启用 |
+| Kimi/Moonshot | Standard API | OpenAI | `https://api.moonshot.cn/v1` | 通用写作和产品调用 |
+| Kimi Code | Code 会员 | OpenAI | `https://api.kimi.com/coding/v1` | Code Key 与标准 Key 不互通 |
+| Kimi Code | Code 会员 | Anthropic | `https://api.kimi.com/coding/` | 必须保留真实客户端身份 |
+| OpenAI | Standard API | OpenAI | `https://api.openai.com/v1` | 文本、视觉与生图按模型能力配置 |
+| Anthropic | Standard API | Anthropic | `https://api.anthropic.com` | 文本、视觉按模型能力配置 |
+| Google Gemini | Standard API | Gemini | `https://generativelanguage.googleapis.com` | 文本、多模态和生图分别探测 |
+
+扩展适配器同时内置 OpenRouter、硅基流动、MiniMax、火山方舟/豆包、百度千帆/文心、腾讯
+混元、Ollama 和 LM Studio 的官方/本地端点。每个适配器都必须具有固定 provider ID、区域、
+协议、规范主机、认证方式和官方文档链接，不能只用“OpenAI-compatible”代替供应商身份。
+
+Manifest 为每种操作保存结构化 `base_url` 和 endpoint path，客户端使用标准 URL parser 按
+协议规则解析，禁止字符串拼接、自动补猜路径或删除有语义的尾部 `/`。例如 Kimi Anthropic
+Base URL 的尾部 `/` 必须原样保留。规范化结果在授权预览和请求审计中显示。
+
+“高级自定义端点”是独立 provider account，不覆盖内置 URL，也不能继承 DeepSeek/Qwen 等
+官方 provider 身份。设置向导为其生成由本机安装密钥认证的 `local_custom_manifest`，绑定
+规范主机、端口、协议、endpoint path、认证 Schema、系统 CA/可选证书 pin、项目范围和 egress
+grant；Broker 接受“官方签名 channel policy”或“本机认证 custom manifest”两类输入，不要求
+自定义主机具有 Studio 官方签名。远程端点必须使用 HTTPS，只有 `localhost`/回环地址允许
+HTTP。用户修改主机、区域或协议时，旧密钥不自动复用，必须重新选择凭据、执行连接测试并
+批准新的数据出站范围。证书校验始终开启，跨主机重定向直接中止。
+
+#### 4.6.3 动态模型目录和能力注册
+
+Qwen 等厂商的模型数量多、版本更新快，不能把少量模型名称永久写死在 Extension 代码中。
+Studio 将安全策略与模型目录拆成两类签名文件：
+
+```text
+channel_policy_manifest（不可降级、不可由用户回滚）
+  provider_id / region / access_channel / protocol
+  base_url / operation_endpoints / auth_scheme
+  official_docs / terms_evidence_url / terms_content_hash
+  enabled / allowed_model_ids / revoked_model_ids
+  interactive_required / background_allowed / batch_prohibited
+  allowed_task_classes / allowed_client_ids / allowed_client_categories
+  client_identity_headers / data_training_notice
+  policy_version / effective_at / expires_at / min_accepted_version
+  revoked_versions / signing_key_id / key_rotation_proof / signature
+
+model_catalog_manifest（只承载模型元数据，可回滚）
+  provider_id / region / access_channel
+  model_id / display_name / lifecycle_status
+  declared_capabilities / context_limit / output_limit
+  catalog_version / issued_at / signature
+```
+
+安装包内置根公钥、经过测试的 policy 和 catalog 快照。Security Host 为每个
+provider/channel 持久化已接受的最高 policy 版本，验证签名 key 轮换链、最低版本、撤销列表与
+有效期，拒绝降级和过期策略。Coding/订阅通道无法取得当前有效 policy 时一律关闭；Standard
+API 也只能在缓存 policy 的 `expires_at` 之前离线使用，过期后暂停远程调用，本地端点不受影响。
+用户不能回滚 Base URL、认证、隐私提示或通道权限。
+
+用户只能回滚 `model_catalog_manifest` 的展示名和能力元数据，不能借此改变 channel policy。
+模型是否允许调用只由不可降级 policy 的 `enabled`、`allowed_model_ids` 和
+`revoked_model_ids` 决定；撤销集合优先于允许集合，catalog 中出现模型也不会恢复权限。安装包
+带有一份目录快照；更新程序只下载签名 manifest，不发送
+论文、聊天、密钥、模型请求或项目标识。更新失败时显示 policy/catalog 日期和有效期。用户可
+关闭 catalog 自动更新、回滚上一个有效 catalog，或手工输入官方 Model ID，但不能关闭远程
+调用所需的 policy 新鲜度检查。
+
+若供应商提供官方模型列表接口，Studio 可在用户点击“刷新模型”后通过 Credential Broker
+查询；返回字符串按原样保存，不根据名称推断版本或能力。Coding/订阅通道的候选集必须是
+“供应商返回模型 ∩ 当前不可降级 policy 的 `allowed_model_ids` − `revoked_model_ids`”，任一
+来源缺失都不启用模型；catalog 只负责显示和能力提示。
+
+Qwen 目录按能力覆盖文本/推理/代码、图片与视频理解、Omni 多模态、图像生成与编辑，以及
+可选的 embedding、rerank、TTS 等类型；GLM、Kimi、Gemini、OpenAI 等也按相同能力 Schema
+注册。第一版聊天栏仍只暴露 Text/Chat、Vision、Image 三个论文主槽，embedding/rerank 等
+辅助模型进入高级设置，不因此扩展为通用音视频产品。
+
+每个候选模型必须运行真实连接和能力探测。探测前显示预计调用次数、是否计费和最大预算，
+用户确认后只发送内置的固定合成文本、合成小图和无项目含义的工具 Schema；不得发送论文、
+聊天、记忆、文件路径、用户名或项目标识。Coding 通道只有在 channel policy 明确允许探测任务
+时才可执行。探测项包括：
 
 ```text
 text
@@ -421,8 +574,43 @@ image_editing
 context_window
 ```
 
-探测结果、探测时间和供应商响应保存为本地 capability profile。用户可以修正结果，但修改
-会进入审计日志。
+探测还记录请求 Model ID、供应商响应中的实际 Model ID、通道、区域、policy/catalog 版本、
+探测时间和供应商响应摘要。供应商返回了不同模型、声明能力与探测能力不一致，或无法证明指定模型被
+实际调用时，以“不可用于自动任务”处理并向用户展示差异；用户可以为人工任务修正能力标签，
+但不能接受未披露的模型替换，也不能绕过协议、密钥或 Coding Plan 使用边界，所有修改进入
+审计日志。
+
+#### 4.6.4 Coding Plan 和 Code 会员使用边界
+
+Coding 通道不是标准 API 的价格替代品，调度器必须在发请求前执行 `channel_policy`：
+
+- 阿里云百炼 Coding Plan 官方限定交互式编程工具，并禁止自动脚本、自建后端和非交互批量
+  调用。因此它不得执行后台 Paper Workflow、批量文献整理或自动整篇写作；仅当官方工具
+  清单或书面条款明确覆盖 Academic Paper Studio 时，才可用于用户前台发起的
+  LaTeX/MATLAB/Python 代码编辑。第一版 policy 默认 `enabled=false`、
+  `interactive_required=true`、`batch_prohibited=true`，界面保留配置说明但不发送请求；获得
+  明确授权后才能通过不可降级 policy 开启，并必须展示其服务改进/数据使用提示。
+- GLM Coding Plan 仅面向官方列明的工具或产品。除非智谱正式支持 Academic Paper Studio，
+  或后续条款明确允许此类客户端，否则适配器显示为“当前不可用于 Studio”，并引导用户配置
+  GLM Standard API。第一版 policy 同样默认 `enabled=false`；不能靠伪造 Claude Code/Cline
+  等客户端身份绕过限制。
+- Kimi Code 可按官方说明用于第三方开发工具，但必须发送 Studio 的真实客户端身份和
+  User-Agent，不得冒充其他工具。它只进入交互式论文编程任务候选；普通论文写作、多模态理解
+  和后台工作流使用 Kimi Platform Standard API。第一版只有发布合规检查确认当前条款仍允许
+  第三方交互式编码工具后才设置 `enabled=true`，固定客户端 ID 为 `academic-paper-studio`，
+  User-Agent 为 `Academic-Paper-Studio/<version> (+<repository-url>)`，不得由用户改成其他产品。
+- DeepSeek 的官方 coding-agent 集成当前使用标准 API/Anthropic 兼容 API，Studio 不虚构一个
+  不存在的 DeepSeek Coding Plan 通道。
+
+上述规则来自不可降级的 `channel_policy_manifest`。请求的 `client_id` 必须精确出现在
+`allowed_client_ids`，或其签名客户端类别出现在 `allowed_client_categories`；Broker 按
+`client_identity_headers` 注入不可修改的真实身份。只有 `background_allowed=true`、
+`batch_prohibited=false` 且当前任务类别在 `allowed_task_classes` 中时，长任务节点才可选择该
+通道；用户勾选“我同意”不能覆盖供应商明确禁止的用途。Policy 的条款证据 URL 和内容哈希发生
+变化会使相关 profile 进入 `policy_revalidation_required`，正在运行的任务在下一个安全
+checkpoint 暂停，不静默切换供应商。
+
+#### 4.6.5 请求级模型路由
 
 模型路由遵循显式策略：
 
@@ -456,12 +644,12 @@ context_window
 - 供应商调用失败时暂停当前节点并显示重试、修改配置或人工跳过选项，不静默改用其他模型。
 
 每次请求的路由结果必须记录槽位、用户显式选择或 `Auto` 选择、最终 profile ID、
-选择理由和 capability hash。模型选择只改变模型路由，不能自行扩大文件、工具或数据
-出站权限。
+provider account、access channel、policy/catalog 版本、选择理由和 capability hash。模型选择只
+改变模型路由，不能自行扩大文件、工具、通道条款或数据出站权限。
 
-API Key 不进入项目文件、checkpoint、日志、context manifest 或 Git。Base URL、模型 ID 和
-非敏感参数可以保存在用户设置；Key 保存于 SecretStorage，后台模式需要的凭据同步到操作
-系统用户级安全凭据库。
+API Key 不进入项目文件、checkpoint、日志、context manifest、环境变量、CLI 参数、Studio
+写入的剪贴板、崩溃报告或 Git。Base URL、模型 ID 和非敏感参数可以保存在用户设置；凭据只以
+`secret_id` 引用，具体隔离协议见第 11.3 节。
 
 ### 4.7 工具和权限
 
@@ -829,11 +1017,17 @@ AcademicPaperStudio/
 │   ├── user_preferences.jsonl
 │   └── default_style_profile.md
 ├── model_capabilities/
+├── provider_policies/
+├── model_catalogs/
+├── custom_manifests/
 ├── logs/
 └── runtime_registry.json
 ```
 
-SecretStorage 保存 API Key 和本地 RPC 认证令牌。任何密钥都不复制到上述目录。
+`config.json` 只保存 provider account/profile 的非敏感字段和 `secret_id`。SecretStorage 只保存
+Host 公钥指纹、installation ID 和 Extension—Runtime 本地 RPC 认证材料；Host 私钥、API Key
+由 Credential Broker 写入当前 Windows 用户的 Credential Manager，而不是复制到上述目录。
+Coding Plan Key 与 Standard API Key 使用不同的 secret namespace，不能互相引用。
 
 无论位于哪种后端，`state.sqlite3` 都只作为 checkpoint、effect ledger、interrupt、run
 状态和迁移状态的事务权威；`runtime/events.jsonl` 与 run 下的 `tool_calls.jsonl` 用于人类
@@ -931,21 +1125,40 @@ Studio 提供独立 Activity Bar，包含：
 
 ### 9.4 模型设置
 
-设置页按 Writing/Text、Vision、Image Generation、Routing and Privacy 分组。用户可以在
-每个槽位创建多个有别名的 model profile，并设置用户级默认、项目级默认与 `Auto`
-候选范围。每个模型配置具有：
+设置页按 Provider Accounts、Writing/Text、Vision、Image Generation、Routing and Privacy
+分组。首次配置使用向导：
 
-- Provider、协议、Base URL、Model ID。
-- SecretStorage 中的 API Key。
-- 温度、推理等级、上下文长度和输出上限。
-- “测试连接与能力”按钮。
-- 最近成功时间、延迟、能力探测结果和错误详情。
+1. 选择供应商，例如 DeepSeek、Qwen、GLM、Kimi、OpenAI 或本地 Ollama。
+2. 选择 Standard API、Coding Plan/Code 会员或本地端点；界面同时说明该通道
+   是否允许交互式写作、代码编辑、后台工作流和批量任务。
+3. 选择区域和协议。官方 Base URL 自动填入并只读展示；只有进入“高级自定义端点”才能创建
+   新主机配置。
+4. 在密码输入框粘贴用户自己的 Key。保存后不再回显明文，只显示
+   `已配置/已失效/需轮换`、保存位置和不可逆指纹；不显示可用于猜测密钥的末尾字符。
+5. 点击“刷新模型”，从签名目录和供应商官方接口取得候选模型；用户选择精确 Model ID，
+   也可以手工填写尚未收录的官方 ID。
+6. 点击“测试连接与能力”，确认 Key—通道—区域—模型组合有效，再将 profile 分配给
+   Text/Chat、Vision 或 Image 槽位。
+
+同一供应商可以创建多个账号和 profile，例如“DeepSeek Standard 主力写作”“Qwen Vision
+图像审核”“GLM Standard 高质量审稿”和“Kimi Code 交互式 LaTeX”。Profile 卡片显示：
+
+- Provider、区域、access channel、协议、只读 Base URL、Model ID 和 policy/catalog 版本。
+- 凭据状态和 `secret_id`，永不显示 API Key。
+- 温度、推理等级、上下文长度、输出上限及供应商支持的非敏感参数。
+- 最近成功时间、延迟、能力探测、通道限制、隐私/训练提示和错误详情。
 - 别名、启用状态、质量优先级、成本等级和是否允许进入 `Auto` 候选池。
-- 用户级默认配置、项目级覆盖和当前 run 锁定值。
+- 用户级默认、项目级覆盖、conversation 当前选择和 run 锁定值。
 
-Routing and Privacy 显示每种文件类型允许发送给哪些供应商，并提供“本次调用发送内容预览”。
-禁用或删除被活跃 run 引用的 profile 时，先暂停相关 run 并要求用户在安全 checkpoint
-选择新 profile，不静默改用其他模型。
+聊天栏以带通道标记的别名展示 profile，例如 `GLM Standard`、`Kimi Code`，不能只显示容易
+混淆的模型名。选择受限 Coding profile 时立即显示允许任务；它不会出现在不合规的自动路由
+候选中。模型目录中的 Qwen 文本、代码、视觉、Omni 和生图模型按能力筛选到正确槽位，不能把
+非多模态 DeepSeek/GLM/Kimi 文本模型误放到 Vision。
+
+Routing and Privacy 显示每种文件类型允许发送给哪些供应商、通道和区域，并提供“本次调用
+发送内容预览”。设置页提供凭据轮换、删除、重新授权和清除连接记录；删除被活跃 run 引用的
+profile 或凭据时，先暂停相关 run 并要求用户在安全 checkpoint 选择新 profile，不静默改用
+其他模型。导出设置默认只导出非敏感 profile 模板，不导出任何 Key 或 token。
 
 ## 10. Academic Paper Plugin 复用
 
@@ -985,9 +1198,10 @@ Visio COM，提供独立安装链接。Runtime 是 MCP Client，因此不依赖 
 首次使用某个供应商时，界面显示：
 
 - 发送的数据类别。
-- Base URL。
+- Provider、区域、access channel、规范 Base URL 和实际目标主机。
 - 是否包含正文、实验、图片或个人信息。
-- 供应商隐私政策链接。
+- 供应商隐私政策、服务条款和 Coding Plan 专用限制链接。
+- 该通道是否声明可能将输入/输出用于服务或模型改进。
 - 项目级允许、单次允许或拒绝。
 
 授权不是对供应商的永久空白许可。每条 grant 绑定 `project_id`、供应商身份、规范 Base URL、
@@ -998,11 +1212,35 @@ Visio COM，提供独立安装链接。Runtime 是 MCP Client，因此不依赖 
 
 ### 11.3 日志和密钥
 
-- Authorization、Cookie、API Key 和完整凭据永不写日志。
+- 所有明文 API Key、Coding Plan Key 和用户自定义认证头，只允许在设置页受控密码框到
+  Credential Broker 的一次性 `put_secret` 过程，以及 Broker 发起请求所需的瞬时内存中存在；
+  Authorization、Cookie 也只允许在 Broker 网络层存在。Agent
+  Runtime、LangGraph 状态、普通 Extension 配置、项目文件、CLI 参数、环境变量、子进程、
+  Studio 写入的剪贴板、遥测和 Git 永远不得到明文值。任何模型、Skill、MCP 或工具都没有
+  “读取密钥”能力。
+- 凭据统一写入当前 Windows 用户的 Credential Manager。VS Code SecretStorage 只保存 Host
+  公钥指纹、installation ID 和 Extension—Runtime 本地 RPC 认证材料，Host 不读取 SecretStorage。
+  Broker 对外只返回 `secret_id`、不可逆指纹、状态和最近验证时间，
+  不提供取回明文接口。任何设置导出、项目复制和 VSIX 升级都不复制凭据。
+- Provider、access channel 和区域属于凭据绑定的一部分。更换目标主机、从 Standard API 切换
+  到 Coding Plan、或从中国区切换到国际区时，必须新建绑定并重新输入 Key；禁止自动复用旧
+  secret。远程 HTTP 被拒绝，回环 HTTP 例外；TLS 证书校验不能关闭。
+- Broker 在请求发送前校验不可降级 channel policy 或本机认证 custom manifest、规范主机、
+  重定向和项目 egress grant，只在最终网络层注入认证头。供应商响应返回 Runtime 前移除
+  Set-Cookie、请求 ID 中的敏感片段和其他认证材料。
+- 日志先脱敏再落盘，对 header、query、JSON body、异常栈和 SDK 调试输出执行密钥模式扫描；
+  任何命中都阻止该日志写入并产生本地安全事件。Release 测试使用 canary secret 验证所有
+  日志、checkpoint、manifest、导出包和崩溃路径均无泄漏。
+- API Key 只能在设置页的专用密码框输入。若用户误把疑似 Key 粘贴到聊天、论文或终端命令
+  中，发送前的本地扫描会阻止远程调用，提示删除原文并转到设置页；Studio 不保存该条消息，
+  也不提供“让模型帮我验证/显示 Key”的功能。Studio 不主动将密钥复制回剪贴板。
 - 默认日志保存 30 天，用户可修改或立即清除。
 - 模型响应可以保存在 conversation/run 中，但请求头和密钥不保存。
 - Context manifest 保存内容来源和哈希；对敏感原文只保存路径、范围和哈希。
 - 导出诊断包前执行密钥、邮箱、绝对个人目录和 token 模式扫描。
+- 设置页支持轮换、吊销和删除凭据。删除后 Broker 缓存立即清空，相关 profile 变为
+  `credential_missing`；Studio 只能提示用户去供应商控制台吊销旧 Key，不能声称本地删除等于
+  远端吊销。
 
 ## 12. 评测与测试
 
@@ -1025,6 +1263,25 @@ Visio COM，提供独立安装链接。Runtime 是 MCP Client，因此不依赖 
 - Demo 标记和零虚构数值规则。
 - LaTeX 编译、引用、图片和日志审计。
 - 模型 capability profile 路由矩阵。
+- Provider × 区域 × access channel × 协议矩阵覆盖 DeepSeek、Qwen、GLM、Kimi 及其标准 API/
+  Coding 通道；错误 Key 类型、错误区域和错误 endpoint 必须明确失败，不能尝试其他组合。
+- 不可降级 channel policy 覆盖签名失败、版本降级、过期、策略/模型撤销、最低版本和签名 key 轮换；
+  policy 失效时远程请求 fail closed。Model catalog 单独覆盖更新和回滚，回滚不能改变端点、
+  认证、隐私或通道权限；更新请求不能包含项目、聊天、凭据或可关联的论文标识。
+- 模型 ID 按供应商返回的精确字符串处理；未知新模型必须先完成能力探测，不能因名称含
+  `vision`、`code` 或版本号就自动授予能力。
+- Qwen 文本/推理/代码、Vision/Omni 和 Image 模型只能进入能力匹配的槽位；纯文本 DeepSeek、
+  GLM 或 Kimi profile 不接收图片。
+- Coding Plan policy 测试证明受限通道不会进入后台 Paper Workflow、批量调用或被禁止的任务；
+  GLM Coding Plan 未获官方支持时保持禁用，Kimi Code 保留真实客户端身份。
+- Canary credential 测试覆盖配置、日志、checkpoint、context manifest、环境变量、CLI 参数、
+  子进程、Studio 剪贴板写入、聊天误粘贴、崩溃报告、设置导出和诊断包，任何明文泄漏均阻止
+  发布。
+- Credential Broker 拒绝跨主机重定向、远程 HTTP、证书错误、旧 secret 跨 channel/区域复用和
+  未获 egress grant 的请求；轮换或删除凭据后旧句柄立即失效。Named Pipe 测试覆盖错误 SID、
+  错误 Host 签名、被替换二进制、伪造/过期进程 capability、PID/文件哈希不匹配、协议版本
+  不匹配、取消、超时、流式中断和重复 `effect_id`；Broker 不自行重试模型请求。Bootstrap
+  测试证明私钥只进入 Credential Manager，Extension 只固定公钥指纹。
 - 聊天三槽选择器、conversation 作用域、run 模型锁定和 checkpoint 切换流程。
 - 携带 `run_ref` 的请求始终使用 run model revision，仅存在未完成 run 不会劫持普通聊天。
 - run 更换模型后，缓存键和依赖图能传递使中间产物失效，并强制重做一致性审计。
@@ -1082,6 +1339,8 @@ Studio 使用独立仓库 `Academic-Paper-Studio` 实现，当前文档保存在
 
 - TypeScript Extension 和版本锁定的 `vscode-languageclient` Edit Bridge。
 - Python Runtime wheel、锁定依赖清单和 Windows wheelhouse。
+- 已签名的 Windows Security Host、Named Pipe 协议 Schema、根公钥和初始 channel policy/
+  model catalog 快照。
 - Academic Paper Plugin runtime bundle。
 - 本地数据库迁移器。
 - 图标、README、CHANGELOG、LICENSE 和隐私政策。
@@ -1116,11 +1375,14 @@ staging 并继续使用旧版本。CI 覆盖无网络安装、代理环境、Win
 
 1. 检查 Windows、VS Code、Python、TeX Live、MATLAB、Visio。
 2. 在 VS Code globalStorage 下创建版本隔离的 Python 环境。
-3. 安装并验证 Runtime，不修改系统 Python。
-4. 配置 Writing Model。
-5. 可选配置 Vision 和 Image Generation Model。
-6. 可选检查 Visio Scientific Illustrator MCP；未安装时明确显示 Mermaid-only 能力。
-7. 创建或打开论文项目。
+3. 验证 Security Host 的发布签名，通过继承匿名 Pipe 完成首次 bootstrap，注册当前用户 SID、
+   Credential Manager namespace，并将 Host 公钥指纹固定到 SecretStorage；不创建系统服务或
+   管理员级凭据。
+4. 安装并验证 Runtime，不修改系统 Python。
+5. 配置 Writing Model。
+6. 可选配置 Vision 和 Image Generation Model。
+7. 可选检查 Visio Scientific Illustrator MCP；未安装时明确显示 Mermaid-only 能力。
+8. 创建或打开论文项目。
 
 VS Code 扩展可以使用 `@vscode/vsce` 打包为 VSIX 并发布到 Marketplace：
 [Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)。
@@ -1135,18 +1397,20 @@ Azure DevOps 全局 PAT 流程。
 1. 冻结跨宿主的 Paper Core 接口和 runtime bundle 格式。
 2. 建立 Python Runtime、SQLite checkpoint、事件流和本地 RPC。
 3. 实现 conversation、run、context manifest 和六层记忆。
-4. 实现 model profile、三模型槽、SecretStorage、能力探测和模型路由。
-5. 实现 Auto 意图路由、自动编辑事务、VS Code 聊天栏模型选择、Activity Bar、
+4. 实现不可降级 channel policy、可回滚 model catalog、Provider Account、Security Host、
+   Named Pipe 认证、Credential Manager 和数据出站授权。
+5. 实现 Standard API/Coding Plan 通道策略、model profile、三模型槽、能力探测和模型路由。
+6. 实现 Auto 意图路由、自动编辑事务、VS Code 聊天栏模型选择、Activity Bar、
    Pipeline 和 Approval Center。
-6. 接入现有论文生命周期和确定性工具。
-7. 接入论文专用 Deep Agents、Visio MCP 和多模态流程。
-8. 完成恢复、隔离、隐私、评测、VSIX 和 Marketplace 发布。
+7. 接入现有论文生命周期和确定性工具。
+8. 接入论文专用 Deep Agents、Visio MCP 和多模态流程。
+9. 完成恢复、隔离、隐私、评测、VSIX 和 Marketplace 发布。
 
 ## 15. 第一版验收标准
 
 1. 用户只安装 VSIX 和声明的本地前置软件，不需要安装 Codex 或 Claude Code。
-2. 设置界面可以分别配置 Writing、Vision 和 Image Generation Model，密钥不出现在任何
-   项目文件和日志。
+2. 设置界面可以分别配置 Writing、Vision 和 Image Generation Model；用户自行提供 Key 和
+   精确 Model ID，官方 Base URL 按供应商、通道和区域内置，普通配置不需要手工填写 URL。
 3. 聊天输入区可直接选择已配置的 Text/Chat、Vision 和 Image profile，并正确区分
    conversation 选择与 run pinned 模型。
 4. `Auto` 可正确选择 Chat、Quick Edit 或 Paper Workflow；明确的普通编辑会自动写入
@@ -1172,6 +1436,20 @@ Azure DevOps 全局 PAT 流程。
 18. VSIX 通过干净 Windows 用户环境安装测试，并具备发布 VS Code Marketplace 所需材料。
 19. 远程意图分类先通过数据出站授权，不在路由阶段发送附件、图片、文件正文或
     选区全文。
+20. DeepSeek、Qwen、GLM、Kimi 的 Standard API 可以分别建立并测试 profile；Qwen 多类模型
+    由签名目录和能力探测分配到正确槽位，新 Model ID 不需要发布新版 Extension 才能录入。
+21. Standard API 与 Coding Plan/Code 会员的 Key、URL、模型和权限完全隔离；受限 Coding
+    通道不会执行整篇论文后台工作流、批量任务或任何供应商禁止的用途；Qwen/GLM 未明确覆盖
+    Studio 时保持禁用，Kimi Code 请求保留不可修改的真实客户端身份。
+22. API Key 和 Coding Key 不出现在配置、项目、日志、checkpoint、context manifest、环境
+    变量、子进程、崩溃报告、Studio 写入的剪贴板、设置导出、诊断包或 Git；
+    聊天误粘贴会在本地被阻止，更换主机、通道或区域不能自动复用旧 secret。
+23. 用户可以轮换、删除和重新授权凭据；Security Host/Broker 崩溃、VS Code 关闭和后台恢复
+    均不会把密钥写入明文临时文件，也不会让已删除句柄继续调用；Named Pipe 只接受当前用户
+    SID、通过固定公钥验证的 Host，以及绑定当前 Runtime PID/文件哈希的有效短期 capability。
+24. Channel policy 不能降级或由用户回滚，过期、撤销或签名失败时远程调用关闭；模型 catalog
+    可以独立回滚，但不能恢复旧端点、认证方式、隐私条款或 Coding 权限，policy 中
+    `revoked_model_ids` 的模型始终不可调用。
 
 ## 16. 参考资料
 
@@ -1185,3 +1463,20 @@ Azure DevOps 全局 PAT 流程。
 - [VS Code Chat Participant API](https://code.visualstudio.com/api/extension-guides/ai/chat)
 - [VS Code Workspace Trust](https://code.visualstudio.com/api/extension-guides/workspace-trust)
 - [VS Code Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
+- [VS Code SecretStorage API](https://code.visualstudio.com/api/references/vscode-api#SecretStorage)
+- [DeepSeek API Quick Start](https://api-docs.deepseek.com/)
+- [DeepSeek Anthropic API](https://api-docs.deepseek.com/guides/anthropic_api)
+- [DeepSeek Coding Agents](https://api-docs.deepseek.com/guides/coding_agents)
+- [阿里云百炼 Coding Plan](https://help.aliyun.com/zh/model-studio/coding-plan)
+- [阿里云百炼 Coding Plan FAQ](https://help.aliyun.com/en/model-studio/coding-plan-faq)
+- [阿里云百炼区域与访问域名](https://help.aliyun.com/en/model-studio/regions/)
+- [阿里云百炼 OpenAI 兼容 LangChain 接入](https://help.aliyun.com/en/model-studio/use-bailian-in-langchain)
+- [阿里云百炼视觉理解模型](https://help.aliyun.com/en/model-studio/vision)
+- [阿里云百炼 Qwen Image API](https://help.aliyun.com/en/model-studio/qwen-image-api)
+- [智谱 BigModel API Quick Start](https://docs.bigmodel.cn/cn/guide/start/quick-start)
+- [智谱 GLM Coding Plan](https://docs.bigmodel.cn/cn/coding-plan/quick-start)
+- [智谱模型概览](https://docs.bigmodel.cn/cn/guide/start/model-overview)
+- [Kimi Code 文档](https://www.kimi.com/code/docs/)
+- [Kimi Code 模型和 API](https://www.kimi.com/code/docs/en/kimi-code/models.html)
+- [Kimi Code FAQ](https://www.kimi.com/code/docs/en/kimi-code/faq.html)
+- [Gemini API Reference](https://ai.google.dev/api)

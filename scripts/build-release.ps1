@@ -5,11 +5,11 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$manifestPath = Join-Path $repoRoot "plugins\academic-paper-agent\.codex-plugin\plugin.json"
+$manifestPath = Join-Path $repoRoot "plugins\academic-paper-plugin\.codex-plugin\plugin.json"
 $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath $manifestPath | ConvertFrom-Json
 $buildRoot = Join-Path $repoRoot "build\release"
 $distRoot = Join-Path $repoRoot "dist"
-$archivePath = Join-Path $distRoot "Academic-Paper-Agent-$($manifest.version).zip"
+$archivePath = Join-Path $distRoot "Academic-Paper-Plugin-$($manifest.version).zip"
 $resolvedRepoRoot = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd("\")
 $resolvedBuildRoot = [System.IO.Path]::GetFullPath($buildRoot).TrimEnd("\")
 

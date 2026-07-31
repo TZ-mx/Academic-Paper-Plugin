@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "academic-paper-plugin",
+  "version": "0.2.0",
+  "description": "Evidence-gated academic paper workflow with experiment-readiness review and safe parallel drafting.",
+  "author": {
+    "name": "Mingxin Song",
+    "url": "https://github.com/TZ-mx"
+  },
+  "homepage": "https://github.com/TZ-mx/Academic-Paper-Plugin",
+  "repository": "https://github.com/TZ-mx/Academic-Paper-Plugin",
+  "license": "MIT",
+  "keywords": [
+    "academic-paper",
+    "latex",
+    "citation",
+    "research",
+    "paper-writing"
+  ],
+  "skills": "./skills/"
+}

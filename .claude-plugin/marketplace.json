@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "academic-paper-tools",
+  "description": "Evidence-gated academic paper production for Codex and Claude Code.",
+  "owner": {
+    "name": "Mingxin Song"
+  },
+  "plugins": [
+    {
+      "name": "academic-paper-plugin",
+      "source": "./plugins/academic-paper-plugin",
+      "description": "Build auditable papers while incomplete experiments run in parallel.",
+      "version": "0.2.0",
+      "category": "productivity"
+    }
+  ]
+}

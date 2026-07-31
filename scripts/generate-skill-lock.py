@@ -7,17 +7,17 @@ from pathlib import Path
 SKILL_METADATA = {
     "paper-intake": {
         "version": "0.1.0",
-        "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
+        "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-orchestrator": {
         "version": "0.1.0",
-        "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
+        "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-auditor": {
         "version": "0.1.0",
-        "source": "https://github.com/TZ-mx/Academic-Paper-Agent",
+        "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "song-paper": {
@@ -116,7 +116,7 @@ def main() -> int:
     arguments = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[1]
-    skills_root = repo_root / "plugins" / "academic-paper-agent" / "skills"
+    skills_root = repo_root / "plugins" / "academic-paper-plugin" / "skills"
     lock_path = skills_root / "skill-lock.json"
     expected = render_lock(build_lock(skills_root))
 

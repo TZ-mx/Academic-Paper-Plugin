@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_ROOT = REPO_ROOT / "plugins" / "academic-paper-agent"
+PLUGIN_ROOT = REPO_ROOT / "plugins" / "academic-paper-plugin"
 SKILLS_ROOT = PLUGIN_ROOT / "skills"
 EXPECTED_SKILLS = {
     "paper-intake",
@@ -47,6 +47,31 @@ def calculate_skill_hash(skill_directory: Path) -> str:
 
 
 class PluginPackageTests(unittest.TestCase):
+    def test_dual_host_manifests_share_plugin_identity(self) -> None:
+        codex = json.loads(
+            (PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        claude = json.loads(
+            (PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        claude_marketplace = json.loads(
+            (REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(
+                encoding="utf-8"
+            )
+        )
+
+        self.assertEqual("academic-paper-plugin", codex["name"])
+        self.assertEqual(codex["name"], claude["name"])
+        self.assertEqual(codex["version"], claude["version"])
+        self.assertEqual(
+            "./plugins/academic-paper-plugin",
+            claude_marketplace["plugins"][0]["source"],
+        )
+
     def test_public_release_entrypoints_exist(self) -> None:
         required_files = (
             "README.md",

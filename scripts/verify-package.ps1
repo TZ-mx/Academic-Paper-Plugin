@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $marketplacePath = Join-Path $repoRoot ".agents\plugins\marketplace.json"
-$pluginRoot = Join-Path $repoRoot "plugins\academic-paper-agent"
+$pluginRoot = Join-Path $repoRoot "plugins\academic-paper-plugin"
 $manifestPath = Join-Path $pluginRoot ".codex-plugin\plugin.json"
 $schemaPath = Join-Path $pluginRoot "schemas\paper-input.schema.json"
 $skillsRoot = Join-Path $pluginRoot "skills"
@@ -38,7 +38,7 @@ Get-Content -Raw -Encoding UTF8 -LiteralPath $schemaPath | ConvertFrom-Json | Ou
 if ($marketplace.name -ne "academic-paper-tools") {
     throw "Unexpected Marketplace name: $($marketplace.name)"
 }
-if ($manifest.name -ne "academic-paper-agent") {
+if ($manifest.name -ne "academic-paper-plugin") {
     throw "Unexpected plugin name: $($manifest.name)"
 }
 if (@($marketplace.plugins).Count -ne 1) {

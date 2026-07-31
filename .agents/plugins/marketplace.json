@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "academic-paper-agent",
+      "name": "academic-paper-plugin",
       "source": {
         "source": "local",
-        "path": "./plugins/academic-paper-agent"
+        "path": "./plugins/academic-paper-plugin"
       },
       "policy": {
         "installation": "AVAILABLE",

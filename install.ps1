@@ -9,9 +9,9 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = $PSScriptRoot
 $marketplacePath = Join-Path $repoRoot ".agents\plugins\marketplace.json"
-$pluginManifestPath = Join-Path $repoRoot "plugins\academic-paper-agent\.codex-plugin\plugin.json"
+$pluginManifestPath = Join-Path $repoRoot "plugins\academic-paper-plugin\.codex-plugin\plugin.json"
 $marketplaceName = "academic-paper-tools"
-$pluginId = "academic-paper-agent@academic-paper-tools"
+$pluginId = "academic-paper-plugin@academic-paper-tools"
 $script:codexMode = ""
 $script:codexProgram = ""
 
@@ -156,7 +156,7 @@ $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath $pluginManifestPath | C
 if ($marketplace.name -ne $marketplaceName) {
     throw "Marketplace name mismatch: $($marketplace.name)"
 }
-if ($manifest.name -ne "academic-paper-agent") {
+if ($manifest.name -ne "academic-paper-plugin") {
     throw "Plugin name mismatch: $($manifest.name)"
 }
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TZ-mx/Academic-Paper-Agent/schemas/paper-input.schema.json",
+  "$id": "https://github.com/TZ-mx/Academic-Paper-Plugin/schemas/paper-input.schema.json",
   "title": "Academic Paper Agent canonical input",
   "type": "object",
   "required": [

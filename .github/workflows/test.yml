@@ -18,6 +18,16 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install Claude Code
+        shell: powershell
+        run: npm install --global @anthropic-ai/claude-code@2.1.218
+
+      - name: Validate Claude Code manifests
+        shell: powershell
+        run: |
+          claude plugin validate --strict .
+          claude plugin validate --strict .\plugins\academic-paper-plugin
+
       - name: Run tests
         shell: powershell
         run: python -m unittest discover -s tests -v
@@ -25,3 +35,7 @@ jobs:
       - name: Verify release package
         shell: powershell
         run: .\scripts\verify-package.ps1 -SkipTests
+
+      - name: Build release archive
+        shell: powershell
+        run: .\scripts\build-release.ps1

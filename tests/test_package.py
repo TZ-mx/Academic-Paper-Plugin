@@ -48,6 +48,17 @@ def calculate_skill_hash(skill_directory: Path) -> str:
 
 
 class PluginPackageTests(unittest.TestCase):
+    def test_release_metadata_uses_plugin_name_and_dual_install_docs(self) -> None:
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        build = (REPO_ROOT / "scripts" / "build-release.ps1").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("Academic-Paper-Plugin-$($manifest.version).zip", build)
+        self.assertIn(r".\install.ps1 -Target Codex", readme)
+        self.assertIn(r".\install.ps1 -Target Claude", readme)
+        self.assertIn("experiment-readiness-review", readme)
+        self.assertIn("禁止任何预测数值", readme)
     def test_dual_host_manifests_share_plugin_identity(self) -> None:
         codex = json.loads(
             (PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(
@@ -144,6 +155,8 @@ class PluginPackageTests(unittest.TestCase):
                 "Bypass",
                 "-File",
                 str(installer),
+                "-Target",
+                "Codex",
                 "-CheckOnly",
             ],
             cwd=REPO_ROOT,

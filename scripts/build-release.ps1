@@ -29,6 +29,8 @@ New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
 
 $releaseEntries = @(
     ".agents",
+    ".claude-plugin",
+    "CHANGELOG.md",
     "licenses",
     "plugins",
     "scripts",

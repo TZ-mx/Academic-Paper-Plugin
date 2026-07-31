@@ -1,15 +1,15 @@
-# Academic Paper Agent
+# Academic Paper Plugin
 
 [中文说明](README.md)
 
-Academic Paper Agent is an evidence-gated Codex plugin that turns experiment results, source
+Academic Paper Plugin is an evidence-gated Codex and Claude Code plugin that turns experiment results, source
 code, visual assets, method specifications, and venue constraints into a standardized
 `paper_input.md` before drafting a manuscript. Its definition of automation is strict:
 
 > Continue without intervention when evidence is sufficient; otherwise stop and report the exact
 > missing or conflicting inputs.
 
-It bundles ten Skills for intake, lifecycle orchestration, independent audit, scientific writing,
+It bundles eleven Skills, including experiment-readiness review, lifecycle orchestration, independent audit, scientific writing,
 Nature-style writing, citation verification, polishing, figures, and review. Visio Scientific
 Illustrator remains a separately installed plugin.
 
@@ -18,7 +18,7 @@ Illustrator remains a separately installed plugin.
 Base installation:
 
 - Windows 10/11 x64
-- Codex desktop or Codex CLI
+- Codex desktop/CLI, or Claude Code 2.1.218+
 - Python 3.11+
 - Node.js 22+
 - Git
@@ -40,6 +40,7 @@ compiling it.
 winget install --id Git.Git -e
 winget install --id Python.Python.3.11 -e
 winget install --id OpenJS.NodeJS.LTS -e
+npm install --global @anthropic-ai/claude-code@2.1.218
 ```
 
 Install TeX Live from [the official Windows page](https://www.tug.org/texlive/windows.html),
@@ -64,25 +65,32 @@ npx --yes @openai/codex@latest plugin add visio-scientific-illustrator@visio-sci
 See the [official Visio Scientific Illustrator repository](https://github.com/TZ-mx/Visio-Illustrator)
 for its complete requirements and troubleshooting guide.
 
-## Install Academic Paper Agent
+## Install Academic Paper Plugin
 
 ```powershell
-git clone https://github.com/TZ-mx/Academic-Paper-Agent.git
-Set-Location Academic-Paper-Agent
-.\install.ps1
+git clone https://github.com/TZ-mx/Academic-Paper-Plugin.git
+Set-Location Academic-Paper-Plugin
+.\install.ps1 -Target Codex
+.\install.ps1 -Target Claude
+.\install.ps1 -Target Both
 ```
 
+Choose exactly one target. `Both` executes both native adapters and fails if either host fails.
 Preflight only:
 
 ```powershell
-.\install.ps1 -CheckOnly
+.\install.ps1 -Target Codex -CheckOnly
+.\install.ps1 -Target Claude -CheckOnly
+.\install.ps1 -Target Both -CheckOnly
 ```
 
 Manual Codex installation:
 
 ```powershell
 npx --yes @openai/codex@latest plugin marketplace add (Get-Location).Path
-npx --yes @openai/codex@latest plugin add academic-paper-agent@academic-paper-tools
+npx --yes @openai/codex@latest plugin add academic-paper-plugin@academic-paper-tools
+claude plugin marketplace add (Get-Location).Path --scope user
+claude plugin install academic-paper-plugin@academic-paper-tools --scope user
 ```
 
 Restart Codex or open a new task after installation.
@@ -102,9 +110,13 @@ prohibited inferences, and stable IDs for every formal claim.
 Validate and lock only after explicit author confirmation:
 
 ```powershell
-python plugins\academic-paper-agent\scripts\paper_agent.py validate D:\papers\my-paper
-python plugins\academic-paper-agent\scripts\paper_agent.py lock D:\papers\my-paper --confirm
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile draft
+python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-paper --confirm --profile draft
 ```
+
+Run `experiment-readiness-review` before locking. Accepted recommendations map to registered
+`EXP-*` items. While results are incomplete, `demo-init` creates a zero-numeric-placeholder
+structure draft; use `audit --profile demo`. A Demo pass never means submission readiness.
 
 Run the lifecycle:
 
@@ -121,9 +133,9 @@ $paper-auditor Audit the manuscript independently and report defects before corr
 Deterministic commands:
 
 ```powershell
-python plugins\academic-paper-agent\scripts\paper_agent.py --help
-python plugins\academic-paper-agent\scripts\paper_agent.py status D:\papers\my-paper
-python plugins\academic-paper-agent\scripts\paper_agent.py audit D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py --help
+python plugins\academic-paper-plugin\scripts\paper_plugin.py status D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-paper --profile submission
 ```
 
 Each `advance` command requires the stage's canonical output and records its aggregate SHA-256.
@@ -132,7 +144,7 @@ Changing or deleting a passed output makes that stage `stale` and resets every d
 
 Final audit uses canonical files `main.tex`, `ref.bib`, `main.pdf`, and `main.log`, plus the
 evidence, claim, citation, terminology, section, artifact, and independent-review records under
-`.paper-agent`.
+`.paper-plugin`.
 
 ## Figure policy
 
@@ -150,7 +162,7 @@ python -m unittest discover -s tests -v
 .\scripts\build-release.ps1
 ```
 
-The release archive is written to `dist\Academic-Paper-Agent-<version>.zip`.
+The release archive is written to `dist\Academic-Paper-Plugin-<version>.zip`.
 
 ## License
 

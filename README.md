@@ -1,8 +1,8 @@
-# Academic Paper Agent
+# Academic Paper Plugin
 
 [English](README.en.md)
 
-Academic Paper Agent 是面向 Codex 的证据门禁式论文插件。它把用户的实验结果、代码、
+Academic Paper Plugin 是同时适配 Codex 与 Claude Code 的证据门禁式论文插件。它把用户的实验结果、代码、
 图像素材、方法信息和目标期刊要求先整理为标准 `paper_input.md`，锁定事实后再按固定状态机
 生成论文。它追求的“全自动”不是在证据不足时继续补写，而是：
 
@@ -19,13 +19,14 @@ Academic Paper Agent 是面向 Codex 的证据门禁式论文插件。它把用�
 - 由作者明确确认后锁定输入；输入发生变化时自动使后续状态失效。
 - 按证据账本 → 主张账本 → 故事线 → 图表 → 正文 → 引用 → 审计顺序执行。
 - 检查数值溯源、引用真实性、MATLAB 图源、Visio 可编辑源、LaTeX 编译和全文一致性。
-- 将长任务状态写入 `.paper-agent/run_state.json`，不依赖聊天上下文恢复。
+- 将长任务状态写入 `.paper-plugin/run_state.json`，不依赖聊天上下文恢复。
 
-插件内置 10 个 Skill：
+插件内置 11 个 Skill：
 
 | Skill | 职责 |
 | --- | --- |
 | `paper-intake` | 生成、校验和锁定 `paper_input.md` |
+| `experiment-readiness-review` | 从审稿人视角评估最低、推荐和可选补实验，并记录作者决策 |
 | `paper-orchestrator` | 控制完整生命周期、阶段状态和硬门禁 |
 | `paper-auditor` | 独立审计主张、数值、引用、图表和 LaTeX |
 | `song-paper` | 个人论文框架、章节逻辑和专业工具调度 |
@@ -68,7 +69,7 @@ flowchart TD
 基础安装要求：
 
 - Windows 10/11 x64。
-- Codex 桌面端或 Codex CLI。
+- Codex 桌面端/CLI，或 Claude Code 2.1.218 及以上版本。
 - Python 3.11 或更高版本。
 - Node.js 22 或更高版本；安装程序在无法直接执行 `codex` 时会明确使用
   `npx --yes @openai/codex@latest`。
@@ -92,6 +93,7 @@ flowchart TD
 winget install --id Git.Git -e
 winget install --id Python.Python.3.11 -e
 winget install --id OpenJS.NodeJS.LTS -e
+npm install --global @anthropic-ai/claude-code@2.1.218
 ```
 
 安装后重新打开 PowerShell，并检查：
@@ -133,42 +135,48 @@ npx --yes @openai/codex@latest plugin add visio-scientific-illustrator@visio-sci
 安装完成后重新启动 Codex 或新建任务。最终方法图的正式来源应为 VSDX，并建立
 `VSDX → PDF/SVG/PNG → LaTeX` 映射。
 
-## 安装 Academic Paper Agent
+## 安装 Academic Paper Plugin
 
 ```powershell
-git clone https://github.com/TZ-mx/Academic-Paper-Agent.git
-Set-Location Academic-Paper-Agent
-.\install.ps1
+git clone https://github.com/TZ-mx/Academic-Paper-Plugin.git
+Set-Location Academic-Paper-Plugin
+.\install.ps1 -Target Codex
+.\install.ps1 -Target Claude
+.\install.ps1 -Target Both
 ```
 
-安装程序会：
+三条命令三选一。`Both` 会依次安装两个宿主；任一宿主失败时整体返回失败，不会静默切换到另一个宿主。安装程序会：
 
-1. 校验 Python、Node.js、插件清单和 Codex 调用方式；
+1. 校验 Python、Node.js、对应宿主版本和各自原生插件清单；
 2. 将本仓库注册为 `academic-paper-tools` Marketplace；
-3. 安装并启用 `academic-paper-agent@academic-paper-tools`；
+3. 安装并启用 `academic-paper-plugin@academic-paper-tools`；
 4. 核对已安装版本；
 5. 报告 LaTeX、MATLAB 和 Visio 能力是否可用。
 
-只做安装前检查，不修改 Codex 配置：
+只做安装前检查，不修改宿主配置：
 
 ```powershell
-.\install.ps1 -CheckOnly
+.\install.ps1 -Target Codex -CheckOnly
+.\install.ps1 -Target Claude -CheckOnly
+.\install.ps1 -Target Both -CheckOnly
 ```
 
 也可以手动安装：
 
 ```powershell
 npx --yes @openai/codex@latest plugin marketplace add (Get-Location).Path
-npx --yes @openai/codex@latest plugin add academic-paper-agent@academic-paper-tools
+npx --yes @openai/codex@latest plugin add academic-paper-plugin@academic-paper-tools
+claude plugin marketplace add (Get-Location).Path --scope user
+claude plugin install academic-paper-plugin@academic-paper-tools --scope user
 ```
 
-安装或更新后请重新启动 Codex，或新建一个任务，使新增 Skill 被重新发现。
+安装或更新后请重启对应宿主，或新建任务，使新增 Skill 被重新发现。
 
 ## 第一次使用
 
 ### 1. 整理输入
 
-在 Codex 中说明论文项目目录和现有材料，并调用：
+在 Codex 或 Claude Code 中说明论文项目目录和现有材料，并调用对应宿主中的 `paper-intake`：
 
 ```text
 $paper-intake 请检查这个项目中的实验结果、代码和素材，生成标准 paper_input.md。
@@ -181,7 +189,7 @@ $paper-intake 请检查这个项目中的实验结果、代码和素材，生成
 - 方法模块、公式依据、代码路径和候选贡献；
 - 指标定义、单位、优劣方向和计算脚本；
 - 主实验、消融、泛化、鲁棒性、复杂度与定性实验；
-- `completed`、`running`、`failed`、`placeholder` 四种实验状态；
+- `verified`、`running`、`failed`、`placeholder` 四种实验状态；
 - 每项结果的原始文件、配置、日志和生成脚本路径；
 - 图片、视频、场景照片、Mermaid、Visio 和其他绘图素材；
 - 已有工作、DOI、检索关键词和允许使用的来源；
@@ -191,26 +199,39 @@ $paper-intake 请检查这个项目中的实验结果、代码和素材，生成
 命令行也可以初始化模板：
 
 ```powershell
-python plugins\academic-paper-agent\scripts\paper_agent.py init D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py init D:\papers\my-paper
 ```
 
 ### 2. 校验并锁定
 
 ```powershell
-python plugins\academic-paper-agent\scripts\paper_agent.py validate D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile draft
 ```
+
+随后调用 `experiment-readiness-review`。它会从专业审稿人视角给出最低、推荐和可选补实验，
+并等待作者逐项确认。接受的建议必须映射到 `EXP-*`；不得自动接受建议或虚构结果。
+
+实验仍在进行时，可以继续生成带水印的结构稿：
+
+```powershell
+python plugins\academic-paper-plugin\scripts\paper_plugin.py demo-init D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-paper --profile demo
+```
+
+Demo 稿只能使用 `TBD: EXP-*` 和 `DEMO_ONLY — NOT FOR SUBMISSION`，禁止任何预测数值、
+模拟误差条、显著性或看似真实的表格。
 
 读取：
 
 ```text
-D:\papers\my-paper\.paper-agent\paper_input.validation.json
-D:\papers\my-paper\.paper-agent\input_validation_report.md
+D:\papers\my-paper\.paper-plugin\paper_input.validation.json
+D:\papers\my-paper\.paper-plugin\input_validation_report.md
 ```
 
 所有硬错误解决后，Codex 会向作者展示确认摘要。只有作者明确确认，才执行：
 
 ```powershell
-python plugins\academic-paper-agent\scripts\paper_agent.py lock D:\papers\my-paper --confirm
+python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-paper --confirm --profile draft
 ```
 
 锁定会保存规范化哈希和输入快照。此后修改 `paper_input.md` 会使锁失效，必须重新校验和
@@ -234,28 +255,28 @@ evidence_ledger → claim_ledger → story → figure_plan
 查看或推进确定性状态：
 
 ```powershell
-python plugins\academic-paper-agent\scripts\paper_agent.py status D:\papers\my-paper
-python plugins\academic-paper-agent\scripts\paper_agent.py advance D:\papers\my-paper --stage evidence_ledger
+python plugins\academic-paper-plugin\scripts\paper_plugin.py status D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py advance D:\papers\my-paper --stage evidence_ledger
 ```
 
 `advance` 会先检查该阶段的规范产物并记录聚合 SHA-256。规范产物被删除或修改后，该阶段会
 自动变为 `stale`，所有下游阶段回到 `pending`。主要中间产物包括：
 
 ```text
-.paper-agent/evidence_ledger.jsonl
-.paper-agent/claim_ledger.jsonl
-.paper-agent/story.md
-.paper-agent/figure_plan.md
-.paper-agent/artifact_manifest.json
-.paper-agent/sections/*.tex
-.paper-agent/manuscript_pre_review.tex
-.paper-agent/builds/pre_review/main.pdf
-.paper-agent/builds/pre_review/main.log
-.paper-agent/independent_review_report.md
-.paper-agent/manuscript_corrected.tex
-.paper-agent/correction_report.md
-.paper-agent/final_audit_report.md
-.paper-agent/delivery_manifest.json
+.paper-plugin/evidence_ledger.jsonl
+.paper-plugin/claim_ledger.jsonl
+.paper-plugin/story.md
+.paper-plugin/figure_plan.md
+.paper-plugin/artifact_manifest.json
+.paper-plugin/sections/*.tex
+.paper-plugin/manuscript_pre_review.tex
+.paper-plugin/builds/pre_review/main.pdf
+.paper-plugin/builds/pre_review/main.log
+.paper-plugin/independent_review_report.md
+.paper-plugin/manuscript_corrected.tex
+.paper-plugin/correction_report.md
+.paper-plugin/final_audit_report.md
+.paper-plugin/delivery_manifest.json
 ```
 
 `advance` 只应由编排 Skill 在阶段产物和门禁均已检查后调用；CLI 仍会再次执行确定性门禁。
@@ -269,7 +290,8 @@ $paper-auditor 独立审计当前论文，不要在同一轮直接改稿。
 确定性预检：
 
 ```powershell
-python plugins\academic-paper-agent\scripts\paper_agent.py audit D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-paper --profile submission
 ```
 
 最终交付至少包含：
@@ -279,7 +301,7 @@ python plugins\academic-paper-agent\scripts\paper_agent.py audit D:\papers\my-pa
 - 证据、主张、引用和术语账本；
 - 所有实验数值图的 MATLAB 源码；
 - 方法图 VSDX、导出文件和 LaTeX 映射；
-- `.paper-agent/independent_review_report.md` 和最终独立审计报告。
+- `.paper-plugin/independent_review_report.md` 和最终独立审计报告。
 
 ## 图像模式
 
@@ -314,19 +336,21 @@ python plugins\academic-paper-agent\scripts\paper_agent.py audit D:\papers\my-pa
 
 ```powershell
 git pull --ff-only
-.\install.ps1
+.\install.ps1 -Target Both
 ```
 
 查看安装状态：
 
 ```powershell
 npx --yes @openai/codex@latest plugin list --json
+claude plugin list --json
 ```
 
 卸载插件：
 
 ```powershell
-npx --yes @openai/codex@latest plugin remove academic-paper-agent@academic-paper-tools
+npx --yes @openai/codex@latest plugin remove academic-paper-plugin@academic-paper-tools
+claude plugin uninstall academic-paper-plugin@academic-paper-tools --scope user
 ```
 
 Marketplace 是否保留由用户自行决定；移除命令和当前 Codex 版本支持的选项可通过
@@ -340,7 +364,7 @@ python -m unittest discover -s tests -v
 .\scripts\build-release.ps1
 ```
 
-发布压缩包输出到 `dist\Academic-Paper-Agent-<version>.zip`。`skill-lock.json` 记录内置
+发布压缩包输出到 `dist\Academic-Paper-Plugin-<version>.zip`。`skill-lock.json` 记录内置
 Skill 的文件数量和 SHA-256，用于检查公开包是否与测试版本一致。
 
 ## 边界

@@ -17,13 +17,13 @@ Read [references/audit-rules.md](references/audit-rules.md) before evaluating a 
 Read:
 
 - locked `paper_input.md`;
-- `.paper-agent/evidence_ledger.jsonl`;
-- `.paper-agent/claim_ledger.jsonl`;
-- `.paper-agent/citation_ledger.jsonl`;
-- `.paper-agent/terminology_ledger.json`;
-- `.paper-agent/section_contracts.json`;
-- `.paper-agent/artifact_manifest.json`;
-- `.paper-agent/independent_review_report.md`;
+- `.paper-plugin/evidence_ledger.jsonl`;
+- `.paper-plugin/claim_ledger.jsonl`;
+- `.paper-plugin/citation_ledger.jsonl`;
+- `.paper-plugin/terminology_ledger.json`;
+- `.paper-plugin/section_contracts.json`;
+- `.paper-plugin/artifact_manifest.json`;
+- `.paper-plugin/independent_review_report.md`;
 - LaTeX sources, `ref.bib`, build log, figures, VSDX, MATLAB scripts, and raw results.
 
 If an expected artifact does not exist, report it as missing. Do not reconstruct it during audit.
@@ -45,11 +45,14 @@ artifacts or explicitly normalize the project before final audit.
 Run:
 
 ```powershell
-python ../../scripts/paper_plugin.py audit <paper-root>
+python ../../scripts/paper_plugin.py audit <paper-root> --profile submission
 ```
 
 Treat a nonzero result as a hard block. Continue reviewer analysis only to produce a more complete
 problem list; do not relabel the project as passed.
+
+For a marked structure draft, run `audit --profile demo`. Demo pass means only that placeholders
+are explicit and contain no fabricated numbers; it never means submission readiness.
 
 ## Audit passes
 
@@ -60,6 +63,8 @@ problem list; do not relabel the project as passed.
 - Map every quantitative value to `EXP-*`, `MET-*`, a raw result path, and a table or figure source.
 - Reject broader wording than the registered scope permits.
 - Reject formal use of `author-claim`, `running`, `failed`, `placeholder`, or `missing`.
+- Reject every `TBD: EXP-*`, `DEMO_ONLY`, `[[DEMO`, `\DemoPlaceholder`, numeric placeholder,
+  watermark, and Demo manifest from a submission artifact.
 
 ### 2. Method and experiment closure
 
@@ -82,7 +87,7 @@ problem list; do not relabel the project as passed.
 - Require MATLAB source for every experimental numeric figure.
 - Require editable VSDX for every formal method diagram.
 - Confirm exported PDF/SVG/PNG maps to the correct VSDX revision.
-- Confirm captions, panel labels, units, legends, and正文 references agree.
+- Confirm captions, panel labels, units, legends, and manuscript references agree.
 
 ### 5. LaTeX and presentation
 
@@ -100,7 +105,7 @@ problem list; do not relabel the project as passed.
 
 ## Output
 
-Write `.paper-agent/final_audit_report.md` with:
+Write `.paper-plugin/final_audit_report.md` with:
 
 - overall result: `pass` or `blocked`;
 - hard blockers;

@@ -13,6 +13,7 @@ PLUGIN_ROOT = REPO_ROOT / "plugins" / "academic-paper-plugin"
 SKILLS_ROOT = PLUGIN_ROOT / "skills"
 EXPECTED_SKILLS = {
     "paper-intake",
+    "experiment-readiness-review",
     "paper-orchestrator",
     "paper-auditor",
     "song-paper",
@@ -222,6 +223,30 @@ class PluginPackageTests(unittest.TestCase):
         self.assertFalse((skill_root / "references" / "demos.md").exists())
         manifest = (skill_root / "manifest.yaml").read_text(encoding="utf-8")
         self.assertNotIn("references/demos.md", manifest)
+
+    def test_controller_skills_define_parallel_draft_safety(self) -> None:
+        orchestrator = (
+            SKILLS_ROOT / "paper-orchestrator" / "SKILL.md"
+        ).read_text(encoding="utf-8")
+        auditor = (SKILLS_ROOT / "paper-auditor" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        intake = (SKILLS_ROOT / "paper-intake" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+
+        for required in (
+            "experiment-readiness-review",
+            "TBD: EXP-*",
+            "DEMO_ONLY",
+            "validate --profile submission",
+        ):
+            self.assertIn(required, orchestrator)
+        self.assertIn(
+            "paper_plugin.py audit <paper-root> --profile submission",
+            auditor,
+        )
+        self.assertIn("fifteen top-level sections", intake)
 
     def test_public_license_files_exist(self) -> None:
         self.assertTrue((REPO_ROOT / "LICENSE").is_file())

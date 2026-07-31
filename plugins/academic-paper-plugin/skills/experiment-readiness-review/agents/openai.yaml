@@ -1,0 +1,4 @@
+interface:
+  display_name: "Experiment Readiness Review"
+  short_description: "审查论文实验是否足以支撑贡献与主张"
+  default_prompt: "请从专业审稿人角度审查 paper_input.md 的实验完备性，并在我逐项确认后生成补实验账本。"

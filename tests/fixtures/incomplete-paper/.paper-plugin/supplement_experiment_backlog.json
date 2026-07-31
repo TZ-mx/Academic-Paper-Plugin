@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "input_hash": "af25b809a4f29ad2eb83fa952eebfd8d892632d0822d73057d0a36ba81f1a0ae",
+  "recommendations": [
+    {
+      "recommendation_id": "EXPREC-MIN-001",
+      "level": "minimum",
+      "decision": "accepted",
+      "experiment_id": "EXP-MAIN-001",
+      "contribution_ids": [
+        "CONTRIB-001"
+      ],
+      "claim_ids": [
+        "CLM-001"
+      ],
+      "rationale": "完成支撑主要贡献的预登记主实验",
+      "acceptance_criteria": "真实原始结果、统计脚本和可追溯图表均已登记"
+    }
+  ]
+}

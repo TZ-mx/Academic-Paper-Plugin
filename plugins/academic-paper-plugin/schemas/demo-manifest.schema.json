@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TZ-mx/Academic-Paper-Plugin/schemas/demo-manifest.schema.json",
+  "title": "Zero-fabrication demo manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "input_hash",
+    "watermark",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "input_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "watermark": {
+      "const": "DEMO_ONLY — NOT FOR SUBMISSION"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "demo_id",
+          "experiment_id",
+          "placeholder",
+          "status"
+        ],
+        "properties": {
+          "demo_id": {
+            "type": "string",
+            "pattern": "^DEMO-[A-Z0-9][A-Z0-9-]*$"
+          },
+          "experiment_id": {
+            "type": "string",
+            "pattern": "^EXP-[A-Z0-9][A-Z0-9-]*$"
+          },
+          "placeholder": {
+            "type": "string",
+            "pattern": "^TBD: EXP-[A-Z0-9][A-Z0-9-]*$"
+          },
+          "status": {
+            "const": "structure_only"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

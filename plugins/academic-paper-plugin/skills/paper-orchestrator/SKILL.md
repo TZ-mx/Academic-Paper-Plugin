@@ -1,6 +1,6 @@
 ---
 name: paper-orchestrator
-description: Coordinate the complete evidence-gated academic paper lifecycle from a locked paper_input.md through ledgers, story, figures, section writing, verified literature, LaTeX compilation, independent review, correction, and final delivery. Use when the user asks to automatically write a full paper, continue or resume a long paper task, generate a LaTeX manuscript from experiments, or run the Academic Paper Agent end to end.
+description: Coordinate the complete Academic Paper Plugin lifecycle from paper_input.md 2.0 and experiment-readiness review through safe Demo drafting, real-result replacement, verified literature, LaTeX, independent review, and final delivery.
 ---
 
 # Paper Orchestrator
@@ -20,14 +20,15 @@ advancing a paper lifecycle.
 
 ```powershell
 python ../../scripts/paper_plugin.py doctor <paper-root>
-python ../../scripts/paper_plugin.py validate <paper-root>
+python ../../scripts/paper_plugin.py validate <paper-root> --profile draft
 python ../../scripts/paper_plugin.py status <paper-root>
 ```
 
 3. Confirm that `paper_input.md` has `input_status: "locked"` and its canonical hash matches
    `locked_hash`.
 4. If the file is missing or unlocked, call `paper-intake`.
-5. If a command reports a hard gate, stop the affected stage and return the exact missing list.
+5. If readiness review is missing, call `experiment-readiness-review`.
+6. If a command reports a hard gate, stop the affected stage and return the exact missing list.
 
 Never use chat history as the run-state source.
 
@@ -42,6 +43,8 @@ Apply rules in this order:
 
 Use bundled specialists:
 
+- `experiment-readiness-review` for contribution-to-experiment coverage and author-confirmed
+  supplement experiments;
 - `nature-writing` for section argument and drafting;
 - `scientific-writing` for scientific clarity and reporting discipline;
 - `nature-citation` for claim-targeted candidate discovery;
@@ -93,6 +96,21 @@ Never mark a stage passed before its output exists and its gate has been checked
 - Write Abstract, Title, and Conclusion last.
 - Keep every quantitative statement traceable to `CLM-*`, `EXP-*`, and `MET-*`.
 - Keep terminology, symbols, dataset names, method names, labels, and units consistent.
+
+## Parallel Demo mode
+
+When the project is `draft_ready` but not `submission_ready`:
+
+1. run `demo-init`;
+2. draft complete structure and non-result prose;
+3. use only `TBD: EXP-*` and explicit `DEMO_ONLY — NOT FOR SUBMISSION` markings;
+4. never create numeric placeholders, mock error bars, mock significance, or plausible-looking
+   tables;
+5. run `audit --profile demo`.
+
+After real results arrive, update the matching `EXP-*`, regenerate only dependent stages according
+to `changed_components`, remove every Demo marker, then run `validate --profile submission` and
+`audit --profile submission`.
 
 ## Citation gate
 
@@ -149,7 +167,7 @@ generation and Mermaid must never fabricate experimental values.
 
 ## Resume behavior
 
-Read `.paper-agent/run_state.json`. Reuse a passed stage only when its recorded inputs and the locked
+Read `.paper-plugin/run_state.json`. Reuse a passed stage only when its recorded inputs and the locked
 input hash are unchanged. When input changes, require revalidation and relocking before continuing.
 
 ## Completion

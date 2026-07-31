@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TZ-mx/Academic-Paper-Plugin/schemas/experiment-gap-matrix.schema.json",
+  "title": "Experiment gap matrix",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "input_hash",
+    "rows"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "input_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "contribution_id",
+          "claim_ids",
+          "method_ids",
+          "experiment_ids",
+          "coverage",
+          "gap"
+        ],
+        "properties": {
+          "coverage": {
+            "enum": [
+              "sufficient",
+              "partial",
+              "missing"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}

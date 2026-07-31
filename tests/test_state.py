@@ -58,7 +58,7 @@ class RunStateTests(unittest.TestCase):
         self.assertEqual("passed", state["stages"]["input_validation"]["status"])
         self.assertEqual("passed", state["stages"]["input_lock"]["status"])
         self.assertEqual("pending", state["stages"]["evidence_ledger"]["status"])
-        self.assertTrue((self.paper_root / ".paper-agent" / "run_state.json").is_file())
+        self.assertTrue((self.paper_root / ".paper-plugin" / "run_state.json").is_file())
 
     def test_unknown_stage_is_rejected(self) -> None:
         module = load_module()
@@ -90,7 +90,7 @@ class RunStateTests(unittest.TestCase):
     def test_stage_advances_and_records_output_hash(self) -> None:
         module = load_module()
         self._lock_and_initialize(module)
-        ledger_path = self.paper_root / ".paper-agent" / "evidence_ledger.jsonl"
+        ledger_path = self.paper_root / ".paper-plugin" / "evidence_ledger.jsonl"
         ledger_path.write_text(
             '{"evidence_id":"EVD-001","status":"verified"}\n',
             encoding="utf-8",
@@ -107,7 +107,7 @@ class RunStateTests(unittest.TestCase):
     def test_changed_stage_output_invalidates_that_stage_and_downstream(self) -> None:
         module = load_module()
         self._lock_and_initialize(module)
-        ledger_path = self.paper_root / ".paper-agent" / "evidence_ledger.jsonl"
+        ledger_path = self.paper_root / ".paper-plugin" / "evidence_ledger.jsonl"
         ledger_path.write_text(
             '{"evidence_id":"EVD-001","status":"verified"}\n',
             encoding="utf-8",
@@ -141,12 +141,34 @@ class RunStateTests(unittest.TestCase):
 
         self.assertEqual("STATE_INPUT_HASH_MISMATCH", context.exception.code)
         state = json.loads(
-            (self.paper_root / ".paper-agent" / "run_state.json").read_text(
+            (self.paper_root / ".paper-plugin" / "run_state.json").read_text(
                 encoding="utf-8"
             )
         )
         self.assertEqual("stale", state["stages"]["input_lock"]["status"])
         self.assertEqual("pending", state["stages"]["evidence_ledger"]["status"])
+
+    def test_experiment_update_keeps_method_stage_passed(self) -> None:
+        module = load_module()
+        state = self._lock_and_initialize(module)
+        state["stages"]["method"]["status"] = "passed"
+        state["stages"]["experiments"]["status"] = "passed"
+        module._write_json(
+            self.paper_root / ".paper-plugin" / "run_state.json",
+            state,
+        )
+        input_path = self.paper_root / "paper_input.md"
+        text = input_path.read_text(encoding="utf-8")
+        input_path.write_text(
+            text.replace("results/main.json", "results/main-v2.json"),
+            encoding="utf-8",
+        )
+
+        refreshed = module.get_run_status(self.paper_root)
+
+        self.assertEqual("passed", refreshed["stages"]["method"]["status"])
+        self.assertEqual("stale", refreshed["stages"]["experiments"]["status"])
+        self.assertEqual("pending", refreshed["stages"]["abstract"]["status"])
 
 
 if __name__ == "__main__":

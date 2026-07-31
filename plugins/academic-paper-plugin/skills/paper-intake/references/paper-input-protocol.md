@@ -19,8 +19,15 @@ the formal paper pipeline.
 draft → review_required → confirmed → locked
 ```
 
-Only `locked` may enter formal writing. The lock hash normalizes UTF-8 line endings and excludes
-`locked_at` and `locked_hash` from their own hash calculation.
+Readiness is independent:
+
+```text
+planning → draft_ready → submission_ready
+```
+
+`draft_ready` permits a marked, zero-numeric-placeholder Demo manuscript. Only
+`submission_ready` permits final submission artifacts. The lock hash normalizes UTF-8 line endings
+and excludes lifecycle-only lock metadata.
 
 ## Required metadata
 
@@ -39,6 +46,7 @@ paper_type
 target_length_words
 generated_by
 input_status
+readiness_level
 updated_at
 locked_at
 locked_hash
@@ -48,7 +56,7 @@ Use `unknown:UNK-*` when a required semantic value is unknown. Do not use an emp
 
 ## Required registries
 
-Use the thirteen fixed top-level sections from
+Use the fifteen fixed top-level sections from
 `../../assets/paper_input.template.md`. Keep table headers unchanged so the deterministic parser
 can validate them.
 
@@ -59,7 +67,8 @@ Each metric records definition, direction, unit, aggregation, statistical scope,
 source, and display precision.
 
 Each experiment records type, purpose, status, dataset split, baselines, config paths, raw result
-paths, generation scripts, metrics, claims, failure or missing reason, and update time.
+paths, generation scripts, metrics, claims, variables, fair-comparison constraints, statistical
+plan, acceptance criteria, expected artifacts, failure or missing reason, and update time.
 
 Each claim records an atomic statement, status, evidence IDs, key numeric values, allowed sections,
 scope limits, and prohibited extensions.
@@ -113,8 +122,8 @@ confirmation table before invoking `lock --confirm`.
 `validate` writes:
 
 ```text
-.paper-agent/paper_input.validation.json
-.paper-agent/input_validation_report.md
+.paper-plugin/paper_input.validation.json
+.paper-plugin/input_validation_report.md
 ```
 
 The human report must identify exact error code, object ID, field, effect, and required next input.

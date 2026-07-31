@@ -119,7 +119,7 @@ class PaperInputLockingTests(unittest.TestCase):
             self.assertEqual("locked", document.metadata["input_status"])
             self.assertEqual(locked_hash, document.metadata["locked_hash"])
             self.assertEqual(locked_hash, module.canonical_input_hash(input_path))
-            snapshot = paper_root / ".paper-agent" / "input_snapshot.md"
+            snapshot = paper_root / ".paper-plugin" / "input_snapshot.md"
             self.assertEqual(input_path.read_bytes(), snapshot.read_bytes())
 
 

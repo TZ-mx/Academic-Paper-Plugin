@@ -13,6 +13,7 @@ $manifestPath = Join-Path $pluginRoot ".codex-plugin\plugin.json"
 $schemaPath = Join-Path $pluginRoot "schemas\paper-input.schema.json"
 $skillsRoot = Join-Path $pluginRoot "skills"
 $expectedSkills = @(
+    "experiment-readiness-review",
     "paper-intake",
     "paper-orchestrator",
     "paper-auditor",

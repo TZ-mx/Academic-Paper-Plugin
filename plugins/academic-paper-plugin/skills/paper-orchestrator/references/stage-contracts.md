@@ -20,27 +20,31 @@ Every stage has:
 
 Do not advance a stage merely because prose was produced.
 
+`run_state.json` stores `profile` and per-component input hashes. A result-only update invalidates
+experiment-dependent stages but preserves an unchanged Method stage. Any input change still makes
+the lock stale and requires explicit revalidation and relocking before advancement.
+
 The deterministic controller requires these canonical outputs:
 
 | Stage | Canonical output |
 | --- | --- |
-| `evidence_ledger` | `.paper-agent/evidence_ledger.jsonl` |
-| `claim_ledger` | `.paper-agent/claim_ledger.jsonl` |
-| `story` | `.paper-agent/story.md` |
-| `figure_plan` | `.paper-agent/figure_plan.md`, `.paper-agent/artifact_manifest.json` |
-| `method` | `.paper-agent/sections/method.tex` |
-| `experiments` | `.paper-agent/sections/experiments.tex` |
-| `related_work` | `.paper-agent/sections/related_work.tex` |
-| `introduction` | `.paper-agent/sections/introduction.tex` |
-| `abstract` | `.paper-agent/sections/abstract.tex` |
-| `title` | `.paper-agent/sections/title.tex` |
-| `conclusion` | `.paper-agent/sections/conclusion.tex` |
-| `polish` | `.paper-agent/manuscript_pre_review.tex` |
-| `latex_compile` | `.paper-agent/builds/pre_review/main.pdf`, `.paper-agent/builds/pre_review/main.log` |
-| `independent_review` | `.paper-agent/independent_review_report.md` |
-| `correction` | `.paper-agent/manuscript_corrected.tex`, `.paper-agent/correction_report.md` |
-| `final_review` | `.paper-agent/final_audit_report.md` with result `pass`, final `main.tex`, `ref.bib`, `main.pdf`, `main.log` |
-| `delivery` | `.paper-agent/delivery_manifest.json` |
+| `evidence_ledger` | `.paper-plugin/evidence_ledger.jsonl` |
+| `claim_ledger` | `.paper-plugin/claim_ledger.jsonl` |
+| `story` | `.paper-plugin/story.md` |
+| `figure_plan` | `.paper-plugin/figure_plan.md`, `.paper-plugin/artifact_manifest.json` |
+| `method` | `.paper-plugin/sections/method.tex` |
+| `experiments` | `.paper-plugin/sections/experiments.tex` |
+| `related_work` | `.paper-plugin/sections/related_work.tex` |
+| `introduction` | `.paper-plugin/sections/introduction.tex` |
+| `abstract` | `.paper-plugin/sections/abstract.tex` |
+| `title` | `.paper-plugin/sections/title.tex` |
+| `conclusion` | `.paper-plugin/sections/conclusion.tex` |
+| `polish` | `.paper-plugin/manuscript_pre_review.tex` |
+| `latex_compile` | `.paper-plugin/builds/pre_review/main.pdf`, `.paper-plugin/builds/pre_review/main.log` |
+| `independent_review` | `.paper-plugin/independent_review_report.md` |
+| `correction` | `.paper-plugin/manuscript_corrected.tex`, `.paper-plugin/correction_report.md` |
+| `final_review` | `.paper-plugin/final_audit_report.md` with result `pass`, final `main.tex`, `ref.bib`, `main.pdf`, `main.log` |
+| `delivery` | `.paper-plugin/delivery_manifest.json` |
 
 `advance` hashes all canonical outputs. If a passed output is later changed or removed, that stage
 becomes `stale` and every downstream stage returns to `pending`.
@@ -51,7 +55,7 @@ becomes `stale` and every downstream stage returns to `pending`.
 
 Input: locked `paper_input.md` and registered raw files.
 
-Output: `.paper-agent/evidence_ledger.jsonl`.
+Output: `.paper-plugin/evidence_ledger.jsonl`.
 
 Each row records evidence ID, source path or verified URL, hash, experiment, metric, value, unit,
 scope, status, and verification time.
@@ -62,7 +66,7 @@ Gate: every `verified` experiment has readable evidence and no unresolved confli
 
 Input: input claims and evidence ledger.
 
-Output: `.paper-agent/claim_ledger.jsonl`.
+Output: `.paper-plugin/claim_ledger.jsonl`.
 
 Gate: every formal claim has evidence, scope, allowed sections, and prohibited extensions.
 
@@ -76,7 +80,7 @@ Gate: no contribution exceeds its verified claims.
 
 ### figure_plan
 
-Output: `.paper-agent/artifact_manifest.json` and figure/table plan.
+Output: `.paper-plugin/artifact_manifest.json` and figure/table plan.
 
 Assign:
 
@@ -114,6 +118,10 @@ Input: evidence and claim ledgers.
 
 Gate: no unverified status or undocumented value enters prose, table, or figure.
 
+In Demo mode, incomplete experiments may appear only as `TBD: EXP-*` structure placeholders. No
+numeric cell, plotted point, error bar, significance mark, or quantitative conclusion may be
+invented.
+
 ### related_work
 
 Input: actual method and results.
@@ -148,7 +156,7 @@ Gate: no compile error, missing figure, missing BibTeX entry, or undefined refer
 
 ### independent_review
 
-Output: `.paper-agent/independent_review_report.md`.
+Output: `.paper-plugin/independent_review_report.md`.
 
 Gate: findings are recorded before correction.
 
@@ -162,7 +170,7 @@ Gate: every changed claim and artifact is revalidated.
 
 Output: new audit report after correction.
 
-Canonical output: `.paper-agent/final_audit_report.md`.
+Canonical output: `.paper-plugin/final_audit_report.md`.
 
 Gate: zero hard blocker.
 

@@ -26,6 +26,9 @@ Experiments; an experiment included in the paper must answer a registered questi
 
 Treat any scope expansion as unsupported even when the underlying number is correct.
 
+Submission audit also fails on every Demo marker or Demo manifest. Demo audit permits only explicit
+structure placeholders and fails if any placeholder payload is numeric.
+
 ## Citations
 
 Verify:

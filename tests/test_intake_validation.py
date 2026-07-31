@@ -129,8 +129,8 @@ class PaperInputParsingTests(unittest.TestCase):
 
             module.write_validation_outputs(report, paper_root)
 
-            json_path = paper_root / ".paper-agent" / "paper_input.validation.json"
-            markdown_path = paper_root / ".paper-agent" / "input_validation_report.md"
+            json_path = paper_root / ".paper-plugin" / "paper_input.validation.json"
+            markdown_path = paper_root / ".paper-plugin" / "input_validation_report.md"
             self.assertTrue(json_path.is_file())
             self.assertTrue(markdown_path.is_file())
             payload = json.loads(json_path.read_text(encoding="utf-8"))

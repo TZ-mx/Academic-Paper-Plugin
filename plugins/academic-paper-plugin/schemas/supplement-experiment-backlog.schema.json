@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TZ-mx/Academic-Paper-Plugin/schemas/supplement-experiment-backlog.schema.json",
+  "title": "Supplement experiment backlog",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "input_hash",
+    "recommendations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "input_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "recommendation_id",
+          "level",
+          "decision",
+          "experiment_id",
+          "contribution_ids",
+          "claim_ids",
+          "rationale",
+          "acceptance_criteria"
+        ],
+        "properties": {
+          "recommendation_id": {
+            "type": "string",
+            "pattern": "^EXPREC-[A-Z0-9][A-Z0-9-]*$"
+          },
+          "level": {
+            "enum": [
+              "minimum",
+              "recommended",
+              "optional"
+            ]
+          },
+          "decision": {
+            "enum": [
+              "proposed",
+              "accepted",
+              "deferred",
+              "rejected"
+            ]
+          },
+          "experiment_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contribution_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claim_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}

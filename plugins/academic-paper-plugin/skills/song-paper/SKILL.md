@@ -11,7 +11,7 @@ Use this skill as the top-level controller for the user's papers. If this skill 
 
 The user usually provides a working directory containing all LaTeX source files, `.tex` files, `.bib` files, original figures, generated figures, and figure-generation source code. Treat that directory as the single source of truth for the paper project. Do not scatter manuscript assets outside it.
 
-When running inside Academic Paper Agent, treat the locked `paper_input.md` as the only upstream fact protocol. Let `paper-intake` create and lock it, let `paper-orchestrator` control lifecycle stages, and let `paper-auditor` perform the final independent gate. Do not bypass their state or evidence rules.
+When running inside Academic Paper Plugin, treat `paper_input.md` 2.0 as the only upstream fact protocol. Let `paper-intake` standardize it, `experiment-readiness-review` assess the minimum and recommended experiments, `paper-orchestrator` control lifecycle stages, and `paper-auditor` perform the independent gates. Do not bypass their state, user-decision, or evidence rules.
 
 Always preserve full-paper consistency:
 
@@ -83,6 +83,7 @@ Hard constraints:
 - Tables should be generated directly in LaTeX.
 - Use varied result expressions according to experimental purpose; do not overuse one chart type.
 - Method overview figures may use GPT Image, Mermaid, or a user-supplied image as an explicitly selected composition reference. The final formal diagram must be rebuilt as editable VSDX by the separately installed Visio Scientific Illustrator plugin, audited, exported to PDF/SVG/PNG, and mapped to its LaTeX path.
+- When experiments are incomplete, write only an explicitly watermarked Demo structure. Use `TBD: EXP-*` placeholders without numeric values; do not estimate trends, uncertainty, significance, table cells, or figure coordinates from an expected result.
 
 ## Reference Style Basis
 

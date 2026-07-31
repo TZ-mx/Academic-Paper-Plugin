@@ -31,6 +31,53 @@ def load_module():
 
 
 class DoctorAndAuditTests(unittest.TestCase):
+    def test_submission_audit_rejects_every_demo_marker(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+            (paper_root / "main.tex").write_text(
+                "\\section{Experiments}\nTBD: EXP-MAIN-001\n",
+                encoding="utf-8",
+            )
+
+            report = module.audit_project(paper_root, profile="submission")
+
+            self.assertIn(
+                "AUDIT_DEMO_MARKER_PRESENT",
+                {issue.code for issue in report.issues},
+            )
+
+    def test_demo_manifest_rejects_numeric_placeholder_data(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            paper_root.mkdir()
+            state_root = paper_root / ".paper-plugin"
+            state_root.mkdir()
+            (state_root / "demo_manifest.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1.0",
+                        "items": [
+                            {
+                                "demo_id": "DEMO-001",
+                                "experiment_id": "EXP-MAIN-001",
+                                "placeholder": 0.91,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            issues = module.audit_demo_manifest(paper_root)
+
+            self.assertIn(
+                "DEMO_NUMERIC_PLACEHOLDER_FORBIDDEN",
+                {issue.code for issue in issues},
+            )
+
     def test_plugin_cli_is_the_only_runtime_entrypoint(self) -> None:
         scripts_root = MODULE_PATH.parent
 
@@ -72,7 +119,7 @@ class DoctorAndAuditTests(unittest.TestCase):
             self.assertIn("AUDIT_ABSTRACT_CLAIM_UNTRACEABLE", codes)
             self.assertIn("AUDIT_MATLAB_SOURCE_MISSING", codes)
             self.assertTrue(
-                (paper_root / ".paper-agent" / "final_audit_report.md").is_file()
+                (paper_root / ".paper-plugin" / "final_audit_report.md").is_file()
             )
 
     def test_audit_blocks_when_final_delivery_artifacts_are_missing(self) -> None:
@@ -91,14 +138,14 @@ class DoctorAndAuditTests(unittest.TestCase):
 
             self.assertTrue(report.blocked)
             self.assertIn("AUDIT_INPUT_NOT_LOCKED", codes)
-            self.assertIn(".paper-agent/evidence_ledger.jsonl", missing_objects)
-            self.assertIn(".paper-agent/artifact_manifest.json", missing_objects)
+            self.assertIn(".paper-plugin/evidence_ledger.jsonl", missing_objects)
+            self.assertIn(".paper-plugin/artifact_manifest.json", missing_objects)
             self.assertIn("main.tex", missing_objects)
             self.assertIn("ref.bib", missing_objects)
             self.assertIn("main.pdf", missing_objects)
             self.assertIn("main.log", missing_objects)
             self.assertIn(
-                ".paper-agent/independent_review_report.md",
+                ".paper-plugin/independent_review_report.md",
                 missing_objects,
             )
 
@@ -109,8 +156,8 @@ class DoctorAndAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             paper_root = Path(temporary_directory) / "paper"
             shutil.copytree(VALID_ROOT, paper_root)
-            state_root = paper_root / ".paper-agent"
-            state_root.mkdir()
+            state_root = paper_root / ".paper-plugin"
+            state_root.mkdir(exist_ok=True)
             (state_root / "artifact_manifest.json").write_text(
                 json.dumps(
                     {
@@ -222,7 +269,7 @@ class CommandLineTests(unittest.TestCase):
             )
 
             self.assertEqual(0, result.returncode, result.stderr)
-            self.assertTrue((paper_root / ".paper-agent" / "run_state.json").is_file())
+            self.assertTrue((paper_root / ".paper-plugin" / "run_state.json").is_file())
             self.assertIn('"input_hash"', result.stdout)
 
     def test_advance_returns_file_exit_code_when_stage_output_is_missing(self) -> None:

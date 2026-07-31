@@ -5,6 +5,11 @@ from pathlib import Path
 
 
 SKILL_METADATA = {
+    "experiment-readiness-review": {
+        "version": "0.2.0",
+        "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
+        "license": "MIT",
+    },
     "paper-intake": {
         "version": "0.1.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",

@@ -1,6 +1,6 @@
 ---
 name: paper-intake
-description: Standardize conversations, experiment notes, result files, code paths, figures, videos, venue constraints, and known literature into a validated paper_input.md protocol. Use at the start of a new paper, when the user asks to organize research materials or experimental results, when an existing paper_input.md must be revised, or before Academic Paper Agent may write any formal manuscript section.
+description: Standardize conversations, experiment notes, result files, code paths, figures, videos, venue constraints, and known literature into paper_input.md 2.0. Use at the start of a paper, before experiment-readiness review, or whenever the canonical input must be revised.
 ---
 
 # Paper Intake
@@ -79,6 +79,8 @@ Use:
 - `CSEED-*` for citation seeds;
 - `UNK-*` for unknowns;
 - `NOINF-*` for prohibited inference;
+- `EXPREC-*` for supplement-experiment recommendations;
+- `DEMO-*`, `FIG-*`, and `TABLE-*` for placeholder, figure, and table artifacts;
 - `CONFLICT-*` for contradictory inputs.
 
 Do not reuse a retired ID. Mark retired objects as deprecated and preserve their history.
@@ -86,7 +88,10 @@ Do not reuse a retired ID. Mark retired objects as deprecated and preserve their
 ### 4. Generate the protocol
 
 Use `../../assets/paper_input.template.md` as the structural source. Preserve the fixed Front
-Matter fields, thirteen top-level sections, table column names, and allowed enums.
+Matter fields, fifteen top-level sections, table column names, and allowed enums. For each
+contribution, record its innovation basis, research significance, minimum evidence, and maturity.
+For each experiment, record variables, fair-comparison constraints, statistical plan, acceptance
+criteria, and expected artifacts.
 
 For each formal claim:
 
@@ -101,20 +106,26 @@ For each formal claim:
 Run:
 
 ```powershell
-python ../../scripts/paper_plugin.py validate <paper-root>
+python ../../scripts/paper_plugin.py validate <paper-root> --profile draft
 ```
 
 Read both:
 
 ```text
-.paper-agent/paper_input.validation.json
-.paper-agent/input_validation_report.md
+.paper-plugin/paper_input.validation.json
+.paper-plugin/input_validation_report.md
 ```
 
 Resolve all structural, ID, path, evidence, and conflict errors. Do not remove an error-producing
 fact merely to make validation pass.
 
-### 6. Request author confirmation
+### 6. Review experiment readiness
+
+Call `experiment-readiness-review` after the first structural validation. Do not set
+`readiness_level: "draft_ready"` until every `EXPREC-*` has an explicit author decision and every
+accepted recommendation maps to an `EXP-*`.
+
+### 7. Request author confirmation
 
 Show a compact confirmation summary containing:
 
@@ -128,12 +139,12 @@ Show a compact confirmation summary containing:
 
 Do not interpret silence as confirmation.
 
-### 7. Lock
+### 8. Lock
 
 Only after explicit author confirmation, run:
 
 ```powershell
-python ../../scripts/paper_plugin.py lock <paper-root> --confirm
+python ../../scripts/paper_plugin.py lock <paper-root> --confirm --profile draft
 ```
 
 The command writes the canonical hash, input snapshot, validation report, and initial run state.

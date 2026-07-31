@@ -114,38 +114,90 @@ STAGE_ORDER = (
     "delivery",
 )
 STAGE_OUTPUT_PATHS = {
-    "evidence_ledger": (".paper-agent/evidence_ledger.jsonl",),
-    "claim_ledger": (".paper-agent/claim_ledger.jsonl",),
-    "story": (".paper-agent/story.md",),
+    "evidence_ledger": (".paper-plugin/evidence_ledger.jsonl",),
+    "claim_ledger": (".paper-plugin/claim_ledger.jsonl",),
+    "story": (".paper-plugin/story.md",),
     "figure_plan": (
-        ".paper-agent/figure_plan.md",
-        ".paper-agent/artifact_manifest.json",
+        ".paper-plugin/figure_plan.md",
+        ".paper-plugin/artifact_manifest.json",
     ),
-    "method": (".paper-agent/sections/method.tex",),
-    "experiments": (".paper-agent/sections/experiments.tex",),
-    "related_work": (".paper-agent/sections/related_work.tex",),
-    "introduction": (".paper-agent/sections/introduction.tex",),
-    "abstract": (".paper-agent/sections/abstract.tex",),
-    "title": (".paper-agent/sections/title.tex",),
-    "conclusion": (".paper-agent/sections/conclusion.tex",),
-    "polish": (".paper-agent/manuscript_pre_review.tex",),
+    "method": (".paper-plugin/sections/method.tex",),
+    "experiments": (".paper-plugin/sections/experiments.tex",),
+    "related_work": (".paper-plugin/sections/related_work.tex",),
+    "introduction": (".paper-plugin/sections/introduction.tex",),
+    "abstract": (".paper-plugin/sections/abstract.tex",),
+    "title": (".paper-plugin/sections/title.tex",),
+    "conclusion": (".paper-plugin/sections/conclusion.tex",),
+    "polish": (".paper-plugin/manuscript_pre_review.tex",),
     "latex_compile": (
-        ".paper-agent/builds/pre_review/main.pdf",
-        ".paper-agent/builds/pre_review/main.log",
+        ".paper-plugin/builds/pre_review/main.pdf",
+        ".paper-plugin/builds/pre_review/main.log",
     ),
-    "independent_review": (".paper-agent/independent_review_report.md",),
+    "independent_review": (".paper-plugin/independent_review_report.md",),
     "correction": (
-        ".paper-agent/manuscript_corrected.tex",
-        ".paper-agent/correction_report.md",
+        ".paper-plugin/manuscript_corrected.tex",
+        ".paper-plugin/correction_report.md",
     ),
     "final_review": (
-        ".paper-agent/final_audit_report.md",
+        ".paper-plugin/final_audit_report.md",
         "main.tex",
         "ref.bib",
         "main.pdf",
         "main.log",
     ),
-    "delivery": (".paper-agent/delivery_manifest.json",),
+    "delivery": (".paper-plugin/delivery_manifest.json",),
+}
+STAGE_INPUT_COMPONENTS = {
+    "evidence_ledger": {
+        "methods",
+        "contributions",
+        "metrics",
+        "experiments",
+        "claims",
+        "assets",
+    },
+    "claim_ledger": {"contributions", "experiments", "claims"},
+    "story": {"metadata", "contributions", "claims", "experiments"},
+    "figure_plan": {"methods", "experiments", "assets"},
+    "method": {"metadata", "methods", "terms"},
+    "experiments": {"experiments", "metrics", "claims"},
+    "related_work": {"methods", "claims", "citation_seeds"},
+    "introduction": {"contributions", "claims", "experiments"},
+    "abstract": {"contributions", "claims", "experiments"},
+    "title": {"metadata", "contributions"},
+    "conclusion": {"contributions", "claims", "experiments"},
+    "polish": {
+        "metadata",
+        "methods",
+        "contributions",
+        "experiments",
+        "claims",
+        "citation_seeds",
+    },
+    "latex_compile": {"metadata", "assets"},
+    "independent_review": {
+        "methods",
+        "contributions",
+        "experiments",
+        "claims",
+        "citation_seeds",
+    },
+    "correction": {
+        "methods",
+        "contributions",
+        "experiments",
+        "claims",
+        "citation_seeds",
+    },
+    "final_review": {
+        "methods",
+        "contributions",
+        "experiments",
+        "claims",
+        "citation_seeds",
+        "assets",
+    },
+    "delivery": {"metadata", "assets"},
 }
 
 
@@ -742,6 +794,189 @@ def _validate_readiness_profile(
             )
 
 
+def load_experiment_backlog(paper_root: Path) -> dict[str, Any]:
+    backlog_path = (
+        paper_root.resolve()
+        / ".paper-plugin"
+        / "supplement_experiment_backlog.json"
+    )
+    if not backlog_path.is_file():
+        raise PaperPluginError(
+            "READINESS_BACKLOG_MISSING",
+            f"缺少补实验账本：{backlog_path}",
+        )
+    try:
+        payload = json.loads(backlog_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise PaperPluginError(
+            "READINESS_BACKLOG_INVALID",
+            f"补实验账本不是有效 JSON：{backlog_path}",
+        ) from exc
+    if not isinstance(payload, dict):
+        raise PaperPluginError(
+            "READINESS_BACKLOG_INVALID",
+            "补实验账本顶层必须是 JSON 对象",
+        )
+    return payload
+
+
+def _backlog_issue(
+    issues: list[ValidationIssue],
+    code: str,
+    message: str,
+    recommendation_id: str | None,
+    severity: str = "error",
+) -> None:
+    issues.append(
+        ValidationIssue(
+            code=code,
+            message=message,
+            severity=severity,
+            object_id=recommendation_id,
+        )
+    )
+
+
+def validate_experiment_backlog(
+    backlog: dict[str, Any],
+    document: PaperInputDocument,
+    profile: str,
+) -> ValidationReport:
+    if profile not in {"draft", "submission"}:
+        raise PaperPluginError(
+            "INPUT_VALIDATION_PROFILE_INVALID",
+            f"未知校验配置：{profile}",
+        )
+    issues: list[ValidationIssue] = []
+    if backlog.get("schema_version") != "1.0":
+        _backlog_issue(
+            issues,
+            "READINESS_BACKLOG_SCHEMA_INVALID",
+            "补实验账本 schema_version 必须是 1.0",
+            None,
+        )
+    expected_hash = canonical_input_hash(document.path)
+    if backlog.get("input_hash") != expected_hash:
+        _backlog_issue(
+            issues,
+            "READINESS_INPUT_HASH_MISMATCH",
+            "补实验账本与当前 paper_input.md 不匹配",
+            None,
+        )
+    recommendations = backlog.get("recommendations")
+    if not isinstance(recommendations, list):
+        _backlog_issue(
+            issues,
+            "READINESS_BACKLOG_SCHEMA_INVALID",
+            "recommendations 必须是数组",
+            None,
+        )
+        recommendations = []
+    valid_experiments = {
+        row.get("experiment_id") for row in document.tables["experiments"]
+    }
+    valid_contributions = {
+        row.get("contribution_id") for row in document.tables["contributions"]
+    }
+    valid_claims = {row.get("claim_id") for row in document.tables["claims"]}
+    for recommendation in recommendations:
+        if not isinstance(recommendation, dict):
+            _backlog_issue(
+                issues,
+                "READINESS_BACKLOG_SCHEMA_INVALID",
+                "recommendations 的每一项必须是对象",
+                None,
+            )
+            continue
+        recommendation_id = recommendation.get("recommendation_id")
+        level = recommendation.get("level")
+        decision = recommendation.get("decision")
+        experiment_id = recommendation.get("experiment_id")
+        if not isinstance(recommendation_id, str) or not re.fullmatch(
+            r"EXPREC-[A-Z0-9][A-Z0-9-]*",
+            recommendation_id,
+        ):
+            _backlog_issue(
+                issues,
+                "READINESS_BACKLOG_SCHEMA_INVALID",
+                "recommendation_id 不符合 EXPREC-* 规则",
+                str(recommendation_id),
+            )
+        if level not in {"minimum", "recommended", "optional"}:
+            _backlog_issue(
+                issues,
+                "READINESS_BACKLOG_SCHEMA_INVALID",
+                "level 必须是 minimum、recommended 或 optional",
+                recommendation_id,
+            )
+        if decision == "proposed":
+            _backlog_issue(
+                issues,
+                "READINESS_DECISION_REQUIRED",
+                "补实验建议仍等待作者决定",
+                recommendation_id,
+            )
+        elif decision == "accepted":
+            if experiment_id not in valid_experiments:
+                _backlog_issue(
+                    issues,
+                    "READINESS_EXPERIMENT_MAPPING_MISSING",
+                    "已接受建议必须映射到已登记 experiment_id",
+                    recommendation_id,
+                )
+        elif decision == "deferred":
+            severity = (
+                "error"
+                if profile == "submission" and level == "minimum"
+                else "warning"
+            )
+            _backlog_issue(
+                issues,
+                "READINESS_MINIMUM_EXPERIMENT_DEFERRED",
+                "最低补实验已暂缓" if level == "minimum" else "补实验已暂缓",
+                recommendation_id,
+                severity=severity,
+            )
+        elif decision == "rejected":
+            severity = (
+                "error"
+                if profile == "submission" and level == "minimum"
+                else "warning"
+            )
+            _backlog_issue(
+                issues,
+                "READINESS_RECOMMENDATION_REJECTED",
+                "作者已拒绝补实验建议",
+                recommendation_id,
+                severity=severity,
+            )
+        else:
+            _backlog_issue(
+                issues,
+                "READINESS_DECISION_REQUIRED",
+                "decision 必须是 proposed、accepted、deferred 或 rejected",
+                recommendation_id,
+            )
+        for contribution_id in recommendation.get("contribution_ids", []):
+            if contribution_id not in valid_contributions:
+                _backlog_issue(
+                    issues,
+                    "READINESS_CONTRIBUTION_MAPPING_MISSING",
+                    f"贡献映射不存在：{contribution_id}",
+                    recommendation_id,
+                )
+        for claim_id in recommendation.get("claim_ids", []):
+            if claim_id not in valid_claims:
+                _backlog_issue(
+                    issues,
+                    "READINESS_CLAIM_MAPPING_MISSING",
+                    f"主张映射不存在：{claim_id}",
+                    recommendation_id,
+                )
+    status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
+    return ValidationReport(status=status, issues=issues)
+
+
 def validate_paper_input(
     document: PaperInputDocument,
     paper_root: Path,
@@ -756,12 +991,34 @@ def validate_paper_input(
     _validate_paths(document, paper_root.resolve(), issues)
     _validate_conflicts_and_unknowns(document, issues)
     _validate_readiness_profile(document, profile, issues)
+    if document.metadata.get("readiness_level") in {
+        "draft_ready",
+        "submission_ready",
+    }:
+        try:
+            backlog = load_experiment_backlog(paper_root)
+        except PaperPluginError as exc:
+            issues.append(
+                ValidationIssue(
+                    code=exc.code,
+                    message=str(exc),
+                    field="readiness_level",
+                )
+            )
+        else:
+            issues.extend(
+                validate_experiment_backlog(
+                    backlog,
+                    document,
+                    profile,
+                ).issues
+            )
     status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
     return ValidationReport(status=status, issues=issues)
 
 
 def write_validation_outputs(report: ValidationReport, paper_root: Path) -> None:
-    state_directory = paper_root.resolve() / ".paper-agent"
+    state_directory = paper_root.resolve() / ".paper-plugin"
     state_directory.mkdir(parents=True, exist_ok=True)
     json_path = state_directory / "paper_input.validation.json"
     markdown_path = state_directory / "input_validation_report.md"
@@ -834,6 +1091,12 @@ def initialize_paper_project(paper_root: Path) -> Path:
 def _canonical_input_text(path: Path) -> str:
     text = path.read_text(encoding="utf-8")
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = re.sub(
+        r"(?m)^input_status:\s*.*$",
+        'input_status: "canonical"',
+        normalized,
+        count=1,
+    )
     normalized = re.sub(
         r"(?m)^locked_at:\s*.*$",
         "locked_at: null",
@@ -980,7 +1243,7 @@ def lock_paper_input(path: Path, confirmed: bool, profile: str) -> str:
         newline="\n",
     )
 
-    state_directory = paper_root / ".paper-agent"
+    state_directory = paper_root / ".paper-plugin"
     state_directory.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(normalized_path, state_directory / "input_snapshot.md")
     return locked_hash
@@ -988,6 +1251,43 @@ def lock_paper_input(path: Path, confirmed: bool, profile: str) -> str:
 
 def _utc_timestamp() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def compute_input_component_hashes(
+    document: PaperInputDocument,
+) -> dict[str, str]:
+    metadata = {
+        key: value
+        for key, value in document.metadata.items()
+        if key
+        not in {
+            "input_status",
+            "updated_at",
+            "locked_at",
+            "locked_hash",
+        }
+    }
+    components: dict[str, Any] = {
+        "metadata": metadata,
+        "terms": document.sections.get("3. 术语、缩写与符号", ""),
+        "methods": document.tables["methods"],
+        "contributions": document.tables["contributions"],
+        "metrics": document.tables["metrics"],
+        "experiments": document.tables["experiments"],
+        "claims": document.tables["claims"],
+        "assets": document.tables["assets"],
+        "citation_seeds": document.tables["citation_seeds"],
+    }
+    hashes: dict[str, str] = {}
+    for component_name, payload in components.items():
+        encoded = json.dumps(
+            payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        hashes[component_name] = hashlib.sha256(encoded).hexdigest()
+    return hashes
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -1046,15 +1346,16 @@ def initialize_run_state(
         "profile": profile,
         "input_hash": input_hash,
         "input_changed": False,
+        "component_hashes": compute_input_component_hashes(document),
         "updated_at": timestamp,
         "stages": stages,
     }
-    _write_json(normalized_root / ".paper-agent" / "run_state.json", state)
+    _write_json(normalized_root / ".paper-plugin" / "run_state.json", state)
     return state
 
 
 def _load_run_state(paper_root: Path) -> dict[str, Any]:
-    state_path = paper_root.resolve() / ".paper-agent" / "run_state.json"
+    state_path = paper_root.resolve() / ".paper-plugin" / "run_state.json"
     if not state_path.is_file():
         raise PaperPluginError(
             "STATE_NOT_FOUND",
@@ -1083,13 +1384,27 @@ def _invalidate_changed_input(
     stages = state["stages"]
     stages["input_lock"]["status"] = "stale"
     stages["input_lock"]["blocking_reason"] = "paper_input.md 锁定哈希失配"
+    document = parse_paper_input(paper_root.resolve() / "paper_input.md")
+    previous_hashes = state.get("component_hashes", {})
+    current_hashes = compute_input_component_hashes(document)
+    changed_components = {
+        component_name
+        for component_name, current_hash in current_hashes.items()
+        if previous_hashes.get(component_name) != current_hash
+    }
+    state["changed_components"] = sorted(changed_components)
+    state["component_hashes"] = current_hashes
     for stage_id in STAGE_ORDER[3:]:
-        stages[stage_id]["status"] = "pending"
-        stages[stage_id]["started_at"] = None
-        stages[stage_id]["completed_at"] = None
-        stages[stage_id]["output_hash"] = None
-        stages[stage_id]["blocking_reason"] = None
-    _write_json(paper_root.resolve() / ".paper-agent" / "run_state.json", state)
+        dependencies = STAGE_INPUT_COMPONENTS.get(stage_id, set())
+        if not dependencies.intersection(changed_components):
+            continue
+        stage = stages[stage_id]
+        stage["status"] = "stale" if stage["status"] == "passed" else "pending"
+        stage["started_at"] = None
+        stage["completed_at"] = None
+        stage["output_hash"] = None
+        stage["blocking_reason"] = "相关 paper_input.md 组件已变化"
+    _write_json(paper_root.resolve() / ".paper-plugin" / "run_state.json", state)
 
 
 def _stage_output_hash(paper_root: Path, stage_id: str) -> str:
@@ -1126,7 +1441,7 @@ def _invalidate_changed_stage_output(
         downstream["output_hash"] = None
         downstream["blocking_reason"] = None
     state["updated_at"] = _utc_timestamp()
-    _write_json(paper_root.resolve() / ".paper-agent" / "run_state.json", state)
+    _write_json(paper_root.resolve() / ".paper-plugin" / "run_state.json", state)
 
 
 def _verify_passed_stage_outputs(
@@ -1156,7 +1471,7 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
     if stage_id == "latex_compile":
         latex_issues = _audit_latex_log(
             paper_root.resolve(),
-            ".paper-agent/builds/pre_review/main.log",
+            ".paper-plugin/builds/pre_review/main.log",
         )
         if latex_issues:
             raise PaperPluginError(
@@ -1164,7 +1479,7 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
                 f"LaTeX 编译门禁失败：{latex_issues[0].code}",
             )
     if stage_id == "final_review":
-        report_path = paper_root.resolve() / ".paper-agent" / "final_audit_report.md"
+        report_path = paper_root.resolve() / ".paper-plugin" / "final_audit_report.md"
         report_text = report_path.read_text(encoding="utf-8")
         if "- 审计结论：`pass`" not in report_text:
             raise PaperPluginError(
@@ -1235,7 +1550,7 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
     stage["completed_at"] = timestamp
     stage["blocking_reason"] = None
     state["updated_at"] = timestamp
-    _write_json(normalized_root / ".paper-agent" / "run_state.json", state)
+    _write_json(normalized_root / ".paper-plugin" / "run_state.json", state)
     return state
 
 
@@ -1326,7 +1641,7 @@ def run_doctor(paper_root: Path | None) -> DoctorReport:
 
 
 def _write_audit_report(report: AuditReport, paper_root: Path) -> None:
-    output_path = paper_root.resolve() / ".paper-agent" / "final_audit_report.md"
+    output_path = paper_root.resolve() / ".paper-plugin" / "final_audit_report.md"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     lines = [
         "# 自动论文独立审计报告",
@@ -1399,15 +1714,15 @@ def _audit_input_lock(
 
 def _audit_required_artifacts(paper_root: Path) -> list[ValidationIssue]:
     required_artifacts = (
-        ".paper-agent/input_snapshot.md",
-        ".paper-agent/run_state.json",
-        ".paper-agent/evidence_ledger.jsonl",
-        ".paper-agent/claim_ledger.jsonl",
-        ".paper-agent/citation_ledger.jsonl",
-        ".paper-agent/terminology_ledger.json",
-        ".paper-agent/section_contracts.json",
-        ".paper-agent/artifact_manifest.json",
-        ".paper-agent/independent_review_report.md",
+        ".paper-plugin/input_snapshot.md",
+        ".paper-plugin/run_state.json",
+        ".paper-plugin/evidence_ledger.jsonl",
+        ".paper-plugin/claim_ledger.jsonl",
+        ".paper-plugin/citation_ledger.jsonl",
+        ".paper-plugin/terminology_ledger.json",
+        ".paper-plugin/section_contracts.json",
+        ".paper-plugin/artifact_manifest.json",
+        ".paper-plugin/independent_review_report.md",
         "main.tex",
         "ref.bib",
         "main.pdf",
@@ -1463,7 +1778,7 @@ def _audit_latex_log(
 
 
 def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
-    manifest_path = paper_root / ".paper-agent" / "artifact_manifest.json"
+    manifest_path = paper_root / ".paper-plugin" / "artifact_manifest.json"
     if not manifest_path.is_file():
         return []
     payload: Any = None
@@ -1477,7 +1792,7 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
             ValidationIssue(
                 code="AUDIT_ARTIFACT_MANIFEST_INVALID",
                 message="artifact_manifest.json 不是有效 JSON",
-                object_id=".paper-agent/artifact_manifest.json",
+                object_id=".paper-plugin/artifact_manifest.json",
                 field="artifacts",
             )
         ]
@@ -1488,7 +1803,7 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
             ValidationIssue(
                 code="AUDIT_ARTIFACT_MANIFEST_INVALID",
                 message="artifact_manifest.json 缺少 artifacts 数组",
-                object_id=".paper-agent/artifact_manifest.json",
+                object_id=".paper-plugin/artifact_manifest.json",
                 field="artifacts",
             )
         ]
@@ -1623,12 +1938,159 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
     return issues
 
 
+def _contains_numeric_json_value(value: Any) -> bool:
+    if isinstance(value, bool) or value is None:
+        return False
+    if isinstance(value, (int, float)):
+        return True
+    if isinstance(value, list):
+        return any(_contains_numeric_json_value(item) for item in value)
+    if isinstance(value, dict):
+        return any(_contains_numeric_json_value(item) for item in value.values())
+    return False
+
+
+def audit_demo_manifest(paper_root: Path) -> list[ValidationIssue]:
+    manifest_path = paper_root.resolve() / ".paper-plugin" / "demo_manifest.json"
+    if not manifest_path.is_file():
+        return [
+            ValidationIssue(
+                code="DEMO_MANIFEST_MISSING",
+                message="Demo 稿缺少 demo_manifest.json",
+                object_id=".paper-plugin/demo_manifest.json",
+                field="demo",
+            )
+        ]
+    issues: list[ValidationIssue] = []
+    payload: Any = None
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        issues.append(
+            ValidationIssue(
+                code="DEMO_MANIFEST_INVALID",
+                message="demo_manifest.json 不是有效 JSON",
+                object_id=".paper-plugin/demo_manifest.json",
+                field="demo",
+            )
+        )
+    if not isinstance(payload, dict):
+        if not issues:
+            issues.append(
+                ValidationIssue(
+                    code="DEMO_MANIFEST_INVALID",
+                    message="demo_manifest.json 顶层必须是 JSON 对象",
+                    object_id=".paper-plugin/demo_manifest.json",
+                    field="demo",
+                )
+            )
+        return issues
+    for item in payload.get("items", []):
+        if not isinstance(item, dict):
+            issues.append(
+                ValidationIssue(
+                    code="DEMO_MANIFEST_INVALID",
+                    message="Demo 条目必须是 JSON 对象",
+                    field="demo",
+                )
+            )
+            continue
+        placeholder_payload = {
+            key: value
+            for key, value in item.items()
+            if key not in {"demo_id", "experiment_id"}
+        }
+        if _contains_numeric_json_value(placeholder_payload):
+            issues.append(
+                ValidationIssue(
+                    code="DEMO_NUMERIC_PLACEHOLDER_FORBIDDEN",
+                    message="Demo 条目不得包含数值型占位数据",
+                    object_id=str(item.get("demo_id")),
+                    field="demo",
+                )
+            )
+    return issues
+
+
+def _audit_demo_markers(paper_root: Path) -> list[ValidationIssue]:
+    marker_pattern = re.compile(
+        r"TBD:\s*EXP-|DEMO_ONLY|\[\[DEMO|\\DemoPlaceholder",
+        flags=re.IGNORECASE,
+    )
+    allowed_suffixes = {".tex", ".md", ".json", ".csv", ".tsv", ".m"}
+    issues: list[ValidationIssue] = []
+    for path in paper_root.resolve().rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in allowed_suffixes:
+            continue
+        if ".git" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if marker_pattern.search(text):
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_DEMO_MARKER_PRESENT",
+                    message="投稿产物中仍包含 Demo 标记",
+                    object_id=path.relative_to(paper_root.resolve()).as_posix(),
+                    field="submission",
+                )
+            )
+    return issues
+
+
+def initialize_demo_workspace(paper_root: Path) -> Path:
+    normalized_root = paper_root.resolve()
+    document = parse_paper_input(normalized_root / "paper_input.md")
+    items = []
+    for experiment in document.tables["experiments"]:
+        if experiment.get("状态") == "verified":
+            continue
+        experiment_id = experiment.get("experiment_id")
+        items.append(
+            {
+                "demo_id": f"DEMO-{experiment_id}",
+                "experiment_id": experiment_id,
+                "placeholder": f"TBD: {experiment_id}",
+                "status": "structure_only",
+            }
+        )
+    manifest_path = normalized_root / ".paper-plugin" / "demo_manifest.json"
+    _write_json(
+        manifest_path,
+        {
+            "schema_version": "1.0",
+            "input_hash": canonical_input_hash(normalized_root / "paper_input.md"),
+            "watermark": "DEMO_ONLY — NOT FOR SUBMISSION",
+            "items": items,
+        },
+    )
+    return manifest_path
+
+
 def audit_project(paper_root: Path, profile: str) -> AuditReport:
     normalized_root = paper_root.resolve()
     input_path = normalized_root / "paper_input.md"
     document = parse_paper_input(input_path)
     issues: list[ValidationIssue] = []
 
+    if profile == "demo":
+        validation = validate_paper_input(document, normalized_root, "draft")
+        issues.extend(
+            issue for issue in validation.issues if issue.severity == "error"
+        )
+        issues.extend(audit_demo_manifest(normalized_root))
+        status = (
+            "blocked"
+            if any(issue.severity == "error" for issue in issues)
+            else "pass"
+        )
+        report = AuditReport(status=status, issues=issues)
+        _write_audit_report(report, normalized_root)
+        return report
+    if profile != "submission":
+        raise PaperPluginError(
+            "AUDIT_PROFILE_INVALID",
+            f"未知审计配置：{profile}",
+        )
     issues.extend(_audit_input_lock(document, input_path))
     issues.extend(_audit_required_artifacts(normalized_root))
     validation = validate_paper_input(document, normalized_root, profile)
@@ -1693,6 +2155,7 @@ def audit_project(paper_root: Path, profile: str) -> AuditReport:
 
     issues.extend(_audit_artifact_manifest(normalized_root))
     issues.extend(_audit_latex_log(normalized_root))
+    issues.extend(_audit_demo_markers(normalized_root))
     status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
     report = AuditReport(status=status, issues=issues)
     _write_audit_report(report, normalized_root)
@@ -1748,9 +2211,14 @@ def _build_argument_parser() -> argparse.ArgumentParser:
     audit_parser.add_argument("paper_root", type=Path)
     audit_parser.add_argument(
         "--profile",
-        choices=("draft", "submission"),
+        choices=("demo", "submission"),
         required=True,
     )
+    demo_parser = subparsers.add_parser(
+        "demo-init",
+        help="初始化零数值 Demo 稿清单",
+    )
+    demo_parser.add_argument("paper_root", type=Path)
     return parser
 
 
@@ -1813,6 +2281,10 @@ def _run_command(arguments: argparse.Namespace) -> int:
         report = audit_project(arguments.paper_root, arguments.profile)
         _print_json(report.to_dict())
         return 3 if report.blocked else 0
+    if command == "demo-init":
+        manifest_path = initialize_demo_workspace(arguments.paper_root)
+        _print_json({"status": "created", "path": str(manifest_path)})
+        return 0
     raise PaperPluginError("COMMAND_UNKNOWN", f"未知命令：{command}")
 
 

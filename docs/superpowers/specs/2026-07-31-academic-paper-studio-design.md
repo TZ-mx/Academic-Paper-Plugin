@@ -4,9 +4,12 @@
 
 日期：2026-07-31
 
-状态：待用户最终复核
+状态：设计基线已冻结；M0–M2 核心实现已落地，M3–M5 待实施
 
 关联项目：[Academic Paper Plugin](https://github.com/TZ-mx/Academic-Paper-Plugin)
+
+实现对应仓库：`Academic-Paper-Studio`。该仓库的 README、项目概述、架构设计和接口文档记录
+当前代码真实能力；本设计文档描述目标产品，不把目标验收标准当成已经完成的功能。
 
 第一版平台：Windows 10/11、VS Code Desktop、本地运行时、用户自带模型 API
 

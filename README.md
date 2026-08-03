@@ -21,6 +21,28 @@ Academic Paper Plugin 是同时适配 Codex 与 Claude Code 的证据门禁式�
 - 检查数值溯源、引用真实性、MATLAB 图源、Visio 可编辑源、LaTeX 编译和全文一致性。
 - 将长任务状态写入 `.paper-plugin/run_state.json`，不依赖聊天上下文恢复。
 
+## Academic Paper Studio（VS Code 长期形态）
+
+本仓库的 Codex/Claude Code 插件是最快落地的论文生产工具；`Academic Paper Studio` 是未来
+面向持续对话和长任务的 VS Code 形态。两者共享 `paper_input.md`、实验完备性审查、Demo 安全
+规则和论文领域 Skill，但运行边界不同：
+
+| 形态 | 当前定位 | 状态保存 | 适合场景 |
+|---|---|---|---|
+| Academic Paper Plugin | Codex/Claude Code 的 Skill/Plugin | 项目 `.paper-plugin/` | 直接从实验材料生成和审计论文 |
+| Academic Paper Studio | 本地 VS Code Agent | `.paper-agent/` + global SQLite | 持续聊天、上下文、记忆、模型配置和可恢复任务 |
+
+Studio 的核心代码位于独立仓库
+[TZ-mx/Academic-Paper-Studio](https://github.com/TZ-mx/Academic-Paper-Studio)。当前已完成
+M0–M2 核心底座：本地项目身份、JSONL 对话、Context Manifest、项目记忆、确定性 Auto 路由、
+LangGraph SQLite checkpoint、Run 恢复以及安全编辑事务。Chat 已能通过 Security Host 调用
+已探测模型；Quick Edit 自动补丁、Paper Workflow、`paper_input.md` 领域图、流式恢复 UI、
+文献/LaTeX/Visio 接入和正式 VSIX 仍在后续 M3–M5。
+
+Studio 不要求用户安装 Codex 或 Claude Code，但它仍复用本仓库定义的论文协议和 Skill 语义。
+第一阶段两种形态可以独立安装在同一台学生电脑上；API Key、模型配置和项目数据分别保存在
+各自的本地边界内，不会因为安装插件就共享明文凭据。
+
 插件内置 11 个 Skill：
 
 | Skill | 职责 |

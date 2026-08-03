@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Academic Paper Studio M2 integration
+
+- Sync the Plugin design plan with the independent VS Code Studio implementation.
+- Document the boundary between the Codex/Claude Code Plugin and the local Studio Agent.
+- Record the implemented M2 core: project identity, local conversations, Context Manifest, memory,
+  deterministic Auto routing, LangGraph SQLite checkpoints, Run recovery and safe edit transactions.
+- Clarify that Quick Edit dispatch, Paper Workflow, streaming recovery UI, literature/LaTeX/Visio
+  integration and VSIX packaging remain future milestones.
+
 ## 0.2.3 — 2026-07-31
 
 - 在内置 IEEE journal 模板中恢复完整、可编译且已脱敏的作者页脚结构。

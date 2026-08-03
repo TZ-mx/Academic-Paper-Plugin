@@ -24,6 +24,32 @@ msgpack 类型白名单。依据官方 Persistence 文档，持久 checkpointer 
 并支持人工中断、历史状态和故障恢复；SQLite saver 只用于本地单项目轻量工作负载，不作为
 团队云服务数据库。
 
+## 2026-08-03 实施状态
+
+Studio 的核心代码已经落在独立仓库 `Academic-Paper-Studio` 的 `codex/security-providers`
+分支，最近两个提交为 `c484d96`（Run 恢复与探测字段安全）和 `08a85d7`（M2 文档）。本计划
+仍然保留原始设计清单，但以下状态是当前实现的准确边界：
+
+| 任务 | 状态 | 当前实现 | 尚未完成 |
+|---|---|---|---|
+| Task 1 协议 | 核心完成 | 对话、路由、上下文、记忆、Run 协议和 Extension 契约已落地 | 全量跨宿主 Schema 生成器仍需补齐 |
+| Task 2 项目身份 | 核心完成 | Schema 3、`.paper-agent/project.json`、真实项目 ID、单写者租约 | 更完整的移动/复制冲突 UI |
+| Task 3 对话 | 核心完成 | JSONL 主记录、SQLite 索引、消息哈希、对话分支和 Runtime API | 游标分页与损坏日志修复 UI |
+| Task 4 记忆 | 核心完成 | project/user JSONL、候选/批准/冲突/tombstone、SQLite FTS5/BM25 | 独立记忆管理面板 |
+| Task 5 上下文 | 部分完成 | Context Manifest、快照哈希、预算和排除原因 | 标题/行区间切片与更细粒度摘要失效机制 |
+| Task 6 模型 effect | 核心完成 | Model Router、三种文本协议适配、prepared/sent/succeeded/outcome_unknown | 独立 response blob 归档和全故障注入矩阵 |
+| Task 7 Auto 路由 | 核心完成 | 本地确定性规则、澄清结果和路由原因 | 用户批准后的可选出站分类器 |
+| Task 8 LangGraph | 核心完成 | SQLite checkpointer、interrupt 基础、Run resume/retry/fork/cancel/recovery API | 完整节点级恢复 UI 与 Command resume 面板 |
+| Task 9 Quick Edit | 核心完成 | 关闭文件原子 CAS、打开文档版本桥、effect 冲突 API | 聊天自动生成补丁、Diff/Approval Center |
+| Task 10 VS Code | 部分完成 | Activity Bar、四种模式、三模型选择器、严格 CSP | 流式输出、Stop、Resume/Fork、Undo 控件 |
+| Task 11 纵向验证 | 核心完成 | Foundation/Security/Conversation recovery 三类进程级脚本和文档 | 各崩溃窗口故障注入与完整 FTS 重建验证 |
+
+当前 M2 的产品可用范围是：本地项目对话、真实 Chat 调用、记忆与上下文基础设施、可审计
+模型 effect，以及 Runtime 重启后的消息/checkpoint 恢复。Quick Edit 和 Paper Workflow
+在聊天提交中仍返回 `dispatch_required`，不会把“识别出意图”误报为“已经修改文件”或“已经
+执行论文流水线”。论文领域的 `paper_input.md`、实验完备性审查、Demo 稿、主张—证据账本、
+文献和 LaTeX 属于 M3/M4。
+
 ---
 
 ## Task 1：冻结 M2 协议和安全不变量
@@ -245,4 +271,3 @@ msgpack 类型白名单。依据官方 Persistence 文档，持久 checkpointer 
 - LangGraph Persistence: https://docs.langchain.com/oss/python/langgraph/persistence
 - LangGraph Interrupts: https://docs.langchain.com/oss/python/langgraph/interrupts
 - LangGraph SQLite Saver: https://reference.langchain.com/python/langgraph.checkpoint.sqlite/
-

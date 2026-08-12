@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-08-12
+
+- 新增理工科实验/计算/仿真/系统验证适用范围门禁，空项目、无实验项目和不支持的论文类型不再进入正式流程。
+- 严格校验 Markdown 表头、核心对象数量、typed evidence links、作者确认和补实验逐项覆盖；修复默认实验表列数错误。
+- 锁定外部数据、配置、脚本和模板的 SHA-256；同路径替换会失效依赖阶段，重新锁定可保留不受影响的方法阶段。
+- 分离 Demo 与投稿审计，启用 Demo JSON Schema、水印和定量断言检查，并新增可追溯的 `demo-finalize` 归档流程。
+- 投稿终审新增 submission-profile attestation，绑定输入与所有受审文件哈希；旧报告或审计后修改不再允许交付。
+- 拆分 `artifact_plan` 与最终 `artifact_manifest`，新增文献核验、Discussion、合规声明和主稿装配阶段。
+- 增加阶段内容门禁、有效 PDF/LaTeX 错误检查、账本解析、图表导出哈希、交付清单深校验、状态结构校验和项目级进程锁。
+- 修复技能共享资源、CLI 路径、提示词、许可证归属、Nature Figure 失效引用和 IEEE 模板仓库截图污染。
+
 ## Unreleased — Academic Paper Studio M2 integration
 
 - Sync the Plugin design plan with the independent VS Code Studio implementation.

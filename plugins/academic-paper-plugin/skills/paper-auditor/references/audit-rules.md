@@ -26,8 +26,10 @@ Experiments; an experiment included in the paper must answer a registered questi
 
 Treat any scope expansion as unsupported even when the underlying number is correct.
 
-Submission audit also fails on every Demo marker or Demo manifest. Demo audit permits only explicit
-structure placeholders and fails if any placeholder payload is numeric.
+Submission audit fails on every active Demo marker or unresolved Demo manifest. A finalized Demo
+manifest is archived under `.paper-plugin/history/` and remains audit history. Demo audit permits
+only explicit structure placeholders, requires the watermark to be mounted in `main.tex`, and
+fails if a placeholder payload or result-dependent prose contains a quantitative assertion.
 
 ## Citations
 
@@ -77,6 +79,7 @@ The deterministic artifact manifest uses:
       "source_path": "figures/method.vsdx",
       "source_sha256": "<sha256>",
       "export_paths": ["figures/method.pdf"],
+      "export_sha256": {"figures/method.pdf": "<sha256>"},
       "latex_path": "figures/method.pdf",
       "claim_ids": ["CLM-001"],
       "evidence_ids": ["EVD-001"],
@@ -92,6 +95,10 @@ The deterministic artifact manifest uses:
 Reject a method diagram whose source is not `.vsdx`, a numeric figure whose source is not `.m`,
 any missing source or export, a source hash mismatch, or a LaTeX path that does not select a formal
 export.
+
+Final audit writes a machine-readable submission attestation over the locked input, external-input
+manifest, report, manuscript, bibliography, PDF, log, ledgers, and manifests. Recompute every hash
+at `final_review` and delivery; a Demo-profile or stale attestation can never satisfy either gate.
 
 ## LaTeX
 

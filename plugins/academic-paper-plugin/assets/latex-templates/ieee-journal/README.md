@@ -14,7 +14,7 @@ The files serve these purposes:
 
 - `main.tex`: sanitized IEEE manuscript structure with instructional prose;
 - `ref.bib`: empty bibliography database for verified references;
-- `fig1.png`: example image showing the expected figure location and LaTeX use;
+- a visible LaTeX-only `NON-SUBMISSION PLACEHOLDER` that cannot be mistaken for evidence;
 - `IEEEtran.cls`: IEEE journal document class;
 - `IEEEtran_test.bst`: bibliography style supplied with the source template.
 

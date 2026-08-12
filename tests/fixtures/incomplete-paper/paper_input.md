@@ -99,6 +99,7 @@ locked_hash: null
 
 | recommendation_id | 等级 | 决策 | 映射实验 | 理由 |
 | --- | --- | --- | --- | --- |
+| EXPREC-MIN-001 | minimum | accepted | EXP-MAIN-001 | 完成支撑主要贡献的预登记主实验 |
 
 # 15. 输入冲突与作者确认记录
 

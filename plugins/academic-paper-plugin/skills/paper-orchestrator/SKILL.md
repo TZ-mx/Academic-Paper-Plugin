@@ -16,19 +16,23 @@ advancing a paper lifecycle.
 ## Start gate
 
 1. Locate the paper root.
-2. Run:
+2. Resolve this plugin's root from the current `SKILL.md` location, then run the controller by its
+   absolute path. Do not resolve `../../scripts` from the paper project's working directory.
 
 ```powershell
-python ../../scripts/paper_plugin.py doctor <paper-root>
-python ../../scripts/paper_plugin.py validate <paper-root> --profile draft
-python ../../scripts/paper_plugin.py status <paper-root>
+python "<resolved-plugin-root>/scripts/paper_plugin.py" doctor <paper-root> --stage planning
+python "<resolved-plugin-root>/scripts/paper_plugin.py" validate <paper-root> --profile draft
+python "<resolved-plugin-root>/scripts/paper_plugin.py" status <paper-root>
 ```
 
 3. Confirm that `paper_input.md` has `input_status: "locked"` and its canonical hash matches
    `locked_hash`.
 4. If the file is missing or unlocked, call `paper-intake`.
-5. If readiness review is missing, call `experiment-readiness-review`.
-6. If a command reports a hard gate, stop the affected stage and return the exact missing list.
+5. Before readiness, confirm scope eligibility: the project must be an empirical, computational,
+   simulation, systems, hardware, or hybrid STEM study with reproducible validation. Stop as
+   unsupported for humanities, essays, commentary, pure reviews, or theory without validation.
+6. If readiness review or its author decisions are missing, call `experiment-readiness-review`.
+7. If a command reports a hard gate, stop the affected stage and return the exact missing list.
 
 Never use chat history as the run-state source.
 
@@ -44,8 +48,8 @@ author must replace the complete template directory with the venue's official pa
 LaTeX drafting or compilation can pass. Do not search for, approximate, or synthesize a venue
 template.
 
-Treat the bundled `fig1.png` and its caption as instructional content. Replace or remove them
-before final review, and never treat the image as a result artifact.
+Treat the bundled LaTeX `NON-SUBMISSION PLACEHOLDER` as instructional content. Replace the complete
+figure environment before final review and never treat it as a result artifact.
 
 ## Controller priority
 
@@ -61,8 +65,9 @@ Use bundled specialists:
 - `experiment-readiness-review` for contribution-to-experiment coverage and author-confirmed
   supplement experiments;
 - `nature-writing` for section argument and drafting;
-- `scientific-writing` for scientific clarity and reporting discipline;
-- `nature-citation` for claim-targeted candidate discovery;
+- `nature-citation` only when the author explicitly selects Nature/CNS source restrictions;
+  otherwise use domain- and venue-appropriate publisher/DOI sources and write the same citation
+  ledger contract;
 - `nature-polishing` for final academic language and LaTeX layout refinement;
 - `nature-figure` only for scientific visual evidence planning that does not conflict with the
   MATLAB and Visio boundaries;
@@ -75,16 +80,22 @@ Do not draft in reading order. Execute:
 
 ```text
 evidence_ledger
+→ citation_verification
 → claim_ledger
+→ terminology_ledger
 → story
+→ section_contracts
 → figure_plan
 → method
 → experiments
+→ discussion
 → related_work
 → introduction
 → abstract
 → title
 → conclusion
+→ compliance
+→ assembly
 → polish
 → latex_compile
 → independent_review
@@ -96,7 +107,7 @@ evidence_ledger
 Before a stage, read its contract and current upstream artifacts. After it passes, record:
 
 ```powershell
-python ../../scripts/paper_plugin.py advance <paper-root> --stage <stage-id>
+python "<resolved-plugin-root>/scripts/paper_plugin.py" advance <paper-root> --stage <stage-id>
 ```
 
 Never mark a stage passed before its output exists and its gate has been checked.
@@ -123,9 +134,10 @@ When the project is `draft_ready` but not `submission_ready`:
    tables;
 5. run `audit --profile demo`.
 
-After real results arrive, update the matching `EXP-*`, regenerate only dependent stages according
-to `changed_components`, remove every Demo marker, then run `validate --profile submission` and
-`audit --profile submission`.
+After real results arrive, verify the selected raw files and runs, update the matching `EXP-*`,
+review `changed_external_paths` and `changed_components`, then relock. Run `demo-finalize` to archive
+the Demo manifest and watermark without deleting history. Regenerate only dependent stages, then
+run `validate --profile submission` and `audit --profile submission`.
 
 ## Citation gate
 
@@ -166,7 +178,8 @@ semantic specification
 → LaTeX
 ```
 
-Record every VSDX-to-export-to-LaTeX mapping in `artifact_manifest.json`.
+Record planned artifacts in `artifact_plan.json`. Write VSDX-to-export-to-LaTeX hashes only after
+production in the final `artifact_manifest.json`; never mutate the passed planning artifact.
 
 Experimental numeric figures must come from MATLAB source. Result tables must be LaTeX. Image
 generation and Mermaid must never fabricate experimental values.
@@ -174,16 +187,19 @@ generation and Mermaid must never fabricate experimental values.
 ## Review loop
 
 1. Compile LaTeX and retain the log.
-2. Run `paper-auditor`.
-3. Obtain independent reviewer findings.
-4. Correct only identified issues.
+2. Obtain independent reviewer findings with stable finding IDs.
+3. Ask the author to approve an action map for scientific changes. Automatically apply only pure
+   language and layout corrections.
+4. Apply approved corrections; new experiments, changed statistics, or claim scope changes return
+   to intake/readiness.
 5. Recompile and rerun all relevant audits.
 6. Mark `final_review` passed only when no hard blocking issue remains.
 
 ## Resume behavior
 
-Read `.paper-plugin/run_state.json`. Reuse a passed stage only when its recorded inputs and the locked
-input hash are unchanged. When input changes, require revalidation and relocking before continuing.
+Read `.paper-plugin/run_state.json`. Reuse a passed stage only when its recorded inputs, external
+file hashes, canonical outputs, and locked input hash are unchanged. Relocking preserves unaffected
+passed stages and invalidates only stages whose declared components changed.
 
 ## Completion
 

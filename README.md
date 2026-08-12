@@ -115,6 +115,7 @@ flowchart TD
 winget install --id Git.Git -e
 winget install --id Python.Python.3.11 -e
 winget install --id OpenJS.NodeJS.LTS -e
+python -m pip install -r plugins\academic-paper-plugin\requirements.txt
 npm install --global @anthropic-ai/claude-code@2.1.218
 ```
 
@@ -202,8 +203,8 @@ claude plugin install academic-paper-plugin@academic-paper-tools --scope user
 plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
 ```
 
-其中保留 `IEEEtran.cls`、`IEEEtran_test.bst`、空 `ref.bib`、引导性 `main.tex` 和
-`fig1.png` 图片位置示例。`main.tex` 还保留了 IEEE 作者 `\IEEEmembership` 会员信息，
+其中保留 `IEEEtran.cls`、`IEEEtran_test.bst`、空 `ref.bib` 和带醒目
+`NON-SUBMISSION PLACEHOLDER` 的引导性 `main.tex`。`main.tex` 还保留了 IEEE 作者 `\IEEEmembership` 会员信息，
 以及基金与通讯作者、
 单位与联系方式、数据与代码可用性三类 `\thanks` 页脚格式；所有内容均已替换为中性
 占位符，不包含原论文的正文、身份信息、基金信息、实验数值或引用。
@@ -217,8 +218,8 @@ Copy-Item -Recurse `
   D:\papers\my-paper\template
 ```
 
-生成后的入口为 `<paper-root>/template/main.tex`。`fig1.png` 只用于说明图片存放位置和
-LaTeX 引用方式，投稿前必须替换或删除。作者还需要逐项替换 `\author` 和 `\thanks`
+生成后的入口为 `<paper-root>/template/main.tex`。投稿前必须用已验证图表替换完整的
+LaTeX 图占位环境。作者还需要逐项替换 `\author` 和 `\thanks`
 中的方括号占位符；不适用的声明应删除，不能编造内容。
 
 如果目标是其他期刊，用户需要从期刊官方渠道取得完整 LaTeX 模板，并整体替换
@@ -275,6 +276,12 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 Demo 稿只能使用 `TBD: EXP-*` 和 `DEMO_ONLY — NOT FOR SUBMISSION`，禁止任何预测数值、
 模拟误差条、显著性或看似真实的表格。
 
+真实结果全部登记并验证后运行 `demo-finalize`，它会归档而不是删除 Demo 审计历史：
+
+```powershell
+python plugins\academic-paper-plugin\scripts\paper_plugin.py demo-finalize D:\papers\my-paper
+```
+
 读取：
 
 ```text
@@ -288,8 +295,8 @@ D:\papers\my-paper\.paper-plugin\input_validation_report.md
 python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-paper --confirm --profile draft
 ```
 
-锁定会保存规范化哈希和输入快照。此后修改 `paper_input.md` 会使锁失效，必须重新校验和
-确认。
+锁定会保存规范化哈希、输入快照和外部数据/配置/脚本哈希。此后修改输入或同路径替换
+证据文件都会使依赖阶段失效，必须重新校验和确认。
 
 ### 3. 执行完整论文流水线
 
@@ -300,9 +307,10 @@ $paper-orchestrator 从已锁定的 paper_input.md 开始，按证据门禁完�
 流水线固定顺序为：
 
 ```text
-evidence_ledger → claim_ledger → story → figure_plan
-→ method → experiments → related_work → introduction
-→ abstract → title → conclusion → polish → latex_compile
+evidence_ledger → citation_verification → claim_ledger → terminology_ledger → story
+→ section_contracts → figure_plan
+→ method → experiments → discussion → related_work → introduction
+→ abstract → title → conclusion → compliance → assembly → polish → latex_compile
 → independent_review → correction → final_review → delivery
 ```
 
@@ -318,9 +326,11 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py advance D:\papers\m
 
 ```text
 .paper-plugin/evidence_ledger.jsonl
+.paper-plugin/citation_ledger.jsonl
 .paper-plugin/claim_ledger.jsonl
 .paper-plugin/story.md
 .paper-plugin/figure_plan.md
+.paper-plugin/artifact_plan.json
 .paper-plugin/artifact_manifest.json
 .paper-plugin/sections/*.tex
 .paper-plugin/manuscript_pre_review.tex
@@ -330,6 +340,7 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py advance D:\papers\m
 .paper-plugin/manuscript_corrected.tex
 .paper-plugin/correction_report.md
 .paper-plugin/final_audit_report.md
+.paper-plugin/final_audit_attestation.json
 .paper-plugin/delivery_manifest.json
 ```
 

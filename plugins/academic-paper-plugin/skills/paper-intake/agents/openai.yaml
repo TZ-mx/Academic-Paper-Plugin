@@ -1,4 +1,4 @@
 interface:
   display_name: "Paper Intake"
   short_description: "Standardize research evidence into a locked paper input"
-  default_prompt: "Use -intake to organize my research materials into a validated paper_input.md."
+  default_prompt: "Use $paper-intake to organize my research materials into a validated paper_input.md."

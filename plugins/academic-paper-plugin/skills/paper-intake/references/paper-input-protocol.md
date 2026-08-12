@@ -89,6 +89,7 @@ Experiment status:
 | `running` | Execution still in progress | Prohibited |
 | `failed` | Execution failed | Prohibited |
 | `placeholder` | Planned or layout-only placeholder | Prohibited |
+| `retired` / `excluded` / `superseded` | Preserved historical object outside active scope | Prohibited |
 
 Claim status:
 
@@ -98,6 +99,7 @@ Claim status:
 | `author-claim` | Author judgement awaiting evidence | Verification list only |
 | `placeholder` | Structural placeholder | Prohibited |
 | `missing` | Required information absent | Prohibited |
+| `retired` / `withdrawn` / `superseded` | Preserved historical claim outside active scope | Prohibited |
 
 ## Path and evidence rules
 
@@ -108,14 +110,23 @@ Claim status:
 - Do not interpret names such as `latest`, `best`, or `final2` as evidence of version precedence.
 - When multiple versions exist, record the selected version and retired versions explicitly.
 - Retain content hashes in downstream ledgers and manifests.
+- At lock time, write `.paper-plugin/external_input_manifest.json` with normalized path, object,
+  field, size, and SHA-256. Recompute it on status, advance, audit, and relock.
+- Reject directories in fields that require config, raw-result, script, template-entry, or source
+  files. Resolve `..` and symlinks before deciding whether a path is external.
 
 ## Conflict and confirmation rules
 
 Create `CONFLICT-*` whenever sources disagree. Record both sources, affected objects, current status,
 the author-selected value, reason, and confirmation time. Unresolved conflicts block locking.
 
-Author confirmation must cover the semantic content, not merely file creation. Record it in the
-confirmation table before invoking `lock --confirm`.
+Author confirmation must cover the semantic content and the exact diff, not merely file creation.
+Record `CONFIRM-*`, confirmer, time, and scope in the confirmation table before invoking
+`lock --confirm`. Silence and the CLI boolean alone are not confirmation evidence.
+
+Unknowns must record the stage by which they must be resolved. Submission requires every unknown
+affecting venue, template, method, experiment, claim, compliance, or delivery to be resolved or
+covered by an explicit author waiver.
 
 ## Validation outputs
 

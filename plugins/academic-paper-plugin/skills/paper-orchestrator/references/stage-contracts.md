@@ -29,21 +29,27 @@ The deterministic controller requires these canonical outputs:
 | Stage | Canonical output |
 | --- | --- |
 | `evidence_ledger` | `.paper-plugin/evidence_ledger.jsonl` |
+| `citation_verification` | `.paper-plugin/citation_ledger.jsonl` |
 | `claim_ledger` | `.paper-plugin/claim_ledger.jsonl` |
+| `terminology_ledger` | `.paper-plugin/terminology_ledger.json` |
 | `story` | `.paper-plugin/story.md` |
-| `figure_plan` | `.paper-plugin/figure_plan.md`, `.paper-plugin/artifact_manifest.json` |
+| `section_contracts` | `.paper-plugin/section_contracts.json` |
+| `figure_plan` | `.paper-plugin/figure_plan.md`, `.paper-plugin/artifact_plan.json` |
 | `method` | `.paper-plugin/sections/method.tex` |
 | `experiments` | `.paper-plugin/sections/experiments.tex` |
+| `discussion` | `.paper-plugin/sections/discussion.tex` |
 | `related_work` | `.paper-plugin/sections/related_work.tex` |
 | `introduction` | `.paper-plugin/sections/introduction.tex` |
 | `abstract` | `.paper-plugin/sections/abstract.tex` |
 | `title` | `.paper-plugin/sections/title.tex` |
 | `conclusion` | `.paper-plugin/sections/conclusion.tex` |
+| `compliance` | `.paper-plugin/sections/compliance.tex` |
+| `assembly` | `.paper-plugin/manuscript_assembled.tex` |
 | `polish` | `.paper-plugin/manuscript_pre_review.tex` |
 | `latex_compile` | `.paper-plugin/builds/pre_review/main.pdf`, `.paper-plugin/builds/pre_review/main.log` |
 | `independent_review` | `.paper-plugin/independent_review_report.md` |
 | `correction` | `.paper-plugin/manuscript_corrected.tex`, `.paper-plugin/correction_report.md` |
-| `final_review` | `.paper-plugin/final_audit_report.md` with result `pass`, final `main.tex`, `ref.bib`, `main.pdf`, `main.log` |
+| `final_review` | `.paper-plugin/final_audit_report.md`, `.paper-plugin/final_audit_attestation.json`, final `main.tex`, `ref.bib`, `main.pdf`, `main.log` |
 | `delivery` | `.paper-plugin/delivery_manifest.json` |
 
 `advance` hashes all canonical outputs. If a passed output is later changed or removed, that stage
@@ -70,6 +76,20 @@ Output: `.paper-plugin/claim_ledger.jsonl`.
 
 Gate: every formal claim has evidence, scope, allowed sections, and prohibited extensions.
 
+### citation_verification
+
+Input: citation seeds and literature-dependent claims.
+
+Output: `.paper-plugin/citation_ledger.jsonl` and verified BibTeX candidates.
+
+Gate: every novelty, gap, comparison, and background claim has a claim-specific support grade,
+verification URL, date, metadata hash, and stable citation ID before claim/story planning.
+
+### terminology_ledger
+
+Output: `.paper-plugin/terminology_ledger.json`. Gate: every method, dataset, metric, abbreviation,
+symbol, and unit has one canonical form and no unresolved collision.
+
 ## Planning stages
 
 ### story
@@ -78,9 +98,15 @@ Output: a problem-gap-method-evidence-conclusion chain and final contribution ca
 
 Gate: no contribution exceeds its verified claims.
 
+### section_contracts
+
+Output: `.paper-plugin/section_contracts.json`. Gate: the venue-aware section list, source objects,
+allowed claim IDs, required figures/tables, Demo behavior, and completion criteria are explicit.
+
 ### figure_plan
 
-Output: `.paper-plugin/artifact_manifest.json` and figure/table plan.
+Output: `.paper-plugin/artifact_plan.json` and figure/table plan. This planning artifact is immutable
+after the stage passes; production writes a separate final `artifact_manifest.json`.
 
 Assign:
 
@@ -91,7 +117,9 @@ Assign:
 
 Gate: each planned artifact has source, destination, evidence links, and review method.
 
-Every `artifacts` entry in `artifact_manifest.json` must contain:
+Every `artifacts` entry in `artifact_plan.json` must contain planned kind, linked evidence/claims,
+source policy, target exports, and review method. Actual source/export hashes belong only to
+`artifact_manifest.json` after production.
 
 - `artifact_id`;
 - `kind`, including `method_diagram`, `numeric_figure`, or `latex_table`;
@@ -102,7 +130,8 @@ Every `artifacts` entry in `artifact_manifest.json` must contain:
 - evidence and claim IDs;
 - generating tool and version.
 
-A `method_diagram` source must be `.vsdx`. A `numeric_figure` source must be a MATLAB `.m` file.
+A final `method_diagram` source must be `.vsdx`. A final `numeric_figure` source must be a MATLAB
+`.m` file.
 
 ## Writing stages
 
@@ -128,6 +157,12 @@ Input: actual method and results.
 
 Gate: each citation is verified and supports a specific sentence.
 
+### discussion
+
+Input: verified results, limitations, deviations from the analysis plan, and scope constraints.
+
+Gate: interpretation introduces no new quantitative result or unsupported generalization.
+
 ### introduction
 
 Input: final gap, contribution set, and verified evidence.
@@ -145,6 +180,20 @@ Gate: every quantitative abstract statement maps to a verified claim.
 Input: complete manuscript.
 
 Gate: language editing introduces no new fact, number, citation, or scope.
+
+### compliance
+
+Output: venue-aware Data/Code Availability, ethics, conflicts of interest, author contributions,
+and supplement declarations. Gate: every applicable declaration is present and every unavailable
+item is explicit.
+
+### assembly
+
+Input: versioned section sources, official template, bibliography, and final artifact manifest.
+
+Output: `.paper-plugin/manuscript_assembled.tex`, the single derived build input. Section files
+remain canonical; correction patches them and assembly regenerates the manuscript. Do not maintain
+parallel monolithic source truths.
 
 ## Verification and delivery stages
 
@@ -188,4 +237,5 @@ Output:
 - manifests;
 - final audit.
 
-Gate: artifact manifest contains every delivered file and content hash.
+Gate: delivery manifest enumerates every delivered file, kind, origin, and content hash and all
+hashes match the current bytes.

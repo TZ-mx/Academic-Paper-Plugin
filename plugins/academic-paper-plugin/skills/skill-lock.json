@@ -4,11 +4,11 @@
   "skills": [
     {
       "name": "experiment-readiness-review",
-      "version": "0.2.3",
+      "version": "0.3.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "cce8b4a0f5619dcf09b3eebc6fd64c3879a67681c9943322106a7789ad20bc84"
+      "sha256": "d86b317440eb82a388b8f6c0306b5d58a3ceb34f7ffcbe0de51d556a101e6398"
     },
     {
       "name": "nature-citation",
@@ -24,7 +24,7 @@
       "source": "https://github.com/Yuan1z0825/nature-skills",
       "license": "Apache-2.0",
       "file_count": 17,
-      "sha256": "0f8b4291a47afd3f311f3123ab0d40b15cd098aae1a2c77f124a2f28502acf51"
+      "sha256": "a32f1a787b2eff676ce81cdf83ec0ee1a6c0a50a4e06c8873f555f10318b2a34"
     },
     {
       "name": "nature-polishing",
@@ -56,7 +56,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "0945c2fadc3ae26a754ed18f3484b74091da674a08f65da253c90dfb4ee8f53f"
+      "sha256": "56e8a86a5515ba5d6554653ae5c987502d52224d8c4bf7babc5eb332f792bdec"
     },
     {
       "name": "paper-intake",
@@ -64,7 +64,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "92ad44de27142d472f826f69e0d0288c97ab640426570901263f236f1b8bea0e"
+      "sha256": "266a29db647549a4b87955278cac20db942eeb08cc7dd565819ee0788c4fef55"
     },
     {
       "name": "paper-orchestrator",
@@ -72,7 +72,7 @@
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "7e7681ea123ff59d4cd22b82a845c65f5cc0e921e4a1dc7962c992d0d5a89abc"
+      "sha256": "13447929482135aaa6d6bf7ac3d3c856e87e44310dd4309ccc15873877ef450e"
     },
     {
       "name": "scientific-writing",

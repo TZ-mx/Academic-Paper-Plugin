@@ -40,19 +40,21 @@ main.log
 If a venue build system uses other filenames, the orchestrator must create these canonical final
 artifacts or explicitly normalize the project before final audit.
 
-## Deterministic preflight
+## Final deterministic audit
 
 Run:
 
 ```powershell
-python ../../scripts/paper_plugin.py audit <paper-root> --profile submission
+python "<resolved-plugin-root>/scripts/paper_plugin.py" audit <paper-root> --profile submission
 ```
 
-Treat a nonzero result as a hard block. Continue reviewer analysis only to produce a more complete
-problem list; do not relabel the project as passed.
+Run this command only after independent reviewer findings and author-approved corrections have
+been recorded. Treat a nonzero result as a hard block; do not relabel the project as passed.
 
-For a marked structure draft, run `audit --profile demo`. Demo pass means only that placeholders
-are explicit and contain no fabricated numbers; it never means submission readiness.
+Resolve `<resolved-plugin-root>` from this `SKILL.md` location. For a marked structure draft, run
+`audit --profile demo`; it writes `demo_audit_report.md`, never the formal report. Demo pass means
+only that placeholders are explicit and contain no fabricated numbers; it never means submission
+readiness or permission to advance `final_review`.
 
 ## Audit passes
 
@@ -63,8 +65,9 @@ are explicit and contain no fabricated numbers; it never means submission readin
 - Map every quantitative value to `EXP-*`, `MET-*`, a raw result path, and a table or figure source.
 - Reject broader wording than the registered scope permits.
 - Reject formal use of `author-claim`, `running`, `failed`, `placeholder`, or `missing`.
-- Reject every `TBD: EXP-*`, `DEMO_ONLY`, `[[DEMO`, `\DemoPlaceholder`, numeric placeholder,
-  watermark, and Demo manifest from a submission artifact.
+- Reject every active `TBD: EXP-*`, `DEMO_ONLY`, `[[DEMO`, `\DemoPlaceholder`, numeric placeholder,
+  watermark, and unresolved Demo manifest from a submission artifact. Preserve archived Demo
+  history after `demo-finalize`.
 
 ### 2. Method and experiment closure
 
@@ -115,6 +118,10 @@ Write `.paper-plugin/final_audit_report.md` with:
 - minimal correction required;
 - stage that must be rerun.
 
+The deterministic controller also writes `final_audit_attestation.json` containing the submission
+profile, locked input hash, auditor version, and SHA-256 of every reviewed canonical file. Any file
+change invalidates `final_review` and delivery.
+
 Use severity:
 
 - `critical`: fabricated or unverifiable evidence, corrupted source, or invalid final artifact;
@@ -123,7 +130,9 @@ Use severity:
 
 ## Reviewer-corrector separation
 
-Return findings to a separate correction step. After corrections:
+Run the independent reviewer before the final deterministic audit. Give every finding a stable ID
+and affected `CLM-*`, `EXP-*`, citation, artifact, and file IDs. Return findings to a separate
+author-approved correction step. After corrections:
 
 1. rerun deterministic audit;
 2. recompile LaTeX;

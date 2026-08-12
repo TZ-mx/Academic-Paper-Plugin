@@ -112,6 +112,14 @@ $runtimeScripts = @(
     Get-ChildItem -LiteralPath (Join-Path $pluginRoot "scripts") -File |
         Where-Object { $_.Name -match "^paper_.*\.py$" }
 )
+$requirementsPath = Join-Path $pluginRoot "requirements.txt"
+if (-not (Test-Path -LiteralPath $requirementsPath -PathType Leaf)) {
+    throw "Missing Python requirements: $requirementsPath"
+}
+& python -c "from importlib.metadata import version; print(version('jsonschema'))"
+if ($LASTEXITCODE -ne 0) {
+    throw "Missing required Python dependency: jsonschema. Install requirements.txt first."
+}
 if (
     $runtimeScripts.Count -ne 1 -or
     $runtimeScripts[0].Name -ne "paper_plugin.py"

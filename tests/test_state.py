@@ -170,6 +170,41 @@ class RunStateTests(unittest.TestCase):
         self.assertEqual("stale", refreshed["stages"]["experiments"]["status"])
         self.assertEqual("pending", refreshed["stages"]["abstract"]["status"])
 
+    def test_same_path_result_replacement_invalidates_and_relock_preserves_method(self) -> None:
+        module = load_module()
+        state = self._lock_and_initialize(module)
+        method_path = self.paper_root / ".paper-plugin" / "sections" / "method.tex"
+        method_path.parent.mkdir(parents=True, exist_ok=True)
+        method_path.write_text("Verified method section.\n", encoding="utf-8")
+        state["stages"]["method"]["status"] = "passed"
+        state["stages"]["method"]["output_hash"] = module._stage_output_hash(
+            self.paper_root,
+            "method",
+        )
+        module._write_json(self.paper_root / ".paper-plugin" / "run_state.json", state)
+        result_path = self.paper_root / "results" / "main.json"
+        result_path.write_text('{"macro_f1": 0.99}\n', encoding="utf-8")
+
+        stale = module.get_run_status(self.paper_root)
+
+        self.assertTrue(stale["input_changed"])
+        self.assertIn("results/main.json", stale["changed_external_paths"])
+        self.assertEqual("passed", stale["stages"]["method"]["status"])
+
+        locked_hash = module.lock_paper_input(
+            self.paper_root / "paper_input.md",
+            confirmed=True,
+            profile="submission",
+        )
+        merged = module.initialize_or_merge_run_state(
+            self.paper_root,
+            locked_hash,
+            profile="submission",
+        )
+
+        self.assertEqual("passed", merged["stages"]["method"]["status"])
+        self.assertIn("experiments", merged["changed_components"])
+
 
 if __name__ == "__main__":
     unittest.main()

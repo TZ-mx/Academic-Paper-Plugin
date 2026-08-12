@@ -1,4 +1,4 @@
 interface:
   display_name: "Paper Auditor"
   short_description: "Independently audit evidence citations figures and LaTeX"
-  default_prompt: "Use -auditor to independently audit this paper project before delivery."
+  default_prompt: "Use $paper-auditor to independently audit this paper project before delivery."

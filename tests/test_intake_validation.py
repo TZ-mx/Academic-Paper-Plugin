@@ -137,6 +137,39 @@ class PaperInputParsingTests(unittest.TestCase):
             self.assertEqual("pass", payload["status"])
             self.assertIn("# paper_input.md 输入校验报告", markdown_path.read_text(encoding="utf-8"))
 
+    def test_submission_rejects_empty_empirical_registries(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+            input_path = paper_root / "paper_input.md"
+            prefixes = ("| MTH-", "| CONTRIB-", "| MET-", "| EXP-", "| CLM-", "| CONFIRM-")
+            lines = input_path.read_text(encoding="utf-8").splitlines()
+            input_path.write_text(
+                "\n".join(line for line in lines if not line.startswith(prefixes)) + "\n",
+                encoding="utf-8",
+            )
+
+            report = module.validate_paper_input(
+                module.parse_paper_input(input_path),
+                paper_root,
+                profile="submission",
+            )
+            codes = {issue.code for issue in report.issues}
+
+            self.assertTrue(report.blocked)
+            self.assertIn("INPUT_EMPIRICAL_OBJECT_MISSING", codes)
+            self.assertIn("INPUT_AUTHOR_CONFIRMATION_MISSING", codes)
+
+    def test_unsupported_nonexperimental_paper_type_is_rejected(self) -> None:
+        module = load_module()
+        document = module.parse_paper_input(VALID_ROOT / "paper_input.md")
+        document.metadata["paper_type"] = "humanities"
+
+        report = module.validate_paper_input(document, VALID_ROOT, profile="submission")
+
+        self.assertIn("INPUT_SCOPE_UNSUPPORTED", {issue.code for issue in report.issues})
+
 
 if __name__ == "__main__":
     unittest.main()

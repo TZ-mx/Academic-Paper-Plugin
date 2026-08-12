@@ -78,6 +78,22 @@ class DoctorAndAuditTests(unittest.TestCase):
                 {issue.code for issue in issues},
             )
 
+    def test_empty_demo_manifest_is_rejected_by_runtime_schema(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory) / "paper"
+            shutil.copytree(VALID_ROOT, paper_root)
+            state_root = paper_root / ".paper-plugin"
+            state_root.mkdir(exist_ok=True)
+            (state_root / "demo_manifest.json").write_text("{}\n", encoding="utf-8")
+
+            issues = module.audit_demo_manifest(paper_root)
+
+            self.assertIn(
+                "DEMO_MANIFEST_SCHEMA_INVALID",
+                {issue.code for issue in issues},
+            )
+
     def test_plugin_cli_is_the_only_runtime_entrypoint(self) -> None:
         scripts_root = MODULE_PATH.parent
 

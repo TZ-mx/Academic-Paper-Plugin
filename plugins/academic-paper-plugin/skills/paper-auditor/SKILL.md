@@ -1,6 +1,6 @@
 ---
 name: paper-auditor
-description: Independently audit an academic paper project for unsupported claims, untraceable numbers, unverified citations, method-experiment gaps, terminology drift, missing MATLAB or editable Visio sources, artifact mismatches, and LaTeX failures. Use before final delivery, after manuscript corrections, or whenever the user asks for an evidence, consistency, citation, figure, or pre-submission audit.
+description: Independently audit an academic paper project for unsupported claims, untraceable numbers, unverified citations, method-experiment gaps, terminology drift, missing MATLAB or editable method figure sources, artifact mismatches, and LaTeX failures. Use before final delivery, after manuscript corrections, or whenever the user asks for an evidence, consistency, citation, figure, or pre-submission audit.
 ---
 
 # Paper Auditor
@@ -24,7 +24,7 @@ Read:
 - `.paper-plugin/section_contracts.json`;
 - `.paper-plugin/artifact_manifest.json`;
 - `.paper-plugin/independent_review_report.md`;
-- LaTeX sources, `ref.bib`, build log, figures, VSDX, MATLAB scripts, and raw results.
+- LaTeX sources, `ref.bib`, build log, figure exports, editable TikZ or VSDX sources, MATLAB scripts, and raw results.
 
 If an expected artifact does not exist, report it as missing. Do not reconstruct it during audit.
 
@@ -87,9 +87,9 @@ readiness or permission to advance `final_review`.
 ### 4. Figure and table integrity
 
 - Compare numeric figure and table values with raw evidence.
-- Require MATLAB source for every experimental numeric figure.
-- Require editable VSDX for every formal method diagram.
-- Confirm exported PDF/SVG/PNG maps to the correct VSDX revision.
+- Require a MATLAB source for each experimental figure and trace any plotted numbers or images to the source run.
+- Verify Method figure structure with [method-system-figure](../method-system-figure/SKILL.md). Check the panel and heading order, tensor producers and consumers, and training and inference routes.
+- Confirm the formal exports map to the audited TikZ or VSDX sources and that the tables and labels are readable in the compiled paper.
 - Confirm captions, panel labels, units, legends, and manuscript references agree.
 
 ### 5. LaTeX and presentation

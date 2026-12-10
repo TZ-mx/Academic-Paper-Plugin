@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import shutil
@@ -6,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -115,6 +117,24 @@ class DoctorAndAuditTests(unittest.TestCase):
             self.assertIsInstance(item.required, bool)
             self.assertTrue(item.details)
 
+    def test_doctor_requires_only_the_selected_figure_backend(self) -> None:
+        module = load_module()
+
+        with (
+            patch.object(module, "_command_details", return_value=(False, "unavailable")),
+            patch.object(module, "_detect_visio", return_value=(False, "unavailable")),
+            patch.object(module, "_detect_visio_plugin", return_value=(False, "unavailable")),
+        ):
+            for stage, backend, required in (
+                ("figure_plan", "tikz", {"python"}),
+                ("method", "tikz", {"python", "latex"}),
+                ("method", "visio", {"python", "visio", "visio_plugin"}),
+                ("experiments", "tikz", {"python", "matlab"}),
+            ):
+                with self.subTest(stage=stage, backend=backend):
+                    report = module.run_doctor(None, stage, backend)
+                    self.assertEqual(required, {item.name for item in report.items if item.required})
+
     def test_audit_detects_untraceable_abstract_number_and_missing_matlab(self) -> None:
         module = load_module()
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -204,8 +224,56 @@ class DoctorAndAuditTests(unittest.TestCase):
             report = module.audit_project(paper_root, profile="submission")
             codes = {issue.code for issue in report.issues}
 
-            self.assertIn("AUDIT_VISIO_SOURCE_INVALID", codes)
+            self.assertIn("AUDIT_METHOD_SOURCE_INVALID", codes)
             self.assertIn("AUDIT_MATLAB_SOURCE_INVALID", codes)
+
+    def test_artifact_audit_accepts_editable_method_matlab_and_latex_sources(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            paper_root = Path(temporary_directory)
+            state_root = paper_root / ".paper-plugin"
+            state_root.mkdir()
+            artifacts = []
+            for artifact_id, kind, source, export in (
+                ("FIG-TIKZ", "method_diagram", "figures/method.tex", "figures/method.pdf"),
+                ("FIG-VISIO", "method_diagram", "figures/architecture.vsdx", "figures/architecture.pdf"),
+                ("FIG-SCENE", "qualitative_figure", "matlabcode/scene.m", "figures/scene.pdf"),
+                ("FIG-NUMERIC", "numeric_figure", "matlabcode/results.m", "figures/results.pdf"),
+                ("TABLE-RESULT", "latex_table", "tables/results.tex", None),
+            ):
+                source_path = paper_root / source
+                source_path.parent.mkdir(parents=True, exist_ok=True)
+                source_path.write_text(artifact_id, encoding="utf-8")
+                artifact = {
+                    "artifact_id": artifact_id,
+                    "kind": kind,
+                    "source_path": source,
+                    "source_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
+                    "latex_path": export or source,
+                }
+                if export is not None:
+                    export_path = paper_root / export
+                    export_path.write_bytes(b"verified export")
+                    artifact["export_paths"] = [export]
+                    artifact["export_sha256"] = {
+                        export: hashlib.sha256(export_path.read_bytes()).hexdigest()
+                    }
+                artifacts.append(artifact)
+            manifest = state_root / "artifact_manifest.json"
+            manifest.write_text(json.dumps({"artifacts": artifacts}), encoding="utf-8")
+            self.assertEqual([], module._audit_artifact_manifest(paper_root))
+
+            scene = artifacts[2]
+            scene["source_path"] = "matlabcode/other.m"
+            (paper_root / scene["source_path"]).write_text("FIG-SCENE", encoding="utf-8")
+            table = artifacts[4]
+            table["latex_path"] = "figures/method.pdf"
+            manifest.write_text(json.dumps({"artifacts": artifacts}), encoding="utf-8")
+            codes = {issue.code for issue in module._audit_artifact_manifest(paper_root)}
+            self.assertEqual(
+                {"AUDIT_MATLAB_SOURCE_NAME_MISMATCH", "AUDIT_ARTIFACT_LATEX_MAPPING_INVALID"},
+                codes,
+            )
 
     def test_audit_detects_undefined_latex_references(self) -> None:
         module = load_module()

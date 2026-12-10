@@ -64,13 +64,14 @@ Use bundled specialists:
 
 - `experiment-readiness-review` for contribution-to-experiment coverage and author-confirmed
   supplement experiments;
+- [method-system-figure](../method-system-figure/SKILL.md) for the code-grounded overview and
+  optional detail figure that determine the Method headings;
 - `nature-writing` for section argument and drafting;
 - `nature-citation` only when the author explicitly selects Nature/CNS source restrictions;
   otherwise use domain- and venue-appropriate publisher/DOI sources and write the same citation
   ledger contract;
 - `nature-polishing` for final academic language and LaTeX layout refinement;
-- `nature-figure` only for scientific visual evidence planning that does not conflict with the
-  MATLAB and Visio boundaries;
+- `nature-figure` for scientific visual evidence planning within the MATLAB output requirement;
 - `nature-reviewer` as one reviewer perspective;
 - `paper-auditor` as the final independent evidence and artifact gate.
 
@@ -115,8 +116,10 @@ Never mark a stage passed before its output exists and its gate has been checked
 ## Evidence and writing
 
 - Build evidence and claim ledgers before choosing contributions.
-- Write Method from verified method modules, dimensions, code paths, and formula basis.
-- Write Experiments from registered experiments and raw evidence.
+- Draw and review the Method figures from verified method modules, dimensions, code paths, or
+  author-approved procedures. Then draft Method in the panel and module order.
+- Write Experiments from registered experiments and raw evidence in protocol, result, and
+  interpretation order. Follow [the Section IV rules](../song-paper/references/experiment-and-figure-rules.md).
 - Search Related Work only after the actual method and results are stable.
 - Write Introduction after the gap, contribution, and evidence chain is stable.
 - Write Abstract, Title, and Conclusion last.
@@ -153,36 +156,21 @@ Use `CSEED-*` only as search seeds. For each candidate:
 
 Do not cite a paper merely because its title sounds relevant.
 
-## Figure mode resolution
+## Figures and tables
 
-Resolve method-figure reference mode once before drawing:
+Use `method-system-figure` during `figure_plan` to trace the data flow, choose one overview or an
+overview plus a detail figure, and record the panel and module names. Use the current project's
+editable backend or the author's choice. Before drawing, run `doctor <paper-root> --stage method --method-backend tikz`
+for TikZ or use `--method-backend visio` for Visio, using the controller path above. Compile or
+export the editable figures and review them before drafting Method. Keep the same notation and
+order in the figure, captions, and subsection headings.
 
-- use an available host image-generation model only when that capability exists;
-- use Mermaid when the host has no image-generation model and Mermaid was selected;
-- use a user-provided reference when that mode was selected.
+Plan experimental figures and tables around the comparison each study needs. Generate numeric,
+scene, and qualitative figures with MATLAB and build compact tables in LaTeX. Use the selected
+study order and verified results when writing the prose.
 
-Do not switch mode silently after execution failure.
-
-The final editable method figure must be produced by the separately installed
-Visio Scientific Illustrator plugin:
-
-```text
-semantic specification
-→ composition reference
-→ Visio Designer
-→ Visio Drawer
-→ Visio Reviewer
-→ Visio Corrector
-→ VSDX
-→ PDF/SVG/PNG
-→ LaTeX
-```
-
-Record planned artifacts in `artifact_plan.json`. Write VSDX-to-export-to-LaTeX hashes only after
-production in the final `artifact_manifest.json`; never mutate the passed planning artifact.
-
-Experimental numeric figures must come from MATLAB source. Result tables must be LaTeX. Image
-generation and Mermaid must never fabricate experimental values.
+Record planned artifacts and evidence links in `artifact_plan.json`. Add source and export
+hashes and the LaTeX mapping to `artifact_manifest.json` after production.
 
 ## Review loop
 
@@ -208,8 +196,8 @@ Deliver:
 - `paper_input.md`;
 - LaTeX source and `ref.bib`;
 - final PDF and compilation log;
-- MATLAB source for every numeric result figure;
-- VSDX and exported method figures;
+- MATLAB source for every experimental figure;
+- editable TikZ or Visio sources and exported Method figures;
 - ledgers and artifact manifest;
 - final independent audit report.
 

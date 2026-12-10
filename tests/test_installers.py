@@ -65,12 +65,16 @@ class InstallerTests(unittest.TestCase):
                 encoding="utf-8",
             )
             fake_codex = temporary_root / "fake-codex.ps1"
+            manifest_path = (
+                REPO_ROOT / "plugins" / "academic-paper-plugin" / ".codex-plugin" / "plugin.json"
+            )
+            plugin_version = json.loads(manifest_path.read_text(encoding="utf-8"))["version"]
             plugin_payload = json.dumps(
                 {
                     "installed": [
                         {
                             "pluginId": "academic-paper-plugin@academic-paper-tools",
-                            "version": "0.3.0",
+                            "version": plugin_version,
                             "enabled": True,
                         }
                     ]

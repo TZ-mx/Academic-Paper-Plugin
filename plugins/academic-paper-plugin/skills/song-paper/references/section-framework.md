@@ -33,18 +33,9 @@ Use `nature-writing` or `scientific-writing` for prose generation, but keep the 
 
 ## Method
 
-The method section is the core of the paper.
+Before drafting Method, use [method-system-figure](../../method-system-figure/SKILL.md) to construct the overview from the active code or verified procedure and render it at manuscript width. Add a detail figure only where one stage needs room for its internal flow, such as a two-stage network. A prose-only edit can use the existing figure.
 
-Required order:
-
-1. Start with an overview paragraph that states the full pipeline, input, output, and design motivation.
-2. Create an overall framework figure before writing detailed subsections.
-3. Make each module in the framework figure correspond to one method subsection.
-4. Write subsections in the same order as the pipeline.
-5. Add additional figures only when they clarify signal processing, model architecture, data flow, or algorithm logic.
-6. Use pseudocode for complex algorithms, especially the paper's innovation points.
-
-The overview figure should be planned as Mermaid first when the structure is still being refined. Export it to PNG for insertion into the paper when the user approves the structure.
+Open with the task, the system input and output, and the overview. In the reading order of the diagram, use the panel titles as subsection headings and the numbered module titles as subheadings. Keep operation labels short in the panels and use the matched prose to explain the details. The number of headings follows the method.
 
 For each method subsection:
 
@@ -60,31 +51,12 @@ Method writing style:
 - Describe implementation at the manuscript level, not at the project-file level. Mention signal types, synchronization rules, tensor shapes, sampling rates, model modules, losses, and hyperparameters when they affect reproducibility; avoid internal file names such as raw CSV names unless the file format itself is scientifically necessary.
 - Keep each paragraph to one job: task definition, representation construction, model mechanism, training objective, or implementation detail. Split mixed paragraphs instead of adding long explanatory clauses.
 - Prefer compact "purpose -> input/output -> mechanism -> equation/key parameter -> role in validation" ordering for each module. Do not repeat information already made clear by the figure caption.
-- When a subsection uses small technical subpoints, make them correspond to real operations in the pipeline rather than rhetorical categories. Counts in prose must match the actual number of modules or steps.
+- Keep the figure's numbered headings aligned with real operations in the pipeline. Use pseudocode when it makes a complex or iterative method easier to reproduce.
 - Use figures to anchor the structure, but let the text explain principles, implementation choices, and why the design supports the paper's claims.
 
 ## Experiments
 
-Use this default section order:
-
-1. Experiment setup.
-2. Dataset description.
-3. Evaluation metrics.
-4. Performance comparison with similar methods.
-5. Ablation study.
-6. Robustness/generalization analysis.
-7. Parameter/sensitivity/complexity analysis when relevant.
-8. Limitations and discussion when the venue or paper logic benefits from it.
-
-Each experiment subsection must follow this local pattern:
-
-1. Briefly describe how the experiment is conducted.
-2. State the dataset, compared methods, settings, and evaluation metrics.
-3. Analyze the experimental results.
-4. Explain the likely reason behind the observed results.
-5. End with a short conclusion that connects back to the paper's claim.
-
-The experiment setup should include the real scenario figure supplied by the user. Describe the collection scene, device placement, participants/objects, signal type, collection protocol, and preprocessing only from provided facts.
+Use [the experiment rules](experiment-and-figure-rules.md) to choose the study order and result forms. Open with setup, verified dataset coverage, key settings, and metric definitions. Write each study as protocol, result, and grounded interpretation. Integrate matched qualitative evidence with the same study's quantitative results. Keep the prose concise and connect each comparison to the method or claim it tests.
 
 ## Limitations and Conclusion
 

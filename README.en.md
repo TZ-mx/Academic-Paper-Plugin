@@ -9,9 +9,9 @@ code, visual assets, method specifications, and venue constraints into a standar
 > Continue without intervention when evidence is sufficient; otherwise stop and report the exact
 > missing or conflicting inputs.
 
-It bundles eleven Skills, including experiment-readiness review, lifecycle orchestration, independent audit, scientific writing,
-Nature-style writing, citation verification, polishing, figures, and review. Visio Scientific
-Illustrator remains a separately installed plugin.
+It bundles twelve skills, including a code-grounded method diagram workflow, experiment-readiness
+review, lifecycle orchestration, independent audit, scientific writing, and citation verification.
+Visio Scientific Illustrator is installed separately when Visio is selected.
 
 ## Requirements
 
@@ -27,9 +27,8 @@ Full manuscript production additionally requires:
 
 - TeX Live; IEEE journal projects may use the bundled template, while other venues require the
   author to provide the official LaTeX template
-- MATLAB and the toolboxes explicitly required by the project's plotting scripts
-- Microsoft Visio desktop
-- [TZ-mx/Visio-Illustrator](https://github.com/TZ-mx/Visio-Illustrator)
+- MATLAB and the required toolboxes for experiment figures, including scene and qualitative plates
+- For the Visio backend, Microsoft Visio desktop and [TZ-mx/Visio-Illustrator](https://github.com/TZ-mx/Visio-Illustrator)
 
 Missing capabilities are hard workflow gates. The plugin does not replace MATLAB plots with
 invented graphics, rasterize an editable diagram requirement, or claim that LaTeX passed without
@@ -185,13 +184,20 @@ evidence, claim, citation, terminology, section, artifact, and independent-revie
 The submission audit also writes `final_audit_attestation.json`; `final_review` and delivery
 recompute every attested file hash and reject stale or Demo-profile reports.
 
-## Figure policy
+## Method and experiments
 
-GPT Image may create a composition reference only when the host exposes image generation.
-Mermaid may be selected when no image model exists, or the author may provide a reference image.
-The selected mode never changes silently. The formal editable method figure must be rebuilt and
-reviewed in Visio, saved as VSDX, exported to PDF/SVG/PNG, and mapped into LaTeX. Numeric result
-figures must be generated from real results by MATLAB.
+Use [method-system-figure](plugins/academic-paper-plugin/skills/method-system-figure/SKILL.md)
+to draw the system overview from code or verified procedures before drafting Method. Give stages
+titles, arrange numbered modules with short operation labels, and label the tensors or weights
+carried by the arrows. Add a detail figure when a stage's architecture or training paths need
+room. The panel and module titles become the Method headings. Keep editable TikZ or Visio
+sources and review the export at its final manuscript size.
+
+Present each experiment as protocol, result, and interpretation. Use compact LaTeX tables for
+exact comparisons and select plots for trends, matrices, or changes from a reference. Present
+matched qualitative examples with the quantitative results from the same protocol. Generate
+all experiment figures with MATLAB, keeping same-basename source scripts and a consistent
+[style](plugins/academic-paper-plugin/skills/song-paper/assets/paper_figure_style.m).
 
 ## Verification and release
 

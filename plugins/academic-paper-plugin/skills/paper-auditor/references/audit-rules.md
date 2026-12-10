@@ -53,19 +53,22 @@ needed for the cited sentence.
 For numeric artifacts, compare source values, ordering, units, rounding, error bars, statistical
 annotations, legend, caption, and正文 interpretation.
 
-Require one MATLAB source mapping per experimental numeric figure.
+Require one MATLAB source mapping per experimental figure. For qualitative comparisons, verify
+sample IDs, method order, protocol and rendering across rows. Check table precision, metric
+direction and layout in the rendered manuscript.
 
 For method diagrams, require:
 
 ```text
-semantic specification
-→ reference artifact
-→ VSDX revision
+verified workflow and heading map
+→ editable TikZ or VSDX revision
 → exported PDF/SVG/PNG
 → LaTeX figure path
 ```
 
-Check Visio editability, stable semantic IDs, connector attachment, exact labels, and revision hash.
+Check label and heading agreement, connector endpoints and direction, editability, and the source
+and export hashes. For TikZ, inspect the editable nodes and paths and confirm that the PDF builds
+from the figure source, shared style and assets. For Visio, check the native shapes and connectors.
 
 The deterministic artifact manifest uses:
 
@@ -76,7 +79,7 @@ The deterministic artifact manifest uses:
     {
       "artifact_id": "FIG-METHOD-001",
       "kind": "method_diagram",
-      "source_path": "figures/method.vsdx",
+      "source_path": "figures/method.tex",
       "source_sha256": "<sha256>",
       "export_paths": ["figures/method.pdf"],
       "export_sha256": {"figures/method.pdf": "<sha256>"},
@@ -84,7 +87,7 @@ The deterministic artifact manifest uses:
       "claim_ids": ["CLM-001"],
       "evidence_ids": ["EVD-001"],
       "tool": {
-        "name": "Visio Scientific Illustrator",
+        "name": "TikZ",
         "version": "<installed-version>"
       }
     }
@@ -92,9 +95,10 @@ The deterministic artifact manifest uses:
 }
 ```
 
-Reject a method diagram whose source is not `.vsdx`, a numeric figure whose source is not `.m`,
-any missing source or export, a source hash mismatch, or a LaTeX path that does not select a formal
-export.
+Method diagrams use editable `.tex` or `.vsdx` sources. Register MATLAB outputs as
+`numeric_figure` or `qualitative_figure`, both with a same-basename `.m` entry point. A
+`latex_table` points to its `.tex` source and the corresponding LaTeX input. Missing files,
+hash mismatches, and LaTeX paths outside the formal artifact's mappings are audit errors.
 
 Final audit writes a machine-readable submission attestation over the locked input, external-input
 manifest, report, manuscript, bibliography, PDF, log, ledgers, and manifests. Recompute every hash

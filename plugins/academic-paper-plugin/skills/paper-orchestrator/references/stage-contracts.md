@@ -108,44 +108,40 @@ allowed claim IDs, required figures/tables, Demo behavior, and completion criter
 Output: `.paper-plugin/artifact_plan.json` and figure/table plan. This planning artifact is immutable
 after the stage passes; production writes a separate final `artifact_manifest.json`.
 
-Assign:
+Use `method-system-figure` to map the verified inputs, operations, outputs, and heading order.
+Plan a readable overview, plus one detail figure when the method needs it. Select TikZ or Visio
+according to the paper's sources and the author's requirements. Plan the experimental figures and
+tables according to the comparisons described in the Section IV rules.
 
-- method diagrams to editable Visio;
-- numeric experiment figures to MATLAB;
-- result tables to LaTeX;
-- composition reference to the selected image, Mermaid, or user-reference mode.
+Gate: assign each planned artifact an `artifact_id`, `kind`, source policy, destination, evidence
+and claim links, and review method. Use `method_diagram`, `numeric_figure`,
+`qualitative_figure` (including setup or scene plates), or `latex_table`.
 
-Gate: each planned artifact has source, destination, evidence links, and review method.
-
-Every `artifacts` entry in `artifact_plan.json` must contain planned kind, linked evidence/claims,
-source policy, target exports, and review method. Actual source/export hashes belong only to
-`artifact_manifest.json` after production.
-
-- `artifact_id`;
-- `kind`, including `method_diagram`, `numeric_figure`, or `latex_table`;
-- `source_path`;
-- `source_sha256`;
-- `export_paths`;
-- `latex_path`;
-- evidence and claim IDs;
-- generating tool and version.
-
-A final `method_diagram` source must be `.vsdx`. A final `numeric_figure` source must be a MATLAB
-`.m` file.
+The final manifest maps the actual `source_path` and its hash, `export_paths` and their hashes,
+`latex_path`, and the generating tool and version. Use `.tex` (TikZ) or `.vsdx` for Method
+figures and a same-basename `.m` entry point for experimental figures. Keep result tables in
+LaTeX and record their source and inclusion path.
 
 ## Writing stages
 
 ### method
 
-Input: story, method registry, terminology, formulas, and figure plan.
+Input: story, method registry, terminology, formulas, and figure plan. Render and review the
+Method figure or figure pair before drafting the section.
 
-Gate: every module has purpose, input/output, implementation basis, and validation link.
+Gate: the panel titles and numbered module titles match the prose headings in order. Each
+cross-stage artifact has a named source and consumer. Each module has a purpose, input and output,
+implementation basis, and validation link.
 
 ### experiments
 
-Input: evidence and claim ledgers.
+Input: evidence and claim ledgers and the Section IV rules. Present setup, dataset, and metrics
+before study-specific protocol, results, and interpretation. Pair qualitative comparisons with
+the quantitative study that uses the same protocol.
 
-Gate: no unverified status or undocumented value enters prose, table, or figure.
+Gate: the text and artifacts agree on data, splits, method order, aggregation and precision. Each
+experimental figure has a reproducible MATLAB source. Tables are readable at the venue's width.
+Use verified values and assets.
 
 In Demo mode, incomplete experiments may appear only as `TBD: EXP-*` structure placeholders. No
 numeric cell, plotted point, error bar, significance mark, or quantitative conclusion may be
@@ -232,7 +228,7 @@ Output:
 - `ref.bib`;
 - raw-to-figure mappings;
 - MATLAB scripts;
-- VSDX and exports;
+- editable TikZ or Visio sources and their exports;
 - ledgers;
 - manifests;
 - final audit.

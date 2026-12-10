@@ -18,7 +18,8 @@ Academic Paper Plugin 是同时适配 Codex 与 Claude Code 的证据门禁式�
 - 校验原始结果路径、实验状态、主张—证据关系、未知项和禁止推断规则。
 - 由作者明确确认后锁定输入；输入发生变化时自动使后续状态失效。
 - 按证据账本 → 主张账本 → 故事线 → 图表 → 正文 → 引用 → 审计顺序执行。
-- 检查数值溯源、引用真实性、MATLAB 图源、Visio 可编辑源、LaTeX 编译和全文一致性。
+- 根据代码先绘制方法系统图，再按阶段和模块组织方法章。
+- 检查数值溯源、引用真实性、MATLAB 图源、可编辑方法图源、LaTeX 编译和全文一致性。
 - 将长任务状态写入 `.paper-plugin/run_state.json`，不依赖聊天上下文恢复。
 
 ## Academic Paper Studio（VS Code 长期形态）
@@ -43,7 +44,7 @@ Studio 不要求用户安装 Codex 或 Claude Code，但它仍复用本仓库定
 第一阶段两种形态可以独立安装在同一台学生电脑上；API Key、模型配置和项目数据分别保存在
 各自的本地边界内，不会因为安装插件就共享明文凭据。
 
-插件内置 11 个 Skill：
+插件内置 12 个 Skill：
 
 | Skill | 职责 |
 | --- | --- |
@@ -52,6 +53,7 @@ Studio 不要求用户安装 Codex 或 Claude Code，但它仍复用本仓库定
 | `paper-orchestrator` | 控制完整生命周期、阶段状态和硬门禁 |
 | `paper-auditor` | 独立审计主张、数值、引用、图表和 LaTeX |
 | `song-paper` | 个人论文框架、章节逻辑和专业工具调度 |
+| [`method-system-figure`](plugins/academic-paper-plugin/skills/method-system-figure/SKILL.md) | 从代码或实验步骤绘制方法系统图，并把阶段和模块对应到正文标题 |
 | `nature-writing` | Nature 风格章节结构和论证 |
 | `scientific-writing` | 科学写作和报告规范 |
 | `nature-citation` | 面向具体主张的文献检索与引用 |
@@ -74,7 +76,8 @@ flowchart TD
     C -->|作者确认| E["锁定输入快照与哈希"]
     E --> F["证据账本与主张账本"]
     F --> G["贡献点、故事线与图表规划"]
-    G --> H["Method 与 Experiments"]
+    G --> G1["先绘制方法系统图，按需要展开细节"]
+    G1 --> H["按图写 Method，按证据写 Experiments"]
     H --> I["验证文献并写 Related Work"]
     I --> J["Introduction"]
     J --> K["Abstract、Title 与 Conclusion"]
@@ -100,12 +103,11 @@ flowchart TD
 完整论文流程还需要按任务安装：
 
 - TeX Live，用于 LaTeX 编译、交叉引用和最终 PDF 检查。
-- MATLAB 及论文绘图代码实际依赖的工具箱，用于所有实验数值图。
-- Microsoft Visio 桌面版和独立的 Visio Scientific Illustrator 插件，用于可编辑方法图。
+- MATLAB 及脚本所需工具箱，用于实验图，包括实景和定性对照。
+- TikZ 由 TeX Live 编译。选择 Visio 时，使用 Microsoft Visio 桌面版和独立的 Visio Scientific Illustrator 插件。
 - IEEE 期刊可以直接使用插件内置模板；其他期刊需要作者提供官方 LaTeX 模板。
 
-这些能力是独立门禁。缺少 MATLAB 时不会伪造数值图，缺少 Visio 时不会把位图冒充可编辑
-源文件，缺少 LaTeX 编译器时不会宣称最终排版通过。
+各阶段检查所选工具和源文件。方法图使用可编辑源，实验图使用可复现的 MATLAB 源，最终排版以实际 LaTeX 编译为准。
 
 ### 安装前置软件
 
@@ -364,21 +366,24 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 - 锁定的 `paper_input.md`；
 - 规范路径 `main.tex`、`ref.bib`、`main.pdf` 和 `main.log`；
 - 证据、主张、引用和术语账本；
-- 所有实验数值图的 MATLAB 源码；
-- 方法图 VSDX、导出文件和 LaTeX 映射；
+- 所有实验图的 MATLAB 源码和素材映射；
+- 方法图的 TikZ 或 VSDX 源码、导出文件和 LaTeX 映射；
 - `.paper-plugin/independent_review_report.md` 和最终独立审计报告。
 
-## 图像模式
+## 方法章和实验章
 
-方法图先形成语义规格，再选择一种构图参考模式：
+第 III 章采用系统概述图与按需展开的细节图。先读实际运行的代码或核实过的实验流程，按
+阶段、编号模块和简写步骤绘制系统图。箭头标清数据、监督和权重的来源与去向。能清晰用一图
+表达时用一图，需要展开训练或网络时再加细节图。正文依次使用图中阶段和模块的名称。
 
-1. Codex 宿主确实提供图像生成能力时，可用 GPT Image 生成构图参考；
-2. 没有生图能力且作者明确选择 Mermaid 时，用 Mermaid 表达结构；
-3. 作者也可以上传手绘图、现有图或场景照片作为参考。
+```text
+$method-system-figure 根据我的实验代码绘制系统概述图，再按图组织第 III 章。
+```
 
-模式一旦选择，不会在失败后静默切换。GPT Image、Mermaid 和用户图片都只是构图参考；
-正式可编辑方法图由 Visio Scientific Illustrator 重建、审查、修正并保存为 VSDX。实验
-数值图只能由 MATLAB 从真实结果生成，表格由 LaTeX 生成。
+第 IV 章的每项实验依次写设置、结果和原因分析。精确对照用简洁的 LaTeX 表格，跨条件结果
+可用标注热力图，敏感性用折线图，消融可用横向变化图。同协议的定性对照和数值结果放在一起。
+实验图由 MATLAB 生成并保留同名 `.m` 入口，使用低饱和配色、对齐的标签和可读的坐标。
+可直接复用 [MATLAB 样式](plugins/academic-paper-plugin/skills/song-paper/assets/paper_figure_style.m)。
 
 ## 硬门禁
 
@@ -390,7 +395,7 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 - 冲突项没有作者决定；
 - 引用元数据不能通过 DOI、出版社或合法学术数据库验证；
 - 图表数值无法回溯到原始结果和指标定义；
-- 数值图缺少 MATLAB 源，方法图缺少 VSDX 源；
+- 实验图缺少 MATLAB 源、方法图缺少可编辑 TikZ 或 Visio 源、图表导出与稿件引用不匹配；
 - LaTeX 存在编译错误、缺图、未定义引用或未定义文献；
 - Abstract 的数量化结论不能回溯到 `CLM-*`、`EXP-*` 和 `MET-*`；
 - 最终独立 Reviewer 尚未通过。

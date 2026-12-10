@@ -6,19 +6,16 @@ Use `song-paper` as the dispatcher. Specialist skills and tools should be called
 
 - Title, abstract, introduction: call `nature-writing`; enforce the user's abstract/introduction chain from `section-framework.md`.
 - Related work: call `nature-writing` or `scientific-writing`; enforce the user's taxonomy-first related-work structure and final gap paragraph.
-- Method prose: call `nature-writing` or `scientific-writing`; enforce the overview-figure-first, module-by-module structure.
-- Experiment prose: call `nature-writing` or `scientific-writing`; enforce the required experiment subsection pattern.
+- Before drafting new Method prose, use [method-system-figure](../../method-system-figure/SKILL.md) to draw and review the overview and decide whether a detail figure is needed. Draft prose with `nature-writing` or `scientific-writing` using the diagram's headings.
+- Experiment prose: call `nature-writing` or `scientific-writing` with the protocol, result, and interpretation sequence in [the experiment rules](experiment-and-figure-rules.md).
 - Limitations and conclusion: call `nature-writing` or `scientific-writing`; avoid new unvalidated claims.
 - Polishing or Chinese-to-English academic rewriting: call `nature-polishing` when available, then audit against `song-paper` consistency rules.
 
 ## Figure and Visualization Tasks
 
-- Method framework diagram: draft with Mermaid first. Use Mermaid when the purpose is pipeline logic, module order, or subsection alignment.
-- Method architecture details: use GPT Image, Mermaid, or a user-supplied image only as the explicitly selected composition reference; use `nature-figure` only for evidence and layout planning when useful; rebuild the final figure as editable VSDX with the separately installed Visio Scientific Illustrator plugin.
-- Experimental result figures: write Matlab code in `matlabcode`; run Matlab locally when available; export final figures into the project's figure folder.
+- Method diagrams: use `method-system-figure` and the appropriate editable backend. Compile TikZ in the paper project or use the separately installed Visio workflow when Visio is selected.
+- Experimental figures: generate with MATLAB and retain the `.m` entry points and asset mappings. Run MATLAB to verify final exports, including scene and qualitative plates.
 - Result tables: generate LaTeX tables directly.
-- Do not use `generate-image`, `scientific-schematics`, or AI bitmap generation for experimental result plots.
-- Do not insert a Mermaid or AI-generated method reference directly as the final editable source when Visio delivery is required.
 
 ## Citation Tasks
 

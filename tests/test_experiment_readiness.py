@@ -114,6 +114,8 @@ class ExperimentReadinessTests(unittest.TestCase):
         )
 
     def test_minimum_deferred_blocks_only_submission(self) -> None:
+        self.document.tables["supplement_backlog"][0]["决策"] = "deferred"
+        self.document.tables["supplement_backlog"][0]["映射实验"] = "无"
         self._write_backlog(
             [
                 {

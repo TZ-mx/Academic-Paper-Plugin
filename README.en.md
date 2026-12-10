@@ -9,9 +9,9 @@ code, visual assets, method specifications, and venue constraints into a standar
 > Continue without intervention when evidence is sufficient; otherwise stop and report the exact
 > missing or conflicting inputs.
 
-It bundles eleven Skills, including experiment-readiness review, lifecycle orchestration, independent audit, scientific writing,
-Nature-style writing, citation verification, polishing, figures, and review. Visio Scientific
-Illustrator remains a separately installed plugin.
+It bundles twelve skills, including a code-grounded method diagram workflow, experiment-readiness
+review, lifecycle orchestration, independent audit, scientific writing, and citation verification.
+Visio Scientific Illustrator is installed separately when Visio is selected.
 
 ## Requirements
 
@@ -27,9 +27,8 @@ Full manuscript production additionally requires:
 
 - TeX Live; IEEE journal projects may use the bundled template, while other venues require the
   author to provide the official LaTeX template
-- MATLAB and the toolboxes explicitly required by the project's plotting scripts
-- Microsoft Visio desktop
-- [TZ-mx/Visio-Illustrator](https://github.com/TZ-mx/Visio-Illustrator)
+- MATLAB and the required toolboxes for experiment figures, including scene and qualitative plates
+- For the Visio backend, Microsoft Visio desktop and [TZ-mx/Visio-Illustrator](https://github.com/TZ-mx/Visio-Illustrator)
 
 Missing capabilities are hard workflow gates. The plugin does not replace MATLAB plots with
 invented graphics, rasterize an editable diagram requirement, or claim that LaTeX passed without
@@ -41,6 +40,7 @@ compiling it.
 winget install --id Git.Git -e
 winget install --id Python.Python.3.11 -e
 winget install --id OpenJS.NodeJS.LTS -e
+python -m pip install -r plugins\academic-paper-plugin\requirements.txt
 npm install --global @anthropic-ai/claude-code@2.1.218
 ```
 
@@ -104,8 +104,8 @@ The sanitized IEEE journal template is included at:
 plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
 ```
 
-It contains `IEEEtran.cls`, `IEEEtran_test.bst`, an empty `ref.bib`, an instructional `main.tex`,
-and `fig1.png` as an image-placement example. The `main.tex` file also preserves
+It contains `IEEEtran.cls`, `IEEEtran_test.bst`, an empty `ref.bib`, and an instructional
+`main.tex` with a visible `NON-SUBMISSION PLACEHOLDER`. The `main.tex` file also preserves
 `\IEEEmembership` markers and three sanitized `\thanks` footnote patterns covering funding and
 correspondence, affiliation and contact details, and data and code availability. It contains no
 manuscript body, personal identity, actual funding information, experimental values, or citations
@@ -120,8 +120,8 @@ Copy-Item -Recurse `
   D:\papers\my-paper\template
 ```
 
-The working entry point is `<paper-root>/template/main.tex`. Replace or remove `fig1.png` before
-submission because it is only an instructional asset. Replace every bracketed placeholder in
+The working entry point is `<paper-root>/template/main.tex`. Replace the complete LaTeX figure
+placeholder with a verified artifact before submission. Replace every bracketed placeholder in
 `\author` and `\thanks`; delete an inapplicable statement instead of inventing content.
 
 For any other venue, the author must obtain the official template and replace the complete
@@ -150,6 +150,8 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-p
 Run `experiment-readiness-review` before locking. Accepted recommendations map to registered
 `EXP-*` items. While results are incomplete, `demo-init` creates a zero-numeric-placeholder
 structure draft; use `audit --profile demo`. A Demo pass never means submission readiness.
+After every active experiment has real verified evidence, run `demo-finalize` to archive the Demo
+manifest and watermark before submission validation.
 
 Run the lifecycle:
 
@@ -172,20 +174,30 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 ```
 
 Each `advance` command requires the stage's canonical output and records its aggregate SHA-256.
-Changing or deleting a passed output makes that stage `stale` and resets every downstream stage to
-`pending`.
+Changing a canonical output or a same-path raw data, config, script, or template file invalidates
+the dependent stages. Relocking preserves passed stages whose declared inputs and outputs did not
+change.
 
 Final audit uses canonical files `main.tex`, `ref.bib`, `main.pdf`, and `main.log`, plus the
 evidence, claim, citation, terminology, section, artifact, and independent-review records under
 `.paper-plugin`.
+The submission audit also writes `final_audit_attestation.json`; `final_review` and delivery
+recompute every attested file hash and reject stale or Demo-profile reports.
 
-## Figure policy
+## Method and experiments
 
-GPT Image may create a composition reference only when the host exposes image generation.
-Mermaid may be selected when no image model exists, or the author may provide a reference image.
-The selected mode never changes silently. The formal editable method figure must be rebuilt and
-reviewed in Visio, saved as VSDX, exported to PDF/SVG/PNG, and mapped into LaTeX. Numeric result
-figures must be generated from real results by MATLAB.
+Use [method-system-figure](plugins/academic-paper-plugin/skills/method-system-figure/SKILL.md)
+to draw the system overview from code or verified procedures before drafting Method. Give stages
+titles, arrange numbered modules with short operation labels, and label the tensors or weights
+carried by the arrows. Add a detail figure when a stage's architecture or training paths need
+room. The panel and module titles become the Method headings. Keep editable TikZ or Visio
+sources and review the export at its final manuscript size.
+
+Present each experiment as protocol, result, and interpretation. Use compact LaTeX tables for
+exact comparisons and select plots for trends, matrices, or changes from a reference. Present
+matched qualitative examples with the quantitative results from the same protocol. Generate
+all experiment figures with MATLAB, keeping same-basename source scripts and a consistent
+[style](plugins/academic-paper-plugin/skills/song-paper/assets/paper_figure_style.m).
 
 ## Verification and release
 

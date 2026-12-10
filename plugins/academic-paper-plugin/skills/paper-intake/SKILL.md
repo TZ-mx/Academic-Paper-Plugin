@@ -25,10 +25,11 @@ revising, validating, or locking `paper_input.md`.
 If no input exists, initialize it with:
 
 ```powershell
-python ../../scripts/paper_plugin.py init <paper-root>
+python "<resolved-plugin-root>/scripts/paper_plugin.py" init <paper-root>
 ```
 
-Resolve the script path relative to this Skill directory when necessary.
+Resolve `<resolved-plugin-root>` from this `SKILL.md` location before invoking the command. Never
+interpret `../../scripts` from the paper project's current working directory.
 
 ## Resolve the LaTeX template
 
@@ -40,10 +41,17 @@ The bundled IEEE journal template is stored at
 - Record `<paper-root>/template/main.tex` as the template entry point in `paper_input.md`.
 - For a non-IEEE venue, do not adapt the bundled IEEE class. The author must obtain the venue's official LaTeX package and replace the complete `<paper-root>/template/` directory.
 
-The bundled `fig1.png` is only a placement and `\includegraphics` example. It is not scientific
-evidence and must be replaced or removed before submission.
+The bundled template uses a LaTeX-only `NON-SUBMISSION PLACEHOLDER`; replace the complete figure
+environment with a verified artifact before submission.
 
 ## Intake workflow
+
+### 0. Confirm supported scope
+
+Classify the validation mode as empirical, computational, simulation, systems, hardware, or hybrid.
+Require reproducible data, code, runs, or measurements capable of testing at least one formal
+claim. Mark humanities, essays, commentary, pure reviews, and theory without validation as
+unsupported and stop before creating experimental objects.
 
 ### 1. Inventory
 
@@ -119,7 +127,7 @@ For each formal claim:
 Run:
 
 ```powershell
-python ../../scripts/paper_plugin.py validate <paper-root> --profile planning
+python "<resolved-plugin-root>/scripts/paper_plugin.py" validate <paper-root> --profile planning
 ```
 
 Read both:
@@ -149,6 +157,8 @@ Show a compact confirmation summary containing:
 - unresolved unknowns and their impact;
 - explicit no-inference rules;
 - external absolute paths and portability warnings.
+- the semantic diff from the previous snapshot and hashes of every selected raw data, config,
+  script, template, and external file.
 
 Do not interpret silence as confirmation.
 
@@ -157,11 +167,13 @@ Do not interpret silence as confirmation.
 Only after explicit author confirmation, run:
 
 ```powershell
-python ../../scripts/paper_plugin.py lock <paper-root> --confirm --profile draft
+python "<resolved-plugin-root>/scripts/paper_plugin.py" lock <paper-root> --confirm --profile draft
 ```
 
-The command writes the canonical hash, input snapshot, validation report, and initial run state.
-Any later modification invalidates the lock and downstream stages.
+The command writes the canonical hash, input snapshot, external-input hash manifest, validation
+report, and initial run state. A later same-path file replacement invalidates its dependent stages.
+Relocking must preserve passed stages whose declared input components and canonical outputs are
+unchanged.
 
 ## Hard boundaries
 

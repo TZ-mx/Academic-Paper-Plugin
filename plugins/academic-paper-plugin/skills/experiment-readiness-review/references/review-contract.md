@@ -6,15 +6,15 @@
 - 贡献、主张、方法、指标和实验登记
 - 作者提供的成本、算力、数据与时间限制
 
-## 四个产物的写入顺序
+## 原子提交顺序
 
-1. 写 `experiment_gap_matrix.json` 的语义内容。
-2. 写面向作者的 `experiment_readiness_review.md`。
-3. 请求作者逐项确认，并把接受项登记为 `EXP-*`。
-4. 更新 `paper_input.md` 的实验、未知项、审查与待补实验章节。
-5. 计算最终 `paper_input.md` 规范哈希。
-6. 用该哈希写 `supplement_experiment_backlog.json` 与 gap matrix。
-7. 运行确定性校验。
+1. 生成只读 proposal gap matrix 与面向作者的 proposal report。
+2. 请求作者逐项确认，并把接受项登记为 `EXP-*`；记录拒绝、替代证据或主张收缩。
+3. 完成总确认后，一次性更新 `paper_input.md` 的实验、未知项、审查、待补实验和确认章节。
+4. 计算一次最终规范哈希；此后不得再追加确认行或修改语义内容。
+5. 用同一哈希原子写最终 gap matrix、final decision report 和
+   `supplement_experiment_backlog.json`。
+6. 运行确定性校验。任一写入失败不得留下混合版本。
 
 ## 等级
 
@@ -30,6 +30,10 @@
 - `accepted`：必须映射已登记 `EXP-*`。
 - `deferred`：保留理由与后续计划。
 - `rejected`：保留作者理由和对主张范围的影响。
+- `resolved_by_scope_reduction`：撤回或缩小相关主张/贡献后重算缺口；不能只改决定标签。
+
+每条最终决定必须包含决定人、时间、作者理由、成本、验收条件、影响的贡献/主张、
+scope delta、替代组和 `supersedes`。Markdown 只投影 canonical backlog；两者不一致时阻断。
 
 ## 零虚构边界
 

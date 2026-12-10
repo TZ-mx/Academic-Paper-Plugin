@@ -25,6 +25,7 @@ $expectedSkills = @(
     "paper-intake",
     "paper-orchestrator",
     "paper-auditor",
+    "method-system-figure",
     "song-paper",
     "nature-writing",
     "scientific-writing",
@@ -71,7 +72,8 @@ if (
 }
 if (
     $claudeMarketplace.name -ne $marketplace.name -or
-    $claudeMarketplace.plugins[0].source -ne "./plugins/academic-paper-plugin"
+    $claudeMarketplace.plugins[0].source -ne "./plugins/academic-paper-plugin" -or
+    $claudeMarketplace.plugins[0].version -ne $manifest.version
 ) {
     throw "Claude Code Marketplace identity or source is invalid."
 }
@@ -112,6 +114,14 @@ $runtimeScripts = @(
     Get-ChildItem -LiteralPath (Join-Path $pluginRoot "scripts") -File |
         Where-Object { $_.Name -match "^paper_.*\.py$" }
 )
+$requirementsPath = Join-Path $pluginRoot "requirements.txt"
+if (-not (Test-Path -LiteralPath $requirementsPath -PathType Leaf)) {
+    throw "Missing Python requirements: $requirementsPath"
+}
+& python -c "from importlib.metadata import version; print(version('jsonschema'))"
+if ($LASTEXITCODE -ne 0) {
+    throw "Missing required Python dependency: jsonschema. Install requirements.txt first."
+}
 if (
     $runtimeScripts.Count -ne 1 -or
     $runtimeScripts[0].Name -ne "paper_plugin.py"

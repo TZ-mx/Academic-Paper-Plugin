@@ -18,10 +18,33 @@ Academic Paper Plugin 是同时适配 Codex 与 Claude Code 的证据门禁式�
 - 校验原始结果路径、实验状态、主张—证据关系、未知项和禁止推断规则。
 - 由作者明确确认后锁定输入；输入发生变化时自动使后续状态失效。
 - 按证据账本 → 主张账本 → 故事线 → 图表 → 正文 → 引用 → 审计顺序执行。
-- 检查数值溯源、引用真实性、MATLAB 图源、Visio 可编辑源、LaTeX 编译和全文一致性。
+- 根据代码先绘制方法系统图，再按阶段和模块组织方法章。
+- 检查数值溯源、引用真实性、MATLAB 图源、可编辑方法图源、LaTeX 编译和全文一致性。
 - 将长任务状态写入 `.paper-plugin/run_state.json`，不依赖聊天上下文恢复。
 
-插件内置 11 个 Skill：
+## Academic Paper Studio（VS Code 长期形态）
+
+本仓库的 Codex/Claude Code 插件是最快落地的论文生产工具；`Academic Paper Studio` 是未来
+面向持续对话和长任务的 VS Code 形态。两者共享 `paper_input.md`、实验完备性审查、Demo 安全
+规则和论文领域 Skill，但运行边界不同：
+
+| 形态 | 当前定位 | 状态保存 | 适合场景 |
+|---|---|---|---|
+| Academic Paper Plugin | Codex/Claude Code 的 Skill/Plugin | 项目 `.paper-plugin/` | 直接从实验材料生成和审计论文 |
+| Academic Paper Studio | 本地 VS Code Agent | `.paper-agent/` + global SQLite | 持续聊天、上下文、记忆、模型配置和可恢复任务 |
+
+Studio 的核心代码位于独立仓库
+[TZ-mx/Academic-Paper-Studio](https://github.com/TZ-mx/Academic-Paper-Studio)。当前已完成
+M0–M2 核心底座：本地项目身份、JSONL 对话、Context Manifest、项目记忆、确定性 Auto 路由、
+LangGraph SQLite checkpoint、Run 恢复以及安全编辑事务。Chat 已能通过 Security Host 调用
+已探测模型；Quick Edit 自动补丁、Paper Workflow、`paper_input.md` 领域图、流式恢复 UI、
+文献/LaTeX/Visio 接入和正式 VSIX 仍在后续 M3–M5。
+
+Studio 不要求用户安装 Codex 或 Claude Code，但它仍复用本仓库定义的论文协议和 Skill 语义。
+第一阶段两种形态可以独立安装在同一台学生电脑上；API Key、模型配置和项目数据分别保存在
+各自的本地边界内，不会因为安装插件就共享明文凭据。
+
+插件内置 12 个 Skill：
 
 | Skill | 职责 |
 | --- | --- |
@@ -30,6 +53,7 @@ Academic Paper Plugin 是同时适配 Codex 与 Claude Code 的证据门禁式�
 | `paper-orchestrator` | 控制完整生命周期、阶段状态和硬门禁 |
 | `paper-auditor` | 独立审计主张、数值、引用、图表和 LaTeX |
 | `song-paper` | 个人论文框架、章节逻辑和专业工具调度 |
+| [`method-system-figure`](plugins/academic-paper-plugin/skills/method-system-figure/SKILL.md) | 从代码或实验步骤绘制方法系统图，并把阶段和模块对应到正文标题 |
 | `nature-writing` | Nature 风格章节结构和论证 |
 | `scientific-writing` | 科学写作和报告规范 |
 | `nature-citation` | 面向具体主张的文献检索与引用 |
@@ -52,7 +76,8 @@ flowchart TD
     C -->|作者确认| E["锁定输入快照与哈希"]
     E --> F["证据账本与主张账本"]
     F --> G["贡献点、故事线与图表规划"]
-    G --> H["Method 与 Experiments"]
+    G --> G1["先绘制方法系统图，按需要展开细节"]
+    G1 --> H["按图写 Method，按证据写 Experiments"]
     H --> I["验证文献并写 Related Work"]
     I --> J["Introduction"]
     J --> K["Abstract、Title 与 Conclusion"]
@@ -78,12 +103,11 @@ flowchart TD
 完整论文流程还需要按任务安装：
 
 - TeX Live，用于 LaTeX 编译、交叉引用和最终 PDF 检查。
-- MATLAB 及论文绘图代码实际依赖的工具箱，用于所有实验数值图。
-- Microsoft Visio 桌面版和独立的 Visio Scientific Illustrator 插件，用于可编辑方法图。
+- MATLAB 及脚本所需工具箱，用于实验图，包括实景和定性对照。
+- TikZ 由 TeX Live 编译。选择 Visio 时，使用 Microsoft Visio 桌面版和独立的 Visio Scientific Illustrator 插件。
 - IEEE 期刊可以直接使用插件内置模板；其他期刊需要作者提供官方 LaTeX 模板。
 
-这些能力是独立门禁。缺少 MATLAB 时不会伪造数值图，缺少 Visio 时不会把位图冒充可编辑
-源文件，缺少 LaTeX 编译器时不会宣称最终排版通过。
+各阶段检查所选工具和源文件。方法图使用可编辑源，实验图使用可复现的 MATLAB 源，最终排版以实际 LaTeX 编译为准。
 
 ### 安装前置软件
 
@@ -93,6 +117,7 @@ flowchart TD
 winget install --id Git.Git -e
 winget install --id Python.Python.3.11 -e
 winget install --id OpenJS.NodeJS.LTS -e
+python -m pip install -r plugins\academic-paper-plugin\requirements.txt
 npm install --global @anthropic-ai/claude-code@2.1.218
 ```
 
@@ -180,8 +205,8 @@ claude plugin install academic-paper-plugin@academic-paper-tools --scope user
 plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
 ```
 
-其中保留 `IEEEtran.cls`、`IEEEtran_test.bst`、空 `ref.bib`、引导性 `main.tex` 和
-`fig1.png` 图片位置示例。`main.tex` 还保留了 IEEE 作者 `\IEEEmembership` 会员信息，
+其中保留 `IEEEtran.cls`、`IEEEtran_test.bst`、空 `ref.bib` 和带醒目
+`NON-SUBMISSION PLACEHOLDER` 的引导性 `main.tex`。`main.tex` 还保留了 IEEE 作者 `\IEEEmembership` 会员信息，
 以及基金与通讯作者、
 单位与联系方式、数据与代码可用性三类 `\thanks` 页脚格式；所有内容均已替换为中性
 占位符，不包含原论文的正文、身份信息、基金信息、实验数值或引用。
@@ -195,8 +220,8 @@ Copy-Item -Recurse `
   D:\papers\my-paper\template
 ```
 
-生成后的入口为 `<paper-root>/template/main.tex`。`fig1.png` 只用于说明图片存放位置和
-LaTeX 引用方式，投稿前必须替换或删除。作者还需要逐项替换 `\author` 和 `\thanks`
+生成后的入口为 `<paper-root>/template/main.tex`。投稿前必须用已验证图表替换完整的
+LaTeX 图占位环境。作者还需要逐项替换 `\author` 和 `\thanks`
 中的方括号占位符；不适用的声明应删除，不能编造内容。
 
 如果目标是其他期刊，用户需要从期刊官方渠道取得完整 LaTeX 模板，并整体替换
@@ -253,6 +278,12 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 Demo 稿只能使用 `TBD: EXP-*` 和 `DEMO_ONLY — NOT FOR SUBMISSION`，禁止任何预测数值、
 模拟误差条、显著性或看似真实的表格。
 
+真实结果全部登记并验证后运行 `demo-finalize`，它会归档而不是删除 Demo 审计历史：
+
+```powershell
+python plugins\academic-paper-plugin\scripts\paper_plugin.py demo-finalize D:\papers\my-paper
+```
+
 读取：
 
 ```text
@@ -266,8 +297,8 @@ D:\papers\my-paper\.paper-plugin\input_validation_report.md
 python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-paper --confirm --profile draft
 ```
 
-锁定会保存规范化哈希和输入快照。此后修改 `paper_input.md` 会使锁失效，必须重新校验和
-确认。
+锁定会保存规范化哈希、输入快照和外部数据/配置/脚本哈希。此后修改输入或同路径替换
+证据文件都会使依赖阶段失效，必须重新校验和确认。
 
 ### 3. 执行完整论文流水线
 
@@ -278,9 +309,10 @@ $paper-orchestrator 从已锁定的 paper_input.md 开始，按证据门禁完�
 流水线固定顺序为：
 
 ```text
-evidence_ledger → claim_ledger → story → figure_plan
-→ method → experiments → related_work → introduction
-→ abstract → title → conclusion → polish → latex_compile
+evidence_ledger → citation_verification → claim_ledger → terminology_ledger → story
+→ section_contracts → figure_plan
+→ method → experiments → discussion → related_work → introduction
+→ abstract → title → conclusion → compliance → assembly → polish → latex_compile
 → independent_review → correction → final_review → delivery
 ```
 
@@ -296,9 +328,11 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py advance D:\papers\m
 
 ```text
 .paper-plugin/evidence_ledger.jsonl
+.paper-plugin/citation_ledger.jsonl
 .paper-plugin/claim_ledger.jsonl
 .paper-plugin/story.md
 .paper-plugin/figure_plan.md
+.paper-plugin/artifact_plan.json
 .paper-plugin/artifact_manifest.json
 .paper-plugin/sections/*.tex
 .paper-plugin/manuscript_pre_review.tex
@@ -308,6 +342,7 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py advance D:\papers\m
 .paper-plugin/manuscript_corrected.tex
 .paper-plugin/correction_report.md
 .paper-plugin/final_audit_report.md
+.paper-plugin/final_audit_attestation.json
 .paper-plugin/delivery_manifest.json
 ```
 
@@ -331,21 +366,24 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 - 锁定的 `paper_input.md`；
 - 规范路径 `main.tex`、`ref.bib`、`main.pdf` 和 `main.log`；
 - 证据、主张、引用和术语账本；
-- 所有实验数值图的 MATLAB 源码；
-- 方法图 VSDX、导出文件和 LaTeX 映射；
+- 所有实验图的 MATLAB 源码和素材映射；
+- 方法图的 TikZ 或 VSDX 源码、导出文件和 LaTeX 映射；
 - `.paper-plugin/independent_review_report.md` 和最终独立审计报告。
 
-## 图像模式
+## 方法章和实验章
 
-方法图先形成语义规格，再选择一种构图参考模式：
+第 III 章采用系统概述图与按需展开的细节图。先读实际运行的代码或核实过的实验流程，按
+阶段、编号模块和简写步骤绘制系统图。箭头标清数据、监督和权重的来源与去向。能清晰用一图
+表达时用一图，需要展开训练或网络时再加细节图。正文依次使用图中阶段和模块的名称。
 
-1. Codex 宿主确实提供图像生成能力时，可用 GPT Image 生成构图参考；
-2. 没有生图能力且作者明确选择 Mermaid 时，用 Mermaid 表达结构；
-3. 作者也可以上传手绘图、现有图或场景照片作为参考。
+```text
+$method-system-figure 根据我的实验代码绘制系统概述图，再按图组织第 III 章。
+```
 
-模式一旦选择，不会在失败后静默切换。GPT Image、Mermaid 和用户图片都只是构图参考；
-正式可编辑方法图由 Visio Scientific Illustrator 重建、审查、修正并保存为 VSDX。实验
-数值图只能由 MATLAB 从真实结果生成，表格由 LaTeX 生成。
+第 IV 章的每项实验依次写设置、结果和原因分析。精确对照用简洁的 LaTeX 表格，跨条件结果
+可用标注热力图，敏感性用折线图，消融可用横向变化图。同协议的定性对照和数值结果放在一起。
+实验图由 MATLAB 生成并保留同名 `.m` 入口，使用低饱和配色、对齐的标签和可读的坐标。
+可直接复用 [MATLAB 样式](plugins/academic-paper-plugin/skills/song-paper/assets/paper_figure_style.m)。
 
 ## 硬门禁
 
@@ -357,7 +395,7 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 - 冲突项没有作者决定；
 - 引用元数据不能通过 DOI、出版社或合法学术数据库验证；
 - 图表数值无法回溯到原始结果和指标定义；
-- 数值图缺少 MATLAB 源，方法图缺少 VSDX 源；
+- 实验图缺少 MATLAB 源、方法图缺少可编辑 TikZ 或 Visio 源、图表导出与稿件引用不匹配；
 - LaTeX 存在编译错误、缺图、未定义引用或未定义文献；
 - Abstract 的数量化结论不能回溯到 `CLM-*`、`EXP-*` 和 `MET-*`；
 - 最终独立 Reviewer 尚未通过。

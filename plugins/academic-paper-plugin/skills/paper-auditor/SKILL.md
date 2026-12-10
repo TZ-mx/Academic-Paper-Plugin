@@ -1,6 +1,6 @@
 ---
 name: paper-auditor
-description: Independently audit an academic paper project for unsupported claims, untraceable numbers, unverified citations, method-experiment gaps, terminology drift, missing MATLAB or editable Visio sources, artifact mismatches, and LaTeX failures. Use before final delivery, after manuscript corrections, or whenever the user asks for an evidence, consistency, citation, figure, or pre-submission audit.
+description: Independently audit an academic paper project for unsupported claims, untraceable numbers, unverified citations, method-experiment gaps, terminology drift, missing MATLAB or editable method figure sources, artifact mismatches, and LaTeX failures. Use before final delivery, after manuscript corrections, or whenever the user asks for an evidence, consistency, citation, figure, or pre-submission audit.
 ---
 
 # Paper Auditor
@@ -24,7 +24,7 @@ Read:
 - `.paper-plugin/section_contracts.json`;
 - `.paper-plugin/artifact_manifest.json`;
 - `.paper-plugin/independent_review_report.md`;
-- LaTeX sources, `ref.bib`, build log, figures, VSDX, MATLAB scripts, and raw results.
+- LaTeX sources, `ref.bib`, build log, figure exports, editable TikZ or VSDX sources, MATLAB scripts, and raw results.
 
 If an expected artifact does not exist, report it as missing. Do not reconstruct it during audit.
 
@@ -40,19 +40,21 @@ main.log
 If a venue build system uses other filenames, the orchestrator must create these canonical final
 artifacts or explicitly normalize the project before final audit.
 
-## Deterministic preflight
+## Final deterministic audit
 
 Run:
 
 ```powershell
-python ../../scripts/paper_plugin.py audit <paper-root> --profile submission
+python "<resolved-plugin-root>/scripts/paper_plugin.py" audit <paper-root> --profile submission
 ```
 
-Treat a nonzero result as a hard block. Continue reviewer analysis only to produce a more complete
-problem list; do not relabel the project as passed.
+Run this command only after independent reviewer findings and author-approved corrections have
+been recorded. Treat a nonzero result as a hard block; do not relabel the project as passed.
 
-For a marked structure draft, run `audit --profile demo`. Demo pass means only that placeholders
-are explicit and contain no fabricated numbers; it never means submission readiness.
+Resolve `<resolved-plugin-root>` from this `SKILL.md` location. For a marked structure draft, run
+`audit --profile demo`; it writes `demo_audit_report.md`, never the formal report. Demo pass means
+only that placeholders are explicit and contain no fabricated numbers; it never means submission
+readiness or permission to advance `final_review`.
 
 ## Audit passes
 
@@ -63,8 +65,9 @@ are explicit and contain no fabricated numbers; it never means submission readin
 - Map every quantitative value to `EXP-*`, `MET-*`, a raw result path, and a table or figure source.
 - Reject broader wording than the registered scope permits.
 - Reject formal use of `author-claim`, `running`, `failed`, `placeholder`, or `missing`.
-- Reject every `TBD: EXP-*`, `DEMO_ONLY`, `[[DEMO`, `\DemoPlaceholder`, numeric placeholder,
-  watermark, and Demo manifest from a submission artifact.
+- Reject every active `TBD: EXP-*`, `DEMO_ONLY`, `[[DEMO`, `\DemoPlaceholder`, numeric placeholder,
+  watermark, and unresolved Demo manifest from a submission artifact. Preserve archived Demo
+  history after `demo-finalize`.
 
 ### 2. Method and experiment closure
 
@@ -84,9 +87,9 @@ are explicit and contain no fabricated numbers; it never means submission readin
 ### 4. Figure and table integrity
 
 - Compare numeric figure and table values with raw evidence.
-- Require MATLAB source for every experimental numeric figure.
-- Require editable VSDX for every formal method diagram.
-- Confirm exported PDF/SVG/PNG maps to the correct VSDX revision.
+- Require a MATLAB source for each experimental figure and trace any plotted numbers or images to the source run.
+- Verify Method figure structure with [method-system-figure](../method-system-figure/SKILL.md). Check the panel and heading order, tensor producers and consumers, and training and inference routes.
+- Confirm the formal exports map to the audited TikZ or VSDX sources and that the tables and labels are readable in the compiled paper.
 - Confirm captions, panel labels, units, legends, and manuscript references agree.
 
 ### 5. LaTeX and presentation
@@ -115,6 +118,10 @@ Write `.paper-plugin/final_audit_report.md` with:
 - minimal correction required;
 - stage that must be rerun.
 
+The deterministic controller also writes `final_audit_attestation.json` containing the submission
+profile, locked input hash, auditor version, and SHA-256 of every reviewed canonical file. Any file
+change invalidates `final_review` and delivery.
+
 Use severity:
 
 - `critical`: fabricated or unverifiable evidence, corrupted source, or invalid final artifact;
@@ -123,7 +130,9 @@ Use severity:
 
 ## Reviewer-corrector separation
 
-Return findings to a separate correction step. After corrections:
+Run the independent reviewer before the final deterministic audit. Give every finding a stable ID
+and affected `CLM-*`, `EXP-*`, citation, artifact, and file IDs. Return findings to a separate
+author-approved correction step. After corrections:
 
 1. rerun deterministic audit;
 2. recompile LaTeX;

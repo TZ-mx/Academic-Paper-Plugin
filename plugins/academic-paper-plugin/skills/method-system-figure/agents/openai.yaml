@@ -1,0 +1,4 @@
+interface:
+  display_name: "Method System Figures"
+  short_description: "Draw and verify journal method diagrams"
+  default_prompt: "Use $method-system-figure to draw the method overview from my code and outline Section III around its modules."

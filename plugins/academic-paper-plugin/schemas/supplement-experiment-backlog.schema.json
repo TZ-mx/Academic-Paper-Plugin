@@ -36,6 +36,7 @@
             "pattern": "^EXPREC-[A-Z0-9][A-Z0-9-]*$"
           },
           "level": {
+            "type": "string",
             "enum": [
               "minimum",
               "recommended",
@@ -43,33 +44,48 @@
             ]
           },
           "decision": {
+            "type": "string",
             "enum": [
               "proposed",
               "accepted",
               "deferred",
-              "rejected"
+              "rejected",
+              "resolved_by_scope_reduction"
             ]
           },
           "experiment_id": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "pattern": "^EXP-[A-Z0-9][A-Z0-9-]*$"
           },
           "contribution_ids": {
             "type": "array",
+            "uniqueItems": true,
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^CONTRIB-[A-Z0-9][A-Z0-9-]*$"
             }
           },
           "claim_ids": {
             "type": "array",
+            "uniqueItems": true,
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^CLM-[A-Z0-9][A-Z0-9-]*$"
             }
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "acceptance_criteria": {
+            "type": "string",
+            "minLength": 1
           }
         },
-        "additionalProperties": true
+        "additionalProperties": false
       }
     }
   },

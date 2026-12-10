@@ -19,6 +19,7 @@ EXPECTED_SKILLS = {
     "experiment-readiness-review",
     "paper-orchestrator",
     "paper-auditor",
+    "method-system-figure",
     "song-paper",
     "nature-writing",
     "scientific-writing",
@@ -27,7 +28,7 @@ EXPECTED_SKILLS = {
     "nature-figure",
     "nature-reviewer",
 }
-TEXT_SUFFIXES = {".json", ".md", ".py", ".sty", ".tex", ".yaml", ".yml"}
+TEXT_SUFFIXES = {".json", ".m", ".md", ".py", ".sty", ".tex", ".yaml", ".yml"}
 
 
 def calculate_skill_hash(skill_directory: Path) -> str:
@@ -55,7 +56,6 @@ class PluginPackageTests(unittest.TestCase):
         required_files = {
             "main.tex",
             "ref.bib",
-            "fig1.png",
             "IEEEtran.cls",
             "IEEEtran_test.bst",
             "README.md",
@@ -68,10 +68,7 @@ class PluginPackageTests(unittest.TestCase):
         main_tex = (IEEE_TEMPLATE_ROOT / "main.tex").read_text(encoding="utf-8")
         self.assertLess(len(main_tex), 15_000)
         self.assertIn(r"\documentclass[journal]{IEEEtran}", main_tex)
-        self.assertIn(
-            r"\includegraphics[width=\columnwidth]{fig1}",
-            main_tex,
-        )
+        self.assertIn("NON-SUBMISSION PLACEHOLDER", main_tex)
         self.assertIn(r"\bibliographystyle{IEEEtran_test}", main_tex)
         self.assertIn("Replace this title", main_tex)
         self.assertEqual(3, main_tex.count(r"\thanks{"))
@@ -101,12 +98,9 @@ class PluginPackageTests(unittest.TestCase):
             ),
         )
         self.assertNotRegex(main_tex, r"\b\d+(?:\.\d+)?\\?%")
-        numeric_scan_text = main_tex.replace("fig1", "fig")
-        self.assertNotRegex(numeric_scan_text, r"\d")
-        self.assertEqual(
-            b"\x89PNG\r\n\x1a\n",
-            (IEEE_TEMPLATE_ROOT / "fig1.png").read_bytes()[:8],
-        )
+        self.assertNotRegex(main_tex, r"\d")
+        self.assertIn("NON-SUBMISSION PLACEHOLDER", main_tex)
+        self.assertFalse((IEEE_TEMPLATE_ROOT / "fig1.png").exists())
         self.assertEqual(
             "",
             (IEEE_TEMPLATE_ROOT / "ref.bib").read_text(encoding="utf-8"),
@@ -362,7 +356,7 @@ class PluginPackageTests(unittest.TestCase):
         ):
             self.assertIn(required, orchestrator)
         self.assertIn(
-            "paper_plugin.py audit <paper-root> --profile submission",
+            "paper_plugin.py\" audit <paper-root> --profile submission",
             auditor,
         )
         self.assertIn("fifteen top-level sections", intake)
@@ -371,6 +365,20 @@ class PluginPackageTests(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "LICENSE").is_file())
         self.assertTrue((REPO_ROOT / "THIRD_PARTY_NOTICES.md").is_file())
         self.assertTrue((REPO_ROOT / "licenses" / "APACHE-2.0.txt").is_file())
+        self.assertTrue((PLUGIN_ROOT / "LICENSE").is_file())
+        self.assertTrue((PLUGIN_ROOT / "THIRD_PARTY_NOTICES.md").is_file())
+
+    def test_shared_writing_contracts_and_python_requirements_are_packaged(self) -> None:
+        shared_root = SKILLS_ROOT / "_shared" / "core"
+        for name in (
+            "reader-workflow.md",
+            "paper-type-taxonomy.md",
+            "ethics.md",
+            "terminology-ledger.md",
+        ):
+            self.assertTrue((shared_root / name).is_file())
+        requirements = (PLUGIN_ROOT / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("jsonschema", requirements)
 
 
 if __name__ == "__main__":

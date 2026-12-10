@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0 — 2026-12-10
+
+- 新增 `method-system-figure`。从实现或已核实的实验步骤绘制方法图，按阶段、模块和短步骤组织流程，再由图确定方法章标题。需要时用第二张图展开网络或训练阶段。
+- 更新实验章规则。每项实验按设置、结果、解释组织，定量图、实景和定性对照均由 MATLAB 生成，精确数值用简洁 LaTeX 表格呈现。
+- 内置 TikZ 方法图样式和 MATLAB 低饱和配色。审计支持 TikZ 与 Visio 方法图、MATLAB 定性图和 LaTeX 源表格。
+
+## 0.3.0 — 2026-08-12
+
+- 新增理工科实验/计算/仿真/系统验证适用范围门禁，空项目、无实验项目和不支持的论文类型不再进入正式流程。
+- 严格校验 Markdown 表头、核心对象数量、typed evidence links、作者确认和补实验逐项覆盖；修复默认实验表列数错误。
+- 锁定外部数据、配置、脚本和模板的 SHA-256；同路径替换会失效依赖阶段，重新锁定可保留不受影响的方法阶段。
+- 分离 Demo 与投稿审计，启用 Demo JSON Schema、水印和定量断言检查，并新增可追溯的 `demo-finalize` 归档流程。
+- 投稿终审新增 submission-profile attestation，绑定输入与所有受审文件哈希；旧报告或审计后修改不再允许交付。
+- 拆分 `artifact_plan` 与最终 `artifact_manifest`，新增文献核验、Discussion、合规声明和主稿装配阶段。
+- 增加阶段内容门禁、有效 PDF/LaTeX 错误检查、账本解析、图表导出哈希、交付清单深校验、状态结构校验和项目级进程锁。
+- 修复技能共享资源、CLI 路径、提示词、许可证归属、Nature Figure 失效引用和 IEEE 模板仓库截图污染。
+
+## Unreleased — Academic Paper Studio M2 integration
+
+- Sync the Plugin design plan with the independent VS Code Studio implementation.
+- Document the boundary between the Codex/Claude Code Plugin and the local Studio Agent.
+- Record the implemented M2 core: project identity, local conversations, Context Manifest, memory,
+  deterministic Auto routing, LangGraph SQLite checkpoints, Run recovery and safe edit transactions.
+- Clarify that Quick Edit dispatch, Paper Workflow, streaming recovery UI, literature/LaTeX/Visio
+  integration and VSIX packaging remain future milestones.
+
 ## 0.2.3 — 2026-07-31
 
 - 在内置 IEEE journal 模板中恢复完整、可编译且已脱敏的作者页脚结构。

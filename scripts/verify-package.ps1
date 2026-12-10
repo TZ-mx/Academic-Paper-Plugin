@@ -25,6 +25,7 @@ $expectedSkills = @(
     "paper-intake",
     "paper-orchestrator",
     "paper-auditor",
+    "method-system-figure",
     "song-paper",
     "nature-writing",
     "scientific-writing",
@@ -71,7 +72,8 @@ if (
 }
 if (
     $claudeMarketplace.name -ne $marketplace.name -or
-    $claudeMarketplace.plugins[0].source -ne "./plugins/academic-paper-plugin"
+    $claudeMarketplace.plugins[0].source -ne "./plugins/academic-paper-plugin" -or
+    $claudeMarketplace.plugins[0].version -ne $manifest.version
 ) {
     throw "Claude Code Marketplace identity or source is invalid."
 }

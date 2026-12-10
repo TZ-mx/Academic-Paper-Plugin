@@ -1,6 +1,6 @@
 {
   "name": "academic-paper-plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Evidence-gated academic paper workflow with experiment-readiness review and safe parallel drafting.",
   "author": {
     "name": "Mingxin Song",
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Academic Paper Plugin",
     "shortDescription": "Build auditable papers while incomplete experiments run in parallel.",
-    "longDescription": "Standardizes research facts and experiment evidence into paper_input.md, reviews experiment readiness, then coordinates safe parallel drafting, verified citations, MATLAB figures, editable Visio diagrams, LaTeX compilation, and independent review through explicit hard gates.",
+    "longDescription": "Standardizes research evidence into paper_input.md and coordinates figure-first Method writing with editable TikZ or Visio diagrams, MATLAB experiment figures, LaTeX tables, verified citations, and independent review.",
     "developerName": "Mingxin Song",
     "category": "Productivity",
     "capabilities": [
@@ -31,7 +31,7 @@
     "defaultPrompt": [
       "整理我的实验材料并生成标准 paper_input.md。",
       "从已锁定的 paper_input.md 开始执行论文流水线。",
-      "独立审计论文中的主张、数值、引用和图表。"
+      "根据我的实验代码绘制方法系统图，并按模块组织第 III 章。"
     ],
     "brandColor": "#315C8C"
   }

@@ -1,109 +1,42 @@
-# Experiment and Figure Rules
+# Experiments and Result Figures
 
-## Experiment Planning
+## Design the result sequence
 
-Experiments must directly validate the claims introduced in the abstract, introduction, and method sections.
+Start with the experimental setup. Introduce the dataset and its recording or collection conditions, key training settings, splits, and metrics. In the SDMoRe layout, one short coverage table identifies scenes and participants and a second table lists key reproducibility settings. Use a scenario plate when authentic views clarify the setup. Reuse the corresponding Method reference for preprocessing details.
 
-Default experiment set:
+Order the studies to match the contributions. A useful sequence is the main comparison with complexity where relevant, transfer or robustness, sensitivity, strategy comparisons, and ablation. Choose studies that validate claims or design choices. For each study, write three parts in order:
 
-- Performance comparison with similar methods selected or approved by the user.
-- Ablation study for each important module or design choice.
-- Robustness or generalization study across environments, users, devices, distances, noise levels, speeds, or other domain-relevant conditions.
-- Parameter sensitivity or complexity analysis when the method includes tunable parameters or claims efficiency.
+1. State the question, dataset, split, comparison, controlled factors, and relevant metrics.
+2. State the main result and point to the table or figure. Report the comparisons needed for the claim.
+3. Explain a plausible mechanism supported by the method and the observed pattern. Qualify interpretations when the experiment measures an association.
 
-Do not add an experiment unless it validates a stated claim, explains a design choice, or addresses a likely reviewer concern.
+Place qualitative comparisons with the quantitative results for the same protocol. Use the same methods, order, conditions, and canonical names across paired figures when the comparison supports them. Captions identify the scenario, metric direction and scale, uncertainty, or sampling rule needed to read the artifact.
 
-## Result Writing Pattern
+## Choose a form for each comparison
 
-For every experiment subsection, write in this sequence:
+| Reader's task | Form |
+| --- | --- |
+| Look up exact metrics, model costs, dataset coverage, or the comparison of training strategies | A compact LaTeX table |
+| Compare method-by-condition values across scenes or subjects | An annotated heatmap with a sequential scale and shared limits for meaningfully comparable panels |
+| See sensitivity to an ordered variable | A line figure with the actual spacing of the settings. Group compatible metrics. Use separate panels for different units or scales |
+| Compare each ablation to one reference | Horizontal paired bars or dots for signed changes, optionally with aligned exact values for other metrics |
+| Inspect stability across runs or subjects | A distribution or paired plot when individual observations exist. Report the aggregation unit and sample count |
+| Inspect reconstruction or prediction quality | A frame or sample grid with the reference first, the methods in rows, shared sample IDs in columns, and concise condition labels |
 
-1. Experiment purpose and procedure.
-2. Dataset, split, metrics, compared methods, and implementation settings.
-3. Result description with figure/table references.
-4. Deeper interpretation of why the result occurs.
-5. Short conclusion tied to the paper's core contribution.
+Use each artifact for a different reading task. Annotate a heatmap with exact values or supply a table, depending on which preserves readability. For absolute and delta metrics, identify the reference and sign, and distinguish percentage points from percentages. Report mean and dispersion only when the underlying observations support their calculation. Report metric-specific winners, ties, and trade-offs honestly.
 
-Avoid result-only writing. Every numeric improvement should be interpreted.
+For sequences, use representative actions or events sampled from the reference. Select meaningful changes and give frame IDs or timestamps. Match the reference and prediction inputs across methods, with the same crop, display range, and rendering. Use sparse headers and light divider lines. Keep raw results, source run identifiers, and figure assets traceable.
 
-## Figure and Table Selection
+## MATLAB output
 
-Use varied result forms according to the experiment:
+Generate every experimental figure in MATLAB, including scene plates, annotated heatmaps, curves, ablations, and qualitative grids. Use real measurements and actual image assets. Use `matlabcode/` (or the project’s existing equivalent), one executable `<figure>.m` entry point per figure, and PDF/PNG outputs sharing that base name. A shared style helper and data or asset files may support several scripts. Resolve paths relative to the script. Make dimensions, scales, categories and units explicit. Prefer vector PDF for lines and text, and preserve resolution for image content. Generate the final figure through the script. Verify it both alone and in the compiled paper.
 
-- Use LaTeX tables for compact method comparison, metric summaries, complexity, parameter counts, and latency.
-- Use line plots for trends across ordered variables such as distance, time, SNR, window size, frequency, antenna height, or training ratio.
-- Use grouped bar charts for method comparison across datasets, scenarios, or tasks.
-- Use heatmaps for confusion matrices, parameter grids, subcarrier/time-frequency maps, or cross-domain matrices.
-- Use box plots or violin plots for distribution, stability, or repeated-trial variance.
-- Use radar plots only when comparing multiple metric dimensions and when the shape is genuinely informative.
-- Use architecture diagrams and pipeline diagrams for method structure, not for quantitative results.
+For a new paper without a style helper, adapt [the MATLAB style function](../assets/paper_figure_style.m). Use a white background, dark labels, fine neutral rules, and restrained blue, teal, and warm accents. Keep method colors and order across comparable panels. Use marker or line style as well as color. For heatmaps, use a luminance-ordered palette with readable cell labels. Apply the venue’s type sizes and inspect the export at its final manuscript width. Retain the `.m` files and source data or asset mappings for every exported figure.
 
-Do not express all results with the same chart type.
+## LaTeX tables
 
-## Matlab Figure Rule
+Use `booktabs` rules and no vertical divisions. Align numeric columns at the decimal with `siunitx` or an equivalent venue-compatible format. Use consistent precision within a column, short headers with units or metric direction, and concise notes for definitions and statistics. Group closely related conditions only when the grouping clarifies the comparison. Highlight verified best values by metric and direction. Keep the table to the fields needed to read the experiment. Give it enough width for labels and values, then inspect the compiled layout.
 
-All experimental result figures must be generated by Matlab code.
+## Demo mode
 
-Required project structure:
-
-```text
-paper-project/
-  ref.bib
-  matlabcode/
-    fig3_accuracy_comparison.m
-    fig4_ablation.m
-  figures/
-    fig3_accuracy_comparison.pdf
-    fig4_ablation.pdf
-```
-
-Rules:
-
-- The Matlab file base name must match the output figure base name.
-- Use the `matlabcode` folder for figure-generation scripts unless the user explicitly specifies a different existing folder name.
-- Keep all data arrays, style settings, and export commands in the Matlab source file or in clearly referenced data files.
-- Prefer vector outputs such as PDF or EPS for plots when compatible with the target LaTeX workflow.
-- Use high-resolution PNG/TIFF only when the figure contains image-like content.
-- Use consistent fonts, axis labels, legends, line widths, colors, and naming across all figures.
-- Do not manually edit result figures in a way that cannot be reproduced from code.
-
-## Running Matlab Code
-
-Prefer the local Matlab command-line interface when it is available.
-
-Recommended command pattern on Windows:
-
-```powershell
-matlab -batch "run(fullfile(pwd,'matlabcode','fig3_accuracy_comparison.m'))"
-```
-
-Each Matlab script should:
-
-- Define or load the data it needs.
-- Set figure size, fonts, line widths, markers, colors, labels, legends, and axis limits explicitly.
-- Save the figure into the project figure folder using `exportgraphics`, `print`, or another reproducible Matlab export command.
-- Use the same base name for the `.m` file and output figure.
-- Avoid manual post-processing outside Matlab for experimental result figures.
-
-## Method Overview Figure
-
-For method sections, first draw a framework diagram as Mermaid when the pipeline is being planned.
-
-The diagram must satisfy:
-
-- Each module maps to one method subsection.
-- The left-to-right or top-to-bottom flow matches the subsection order.
-- Inputs and outputs are explicit.
-- Optional branches, training/inference differences, and feature fusion points are visible when relevant.
-
-After the logical structure is stable, export the Mermaid diagram to PNG and insert it into the LaTeX project.
-
-## Pseudocode Rule
-
-Use pseudocode when:
-
-- The method contains a novel algorithm.
-- The text has too many procedural details.
-- A reviewer would need implementation-level clarity.
-- The method includes iterative optimization, feature selection, fusion, localization, training loops, or decision logic.
-
-Pseudocode should include inputs, outputs, numbered steps, and key variables. Keep it aligned with subsection terminology.
+Follow the controller's evidence rules. Keep missing results as `TBD: EXP-*` structure in the watermarked Demo. Trace every number, image, uncertainty estimate, and comparison in a formal artifact to its verified inputs.

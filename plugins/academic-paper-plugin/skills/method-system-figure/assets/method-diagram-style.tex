@@ -1,0 +1,27 @@
+% 方法图的共享色板、排版和连线样式，供 standalone TikZ 图引用。
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{methodInk}{HTML}{252A2D}
+\definecolor{methodLine}{HTML}{545A5E}
+\definecolor{methodRule}{HTML}{A7ADB0}
+\definecolor{methodHeader}{HTML}{F2F3F2}
+\definecolor{methodBlue}{HTML}{DDEAF0}
+\definecolor{methodGreen}{HTML}{E5EBDD}
+\definecolor{methodWarm}{HTML}{F2E7D7}
+\definecolor{methodRed}{HTML}{974840}
+
+\tikzset{
+  method text/.style={text=methodInk,font=\fontsize{8.1}{9.15}\selectfont},
+  method note/.style={method text,font=\fontsize{7.25}{8.3}\selectfont},
+  method heading/.style={method text,font=\fontsize{9.4}{10.4}\selectfont\bfseries},
+  method module/.style={method text,draw=methodLine,line width=.48pt,
+    rounded corners=1pt,align=center,inner xsep=1mm,inner ysep=.8mm,minimum height=7mm},
+  method step/.style={method module,method note,draw=methodRule,fill=white,
+    inner sep=.55mm,minimum height=6mm},
+  method forward/.style={draw=methodLine,line width=.65pt,
+    -{Latex[length=1.65mm,width=1.12mm]}},
+  method target/.style={method forward,draw=methodRed,densely dashed},
+  method weights/.style={method forward,draw=methodRed,line width=.9pt},
+  method frozen/.style={method module,fill=methodHeader,densely dashed},
+  method loss/.style={method module,draw=methodRed,fill=white},
+}

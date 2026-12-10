@@ -2401,13 +2401,21 @@ def _detect_visio_plugin() -> tuple[bool, str]:
     return False, "未发现 Visio Scientific Illustrator 插件"
 
 
-def run_doctor(paper_root: Path | None, stage: str = "planning") -> DoctorReport:
+def run_doctor(
+    paper_root: Path | None,
+    stage: str = "planning",
+    method_backend: str = "tikz",
+) -> DoctorReport:
     python_available = sys.version_info >= (3, 11)
     node_available, node_details = _command_details("node", "--version")
     latex_available, latex_details = _command_details("pdflatex", "--version")
     matlab_available, matlab_details = _command_details("matlab", "-help")
     visio_available, visio_details = _detect_visio()
     visio_plugin_available, visio_plugin_details = _detect_visio_plugin()
+    requires_visio = stage == "method" and method_backend == "visio"
+    requires_latex = stage in {"latex_compile", "final_review", "delivery"} or (
+        stage == "method" and method_backend == "tikz"
+    )
 
     python_details = (
         f"Python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
@@ -2420,13 +2428,13 @@ def run_doctor(paper_root: Path | None, stage: str = "planning") -> DoctorReport
         items=[
             DoctorItem("python", python_available, True, python_details),
             DoctorItem("node", node_available, False, node_details),
-            DoctorItem("latex", latex_available, stage in {"latex_compile", "final_review", "delivery"}, latex_details),
-            DoctorItem("matlab", matlab_available, stage in {"experiments", "figure_plan"}, matlab_details),
-            DoctorItem("visio", visio_available, stage == "figure_plan", visio_details),
+            DoctorItem("latex", latex_available, requires_latex, latex_details),
+            DoctorItem("matlab", matlab_available, stage == "experiments", matlab_details),
+            DoctorItem("visio", visio_available, requires_visio, visio_details),
             DoctorItem(
                 "visio_plugin",
                 visio_plugin_available,
-                stage == "figure_plan",
+                requires_visio,
                 visio_plugin_details,
             ),
         ]
@@ -2875,11 +2883,11 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
                 )
             )
         seen_ids.add(artifact_id)
-        if kind not in {"method_diagram", "numeric_figure", "latex_table"}:
+        if kind not in ("method_diagram", "numeric_figure", "qualitative_figure", "latex_table"):
             issues.append(
                 ValidationIssue(
                     code="AUDIT_ARTIFACT_KIND_INVALID",
-                    message="kind 必须是 method_diagram、numeric_figure 或 latex_table",
+                    message="kind 必须是 method_diagram、numeric_figure、qualitative_figure 或 latex_table",
                     object_id=artifact_id,
                     field="kind",
                 )
@@ -2897,20 +2905,31 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
             continue
 
         source_path = _resolve_input_path(source_value, paper_root)
-        if kind == "method_diagram" and source_path.suffix.lower() != ".vsdx":
+        suffix = source_path.suffix.lower()
+        if kind == "method_diagram" and suffix not in {".tex", ".vsdx"}:
             issues.append(
                 ValidationIssue(
-                    code="AUDIT_VISIO_SOURCE_INVALID",
-                    message="正式方法图的可编辑源文件必须是 VSDX",
+                    code="AUDIT_METHOD_SOURCE_INVALID",
+                    message="正式方法图须提供可编辑的 TikZ .tex 或 Visio .vsdx 源文件",
                     object_id=artifact_id,
                     field="source_path",
                 )
             )
-        if kind == "numeric_figure" and source_path.suffix.lower() != ".m":
+        matlab_figure = kind in ("numeric_figure", "qualitative_figure")
+        if matlab_figure and suffix != ".m":
             issues.append(
                 ValidationIssue(
                     code="AUDIT_MATLAB_SOURCE_INVALID",
-                    message="实验数值图的生成源文件必须是 MATLAB .m 文件",
+                    message="实验图的生成源文件必须是 MATLAB .m 文件",
+                    object_id=artifact_id,
+                    field="source_path",
+                )
+            )
+        if kind == "latex_table" and suffix != ".tex":
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_LATEX_TABLE_SOURCE_INVALID",
+                    message="正式表格须提供 LaTeX .tex 源文件",
                     object_id=artifact_id,
                     field="source_path",
                 )
@@ -2946,7 +2965,23 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
                     )
                 )
 
+        latex_value = artifact.get("latex_path")
         export_values = artifact.get("export_paths")
+        if kind == "latex_table" and export_values in (None, []):
+            if (
+                not isinstance(latex_value, str)
+                or not latex_value.strip()
+                or _resolve_input_path(latex_value, paper_root) != source_path
+            ):
+                issues.append(
+                    ValidationIssue(
+                        code="AUDIT_ARTIFACT_LATEX_MAPPING_INVALID",
+                        message="直接引用的 LaTeX 表格须以自身 .tex 源文件作为 latex_path",
+                        object_id=artifact_id,
+                        field="latex_path",
+                    )
+                )
+            continue
         if not isinstance(export_values, list) or not export_values:
             issues.append(
                 ValidationIssue(
@@ -2989,7 +3024,9 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
             )
         else:
             for export_value in export_values:
-                export_path = _resolve_input_path(str(export_value), paper_root)
+                if not isinstance(export_value, str):
+                    continue
+                export_path = _resolve_input_path(export_value, paper_root)
                 if export_path.is_file():
                     actual_export_hash = hashlib.sha256(export_path.read_bytes()).hexdigest()
                     if export_hashes.get(export_value) != actual_export_hash:
@@ -3002,7 +3039,6 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
                             )
                         )
 
-        latex_value = artifact.get("latex_path")
         if not isinstance(latex_value, str) or not latex_value:
             issues.append(
                 ValidationIssue(
@@ -3017,6 +3053,18 @@ def _audit_artifact_manifest(paper_root: Path) -> list[ValidationIssue]:
                 ValidationIssue(
                     code="AUDIT_ARTIFACT_LATEX_MAPPING_INVALID",
                     message="latex_path 必须对应 export_paths 中的正式导出文件",
+                    object_id=artifact_id,
+                    field="latex_path",
+                )
+            )
+        elif matlab_figure and suffix == ".m" and (
+            _resolve_input_path(latex_value, paper_root).stem.lower()
+            != source_path.stem.lower()
+        ):
+            issues.append(
+                ValidationIssue(
+                    code="AUDIT_MATLAB_SOURCE_NAME_MISMATCH",
+                    message="论文引用的实验图与 MATLAB .m 文件应同名",
                     object_id=artifact_id,
                     field="latex_path",
                 )
@@ -3466,8 +3514,14 @@ def _build_argument_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument("paper_root", type=Path, nargs="?")
     doctor_parser.add_argument(
         "--stage",
-        choices=("planning", "figure_plan", "experiments", "latex_compile", "final_review", "delivery"),
+        choices=("planning", "figure_plan", "method", "experiments", "latex_compile", "final_review", "delivery"),
         default="planning",
+    )
+    doctor_parser.add_argument(
+        "--method-backend",
+        choices=("tikz", "visio"),
+        default="tikz",
+        help="方法制图阶段使用的可编辑图源",
     )
 
     audit_parser = subparsers.add_parser("audit", help="独立审计论文项目")
@@ -3542,7 +3596,7 @@ def _run_command(arguments: argparse.Namespace) -> int:
         _print_json(advance_stage(arguments.paper_root, arguments.stage))
         return 0
     if command == "doctor":
-        report = run_doctor(arguments.paper_root, arguments.stage)
+        report = run_doctor(arguments.paper_root, arguments.stage, arguments.method_backend)
         _print_json(report.to_dict())
         return 3 if report.blocked else 0
     if command == "audit":

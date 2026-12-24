@@ -292,6 +292,43 @@ class DoctorAndAuditTests(unittest.TestCase):
 
 
 class CommandLineTests(unittest.TestCase):
+    def test_inventory_mixed_inputs_are_deduplicated_and_read_only(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            notes = root / "方法 说明.md"
+            notes.write_text("原始材料", encoding="utf-8")
+            (root / "metrics.CSV").touch()
+            (root / ".paper-plugin").mkdir()
+            (root / ".paper-plugin" / "stale.json").touch()
+            before = set(root.rglob("*"))
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", str(MODULE_PATH), "inventory", str(root), str(notes)],
+                capture_output=True, encoding="utf-8", check=True,
+            )
+            report = json.loads(result.stdout)
+            self.assertEqual("listed", report["status"])
+            self.assertEqual([str(notes.resolve())], report["materials"]["notes"]["paths"])
+            self.assertEqual(1, report["materials"]["records"]["count"])
+            self.assertEqual(before, set(root.rglob("*")))
+            self.assertEqual("原始材料", notes.read_text(encoding="utf-8"))
+
+    def test_inventory_reports_missing_input_and_preserves_valid_candidates(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for index in range(21):
+                (root / f"{index}.json").touch()
+            missing = root / "missing.csv"
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", str(MODULE_PATH), "inventory", str(root), str(missing)],
+                capture_output=True, encoding="utf-8",
+            )
+            self.assertEqual(4, result.returncode)
+            report = json.loads(result.stdout)
+            self.assertEqual("partial", report["status"])
+            self.assertEqual(str(missing), report["issues"][0]["path"])
+            self.assertTrue(report["materials"]["records"]["more"])
+            self.assertEqual(21, report["materials"]["records"]["count"])
+
     def _run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(MODULE_PATH), *arguments],

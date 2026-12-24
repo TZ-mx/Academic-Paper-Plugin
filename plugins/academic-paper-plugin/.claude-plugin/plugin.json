@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "academic-paper-plugin",
-  "version": "0.4.0",
-  "description": "Evidence-gated academic paper workflow with experiment-readiness review and safe parallel drafting.",
+  "version": "0.5.0",
+  "description": "Start from project folders, notes or experiment results. Resolve evidence gaps and write with song-paper and method-system-figure.",
   "author": {
     "name": "Mingxin Song",
     "url": "https://github.com/TZ-mx"

@@ -88,7 +88,7 @@ readiness or permission to advance `final_review`.
 
 - Compare numeric figure and table values with raw evidence.
 - Require a MATLAB source for each experimental figure and trace any plotted numbers or images to the source run.
-- Verify Method figure structure with [method-system-figure](../method-system-figure/SKILL.md). Check the panel and heading order, tensor producers and consumers, and training and inference routes.
+- Verify Method figure structure with [method-system-figure](../method-system-figure/SKILL.md). Compare the [shared Method map](../song-paper/references/section-framework.md#method) with the implementation, figure and text. Trace training and inference separately. Flag isolated dependent modules, unexplained inputs, missing feature paths, disconnected targets, undefined abbreviations and mismatched headings. Check title bars, straight routing and readability at publication width.
 - Confirm the formal exports map to the audited TikZ or VSDX sources and that the tables and labels are readable in the compiled paper.
 - Confirm captions, panel labels, units, legends, and manuscript references agree.
 

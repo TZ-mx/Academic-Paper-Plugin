@@ -108,7 +108,7 @@ allowed claim IDs, required figures/tables, Demo behavior, and completion criter
 Output: `.paper-plugin/artifact_plan.json` and figure/table plan. This planning artifact is immutable
 after the stage passes; production writes a separate final `artifact_manifest.json`.
 
-Use `method-system-figure` to map the verified inputs, operations, outputs, and heading order.
+Use the [shared Method workflow](../../song-paper/references/section-framework.md#method) in `figure_plan.md`. Record the module titles, evidence, edges and prose headings there before advancing. The writer and illustrator use the same map.
 Plan a readable overview, plus one detail figure when the method needs it. Select TikZ or Visio
 according to the paper's sources and the author's requirements. Plan the experimental figures and
 tables according to the comparisons described in the Section IV rules.
@@ -127,7 +127,7 @@ LaTeX and record their source and inclusion path.
 ### method
 
 Input: story, method registry, terminology, formulas, and figure plan. Render and review the
-Method figure or figure pair before drafting the section.
+Method figure or figure pair before `song-paper` drafts the section. Preview-only requests do not advance production. Check every abbreviation, branch, prediction, target and feature tap against the shared map.
 
 Gate: the panel titles and numbered module titles match the prose headings in order. Each
 cross-stage artifact has a named source and consumer. Each module has a purpose, input and output,

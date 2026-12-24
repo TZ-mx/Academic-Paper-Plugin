@@ -2,14 +2,13 @@
 
 [English](README.en.md)
 
-Academic Paper Plugin 是同时适配 Codex 与 Claude Code 的证据门禁式论文插件。它把用户的实验结果、代码、
-图像素材、方法信息和目标期刊要求先整理为标准 `paper_input.md`，锁定事实后再按固定状态机
-生成论文。它追求的“全自动”不是在证据不足时继续补写，而是：
+Academic Paper Plugin 支持 Codex 和 Claude Code。给出论文项目文件夹、普通 Markdown、实验结果，或同时提供几种材料即可。插件先读已有内容，缺什么就针对性追问。无需提前填写 `paper_input.md`。
 
-> 证据充分时自动推进；证据不足、互相冲突或无法验证时自动停止，并输出精确缺失清单。
+```text
+$paper-orchestrator 请阅读当前项目中的方法说明.md 和 results 目录，先核对主实验和缺项，再按我的写作风格组织论文。
+```
 
-当前版本适合个人在本地一键使用，也可以由学生或团队成员在各自电脑上安装。它不包含账号、
-云端数据库和团队权限系统；多人协作时应通过 Git 或现有项目管理工具共享论文项目。
+`paper-intake` 整理事实，`paper-orchestrator` 管理阶段，`song-paper` 主笔并统一术语。第三章由 `method-system-figure` 先画系统图，双方共用同一份模块、符号和标题对应表。仅要求预览时，交付指定的静态图，不启动全文写作。
 
 ## 核心能力
 
@@ -17,7 +16,7 @@ Academic Paper Plugin 是同时适配 Codex 与 Claude Code 的证据门禁式�
 - 为方法、贡献、指标、实验、主张、素材、引用种子和未知项分配稳定 ID。
 - 校验原始结果路径、实验状态、主张—证据关系、未知项和禁止推断规则。
 - 由作者明确确认后锁定输入；输入发生变化时自动使后续状态失效。
-- 按证据账本 → 主张账本 → 故事线 → 图表 → 正文 → 引用 → 审计顺序执行。
+- 依次核对证据和引用、梳理主张、规划图表、撰写正文并独立审计。
 - 根据代码先绘制方法系统图，再按阶段和模块组织方法章。
 - 检查数值溯源、引用真实性、MATLAB 图源、可编辑方法图源、LaTeX 编译和全文一致性。
 - 将长任务状态写入 `.paper-plugin/run_state.json`，不依赖聊天上下文恢复。
@@ -70,15 +69,17 @@ Nature 系列 Skill 来自
 
 ```mermaid
 flowchart TD
-    A["原始实验、代码、素材与作者说明"] --> B["paper-intake"]
-    B --> C["paper_input.md 校验"]
-    C -->|存在缺失或冲突| D["停止并输出精确清单"]
-    C -->|作者确认| E["锁定输入快照与哈希"]
-    E --> F["证据账本与主张账本"]
-    F --> G["贡献点、故事线与图表规划"]
-    G --> G1["先绘制方法系统图，按需要展开细节"]
-    G1 --> H["按图写 Method，按证据写 Experiments"]
-    H --> I["验证文献并写 Related Work"]
+A["项目目录、Markdown 或结果文件"] --> B["paper-intake 读取材料"]
+    B --> C{"当前任务证据充分且一致？"}
+    C -->|否| D["向作者追问缺少的材料或选择"]
+    D --> B
+    C -->|全文流程| E["审查实验完备性，作者确认后锁定"]
+    E --> F["核验证据、引用和主张"]
+    F --> G["song-paper 规划章节、术语和图表"]
+    G --> G1["method-system-figure 绘图并核对数据流"]
+    G1 --> H["song-paper 按图写方法，按证据写实验"]
+    C -->|仅预览| P["核对方法并交付静态预览"]
+    H --> I["Discussion 与 Related Work"]
     I --> J["Introduction"]
     J --> K["Abstract、Title 与 Conclusion"]
     K --> L["LaTeX 编译与独立审计"]
@@ -252,7 +253,13 @@ $paper-intake 请检查这个项目中的实验结果、代码和素材，生成
 - 未知信息、冲突信息和明确禁止推断事项；
 - 带 `CLM-*` ID 的原子论文主张及其证据关系。
 
-命令行也可以初始化模板：
+可选的 `inventory` 命令只读列出候选文件。它不运行代码，也不判断证据是否有效。目录扫描跳过隐藏项、常见依赖和链接，最多检查 20,000 个目录项。每类显示前 20 条路径。若出现 `more` 或 `scan_limit_reached`，请缩小到对应子目录。显式路径缺失或目录访问失败时返回已有清单、错误详情和退出码 4。文件的实际内容由技能继续核对。
+
+```powershell
+python plugins\academic-paper-plugin\scripts\paper_plugin.py inventory "D:\papers\notes.md" "D:\runs\results"
+```
+
+确定论文目录后可初始化模板。
 
 ```powershell
 python plugins\academic-paper-plugin\scripts\paper_plugin.py init D:\papers\my-paper
@@ -374,7 +381,7 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-
 
 第 III 章采用系统概述图与按需展开的细节图。先读实际运行的代码或核实过的实验流程，按
 阶段、编号模块和简写步骤绘制系统图。箭头标清数据、监督和权重的来源与去向。能清晰用一图
-表达时用一图，需要展开训练或网络时再加细节图。正文依次使用图中阶段和模块的名称。
+表达时用一图，需要展开训练或网络时再加细节图。正文依次使用图中阶段和模块的名称。标题栏仅放编号和标题，图内展开缩写。优先直线连接，特征或预测和对应目标接入同一损失组。复核训练与推理路径后，由 `song-paper` 统一图注、公式和正文。
 
 ```text
 $method-system-figure 根据我的实验代码绘制系统概述图，再按图组织第 III 章。

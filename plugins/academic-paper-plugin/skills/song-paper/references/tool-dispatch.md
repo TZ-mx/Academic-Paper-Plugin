@@ -6,20 +6,20 @@ Use `song-paper` as the dispatcher. Specialist skills and tools should be called
 
 - Title, abstract, introduction: call `nature-writing`; enforce the user's abstract/introduction chain from `section-framework.md`.
 - Related work: call `nature-writing` or `scientific-writing`; enforce the user's taxonomy-first related-work structure and final gap paragraph.
-- Before drafting new Method prose, use [method-system-figure](../../method-system-figure/SKILL.md) to draw and review the overview and decide whether a detail figure is needed. Draft prose with `nature-writing` or `scientific-writing` using the diagram's headings.
+- Before drafting new Method prose, use [method-system-figure](../../method-system-figure/SKILL.md) to draw and review the overview and decide whether a detail figure is needed. Return the reviewed mapping to `song-paper` for prose and captions. Use the [Method workflow](section-framework.md#method) once per revision.
 - Experiment prose: call `nature-writing` or `scientific-writing` with the protocol, result, and interpretation sequence in [the experiment rules](experiment-and-figure-rules.md).
 - Limitations and conclusion: call `nature-writing` or `scientific-writing`; avoid new unvalidated claims.
 - Polishing or Chinese-to-English academic rewriting: call `nature-polishing` when available, then audit against `song-paper` consistency rules.
 
 ## Figure and Visualization Tasks
 
-- Method diagrams: use `method-system-figure` and the appropriate editable backend. Compile TikZ in the paper project or use the separately installed Visio workflow when Visio is selected.
+- For a requested static preview, deliver the preview only. For formal diagrams, use `method-system-figure` and the appropriate editable backend. Compile TikZ in the paper project or use the separately installed Visio workflow when Visio is selected.
 - Experimental figures: generate with MATLAB and retain the `.m` entry points and asset mappings. Run MATLAB to verify final exports, including scene and qualitative plates.
 - Result tables: generate LaTeX tables directly.
 
 ## Citation Tasks
 
-- Citation discovery and claim support: call `nature-citation`.
+- For citation discovery and claim support, apply [the citation rules](citation-rules.md).
 - Citation verification: use browser automation to visit Google Scholar at `https://scholar.google.com.hk/?hl=zh-CN`. If Google Scholar blocks access, verify through legitimate DOI, publisher, Crossref, DBLP, Semantic Scholar, arXiv, PubMed, or official venue pages instead.
 - Bibliography writing: update the working directory's `ref.bib`.
 - Reference count, quality, and recency are controlled by `song-paper`, not by the called citation skill.

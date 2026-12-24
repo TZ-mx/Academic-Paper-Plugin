@@ -1,17 +1,17 @@
 ---
 name: song-paper
-description: Personal manuscript framework and dispatcher for Mingxin Song's academic paper writing. Use when the user asks to plan, write, polish, revise, audit, or organize a journal/conference manuscript, LaTeX paper project, working directory with .tex/.bib/figures/source files, abstract, introduction, related work, method, experiment, limitation, conclusion, references, framework diagrams, tables, Matlab result figures, or manuscript consistency according to the user's own paper style. This skill has priority over other writing, citation, figure, and Nature-style skills when its rules conflict with them, and should orchestrate nature-writing, scientific-writing, nature-citation, nature-figure, Mermaid, Matlab, LaTeX, and browser-based reference verification through Google Scholar or legitimate metadata/publisher sources as needed.
+description: Primary manuscript writing skill for Mingxin Song's papers. Use to plan, draft, revise, or polish a paper or section from a folder, Markdown, or results. Own terminology, claims, structure, captions and prose. Coordinate with paper-intake for evidence and method-system-figure for figure-first Method writing. Use for 按个人风格写论文、第 III 章方法、实验分析与图文一致性.
 ---
 
 # Song Paper
 
 ## Core Rule
 
-Use this skill as the top-level controller for the user's papers. If this skill conflicts with another skill, follow `song-paper` first, then call the other skill only for the subtask it is best at.
+Use `song-paper` as the primary writer and editorial authority. Preserve the author's terminology, argument and preferred structure. Specialists help with explicit subtasks. They must not introduce new headings, claims, abbreviations or figure quotas independently.
 
-The user usually provides a working directory containing all LaTeX source files, `.tex` files, `.bib` files, original figures, generated figures, and figure-generation source code. Treat that directory as the single source of truth for the paper project. Do not scatter manuscript assets outside it.
+For a full paper, [paper-orchestrator](../paper-orchestrator/SKILL.md) controls stage order and readiness. [paper-intake](../paper-intake/SKILL.md) reads the project, Markdown and experimental outputs, asks the author for missing facts, and prepares `paper_input.md` 2.0. Locked facts and confirmed decisions constrain all writing. A direct request to this skill enters the same workflow when needed. When already called by the orchestrator, complete only the assigned step and return control.
 
-When running inside Academic Paper Plugin, treat `paper_input.md` 2.0 as the only upstream fact protocol. Let `paper-intake` standardize it, `experiment-readiness-review` assess the minimum and recommended experiments, `paper-orchestrator` control lifecycle stages, and `paper-auditor` perform the independent gates. Do not bypass their state, user-decision, or evidence rules.
+For a focused edit, inspect only relevant material. Keep output in the selected paper directory. When that directory is unclear, ask before writing files. A revision of a figure or section alone does not initiate an entire paper.
 
 Always preserve full-paper consistency:
 
@@ -23,14 +23,15 @@ Always preserve full-paper consistency:
 
 ## Workflow
 
-1. Identify the paper working directory first. Read the relevant `.tex`, `.bib`, figure folders, and Matlab source folders before editing or auditing.
+1. Read supplied Markdown, run records and project files in scope. Inspect existing manuscript, bibliography, figures and plotting sources when present.
 2. Clarify manuscript context only when required: target venue, paper type, core contribution, dataset, method modules, comparison methods, and available experimental details.
 3. Build or audit the global logical chain: problem gap -> literature limitations -> proposed method -> experimental design -> result interpretation -> conclusion.
 4. Use the section rules in `references/section-framework.md` to plan or write the manuscript.
 5. Use `references/tool-dispatch.md` to decide which specialist skill or tool handles each subtask.
-6. For a new Method section or system diagram, use [method-system-figure](../method-system-figure/SKILL.md) to draw and review the evidence-based overview before drafting Method prose. Use `nature-writing` or `scientific-writing` for the prose within the resulting structure.
+6. For a new Method section or system diagram, use [method-system-figure](../method-system-figure/SKILL.md) to draw and review the evidence-based overview before drafting Method prose. Write the prose using the [shared Method workflow](references/section-framework.md#method).
 7. Use [experiment-and-figure-rules.md](references/experiment-and-figure-rules.md) for Section IV ordering, comparison design, result writing, and reproducible MATLAB and LaTeX artifacts.
-8. Use `nature-citation` for citation discovery, then verify candidate references through Google Scholar at `https://scholar.google.com.hk/?hl=zh-CN` with a browser tool before adding them to `ref.bib`. If Google Scholar blocks automated access, verify through legitimate metadata or publisher sources such as DOI landing pages, IEEE Xplore, ACM Digital Library, Springer, Elsevier, Crossref, DBLP, Semantic Scholar, arXiv, PubMed, or the official conference/journal page.
+8. Verify references using [the citation rules](references/citation-rules.md). Use `nature-citation` only for explicitly requested Nature/CNS restrictions.
+
 9. Use the scripts in `scripts/` when initializing a paper project or auditing consistency.
 
 ## Mandatory Outputs
@@ -46,12 +47,12 @@ When planning or drafting a paper, produce these artifacts when relevant:
 
 ## Conflict Resolution with Other Skills
 
-`song-paper` is the controlling skill. Other skills are assistants.
+Apply the following division of writing responsibilities within the evidence and workflow rules above.
 
 - Use `nature-writing` for Nature-style title, abstract, introduction, related work, method prose, experiment prose, discussion, conclusion, and broad manuscript argument.
 - Use `scientific-writing` for general scientific clarity, IMRAD discipline conventions, reporting-guideline awareness, and paragraph-level scientific expression.
 - Do not inherit `scientific-writing` requirements that conflict with this skill, especially mandatory graphical abstracts, mandatory AI-generated figures, or figure-count quotas.
-- Use `nature-citation` for citation discovery and claim-to-reference matching, but enforce `song-paper` reference count, recency, quality, Google Scholar verification, and `ref.bib` rules.
+- Follow the venue-specific source policy. Verify each reference against the claim it supports.
 - Use `method-system-figure` for the structure, source, and editorial review of Method figures.
 - Use MATLAB for experimental figures and retain each generating source, including for scene and qualitative comparison plates.
 - Use LaTeX directly for result tables.
@@ -69,7 +70,7 @@ Hard constraints:
 - Prefer papers from the most recent 5 years.
 - Use older papers only for classic/foundational work.
 - Prefer SCI Q1/Q2 journals, Nature/Science/Cell family papers, IEEE/ACM top journals, or recognized top conferences.
-- Verify each candidate reference in Google Scholar with the browser before treating it as real. If Google Scholar is unavailable, use at least one legitimate metadata/publisher source and record that fallback verification mentally before adding the BibTeX entry.
+- Verify each candidate reference in Google Scholar with the browser before treating it as real. If Google Scholar is unavailable, use at least one legitimate metadata/publisher source and record the verification source and date in the citation ledger before adding the BibTeX entry.
 
 ## Figures, Tables, and Code
 

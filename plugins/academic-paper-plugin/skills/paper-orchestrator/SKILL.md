@@ -1,6 +1,6 @@
 ---
 name: paper-orchestrator
-description: Coordinate the complete Academic Paper Plugin lifecycle from paper_input.md 2.0 and experiment-readiness review through safe Demo drafting, real-result replacement, verified literature, LaTeX, independent review, and final delivery.
+description: Start or resume an academic paper from a project folder, Markdown notes, experimental results, or paper_input.md. Use for 论文写作、整理论文材料、从实验结果写论文、继续论文工作流. Ask for missing evidence, coordinate song-paper and method-system-figure, and track review through delivery.
 ---
 
 # Paper Orchestrator
@@ -13,28 +13,27 @@ independent manuscript rules.
 Read [references/stage-contracts.md](references/stage-contracts.md) before starting, resuming, or
 advancing a paper lifecycle.
 
-## Start gate
+## Start or resume
 
-1. Locate the paper root.
-2. Resolve this plugin's root from the current `SKILL.md` location, then run the controller by its
-   absolute path. Do not resolve `../../scripts` from the paper project's working directory.
+1. Identify the requested scope and the supplied materials. Accept a project directory, ordinary Markdown, individual results or a combination. A user need not prepare the protocol. For uploads or pasted notes, read them directly. If no materials or project are available, ask for the folder, notes or result files in one question.
+2. Resolve the plugin root from this skill's location. For local inputs, use the read-only inventory below. Inspect the relevant contents, including the active configuration and its result records. A filename alone establishes no fact.
 
 ```powershell
-python "<resolved-plugin-root>/scripts/paper_plugin.py" doctor <paper-root> --stage planning
-python "<resolved-plugin-root>/scripts/paper_plugin.py" validate <paper-root> --profile draft
-python "<resolved-plugin-root>/scripts/paper_plugin.py" status <paper-root>
+python "<resolved-plugin-root>/scripts/paper_plugin.py" inventory "<folder-or-file>" "<another-source>"
 ```
 
-3. Confirm that `paper_input.md` has `input_status: "locked"` and its canonical hash matches
-   `locked_hash`.
-4. If the file is missing or unlocked, call `paper-intake`.
-5. Before readiness, confirm scope eligibility: the project must be an empirical, computational,
-   simulation, systems, hardware, or hybrid STEM study with reproducible validation. Stop as
-   unsupported for humanities, essays, commentary, pure reviews, or theory without validation.
-6. If readiness review or its author decisions are missing, call `experiment-readiness-review`.
-7. If a command reports a hard gate, stop the affected stage and return the exact missing list.
+3. For a full project with new evidence, a missing protocol or an unlocked protocol, call [paper-intake](../paper-intake/SKILL.md) **before** draft validation or status. Ask focused questions about missing or contradictory facts in the user's language. State the affected claim or figure and the smallest useful file or decision. Continue independent preparation. Route unanswered questions back to intake when the author responds.
+4. For a scoped preview or local edit, use only the relevant evidence and [song-paper](../song-paper/SKILL.md) rules. Keep the work provisional if unlocked. A preview request alone never starts full production, runs a submission audit, or advances formal state.
+5. For a full workflow, check eligibility and planning validation at intake. Call experiment-readiness-review for missing experiment decisions. Obtain explicit confirmation before locking. For existing projects check the lock, its canonical hash and run-state file before resuming. If the state is absent, use the documented lock procedure to initialize it with confirmation.
+6. With a locked input and initialized state run the following commands. Inspect changed external paths, changed components and stage status. Reconcile changed facts through intake before continuing. If blocked, ask for the missing evidence or decision. Report tool errors separately.
 
-Never use chat history as the run-state source.
+```powershell
+python "<resolved-plugin-root>/scripts/paper_plugin.py" doctor "<paper-root>" --stage planning
+python "<resolved-plugin-root>/scripts/paper_plugin.py" validate "<paper-root>" --profile draft
+python "<resolved-plugin-root>/scripts/paper_plugin.py" status "<paper-root>"
+```
+
+Use the recorded state to resume. Never reconstruct passed stages from chat history.
 
 ## LaTeX template gate
 
@@ -57,8 +56,10 @@ Apply rules in this order:
 
 1. `paper_input.md` facts, unknowns, prohibited inference, and locked hash;
 2. `paper-orchestrator` stage and gate rules;
-3. `song-paper` structure, argument, terminology, figure, table, and citation rules;
-4. specialist Skills for their assigned subtask.
+3. [song-paper](../song-paper/SKILL.md) owns the writing, terminology, heading choices and consistency review across sections.
+4. [method-system-figure](../method-system-figure/SKILL.md) owns the verified diagram layout, labels and connections. Other specialists assist within their assigned task.
+
+For Method use the [shared figure and writing workflow](../song-paper/references/section-framework.md#method). The orchestrator schedules work. It does not impose a second writing style.
 
 Use bundled specialists:
 
@@ -66,7 +67,7 @@ Use bundled specialists:
   supplement experiments;
 - [method-system-figure](../method-system-figure/SKILL.md) for the code-grounded overview and
   optional detail figure that determine the Method headings;
-- `nature-writing` for section argument and drafting;
+- `nature-writing` or `scientific-writing` for language and argument assistance under `song-paper`;
 - `nature-citation` only when the author explicitly selects Nature/CNS source restrictions;
   otherwise use domain- and venue-appropriate publisher/DOI sources and write the same citation
   ledger contract;
@@ -120,7 +121,7 @@ Never mark a stage passed before its output exists and its gate has been checked
   author-approved procedures. Then draft Method in the panel and module order.
 - Write Experiments from registered experiments and raw evidence in protocol, result, and
   interpretation order. Follow [the Section IV rules](../song-paper/references/experiment-and-figure-rules.md).
-- Search Related Work only after the actual method and results are stable.
+- Verify claim-specific literature during citation verification. Write Related Work after the method and results are stable.
 - Write Introduction after the gap, contribution, and evidence chain is stable.
 - Write Abstract, Title, and Conclusion last.
 - Keep every quantitative statement traceable to `CLM-*`, `EXP-*`, and `MET-*`.
@@ -160,7 +161,7 @@ Do not cite a paper merely because its title sounds relevant.
 
 Use `method-system-figure` during `figure_plan` to trace the data flow, choose one overview or an
 overview plus a detail figure, and record the panel and module names. Use the current project's
-editable backend or the author's choice. Before drawing, run `doctor <paper-root> --stage method --method-backend tikz`
+editable backend or the author's choice. For production, run `doctor <paper-root> --stage method --method-backend tikz`
 for TikZ or use `--method-backend visio` for Visio, using the controller path above. Compile or
 export the editable figures and review them before drafting Method. Keep the same notation and
 order in the figure, captions, and subsection headings.

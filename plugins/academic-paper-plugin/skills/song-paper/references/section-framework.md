@@ -33,7 +33,17 @@ Use `nature-writing` or `scientific-writing` for prose generation, but keep the 
 
 ## Method
 
-Before drafting Method, use [method-system-figure](../../method-system-figure/SKILL.md) to construct the overview from the active code or verified procedure and render it at manuscript width. Add a detail figure only where one stage needs room for its internal flow, such as a two-stage network. A prose-only edit can use the existing figure.
+Use a single reviewed mapping between the system diagram and the manuscript. Read this section from either skill without restarting the other skill.
+
+1. **Prepare.** `song-paper` checks the active run, confirmed method and terminology against the manuscript. Identify the task boundary and the input and output of each module. Ask for the specific missing run, operation or author decision when a conflict affects the diagram.
+2. **Map.** [method-system-figure](../../method-system-figure/SKILL.md) maps the active procedure to one overview and, only if needed, one detail figure. In a full workflow, include the following fields in the existing `.paper-plugin/figure_plan.md` before advancing `figure_plan`. For a local revision the same mapping can stay in memory.
+
+| Panel and module title | Method ID and evidence | Input and producer | Operation | Output and consumer | Training or inference | Prose heading |
+| --- | --- | --- | --- | --- | --- | --- |
+
+3. **Render.** Draw the verified paths. Keep the title bars short, expand abbreviations on each figure and connect each loss to the correct feature or prediction and target. Inspect the result at manuscript width. For a preview-only request, return the requested static file and wait for the requested review. For a prose-only edit, reuse an accurate existing figure.
+4. **Write.** `song-paper` uses the reviewed titles, symbols and flow for the headings, captions, equations and prose. Specialist language edits must preserve this mapping. A changed label requires checking every occurrence across figures and text. A changed operation, split, model or target requires reconciling the evidence first. Revisit the affected planning stage before changing a passed plan.
+5. **Verify.** Follow one inference example and one training example end to end where applicable. Check every formula operand, producer, branch, dimension, loss and target against the implementation or approved procedure. Verify that the experiments evaluate the same configuration. Do not impose a training scheme on a method that has none.
 
 Open with the task, the system input and output, and the overview. In the reading order of the diagram, use the panel titles as subsection headings and the numbered module titles as subheadings. Keep operation labels short in the panels and use the matched prose to explain the details. The number of headings follows the method.
 

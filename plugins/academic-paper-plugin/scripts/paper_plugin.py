@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import json
+import os
 import platform
 import re
 import shutil
@@ -1522,6 +1523,87 @@ def write_validation_outputs(report: ValidationReport, paper_root: Path) -> None
     markdown_path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
+MATERIAL_TYPES = {
+    "notes": {".md", ".markdown", ".txt", ".docx"},
+    "manuscript": {".tex", ".bib", ".bst", ".cls"},
+    "implementation": {".py", ".m", ".ipynb", ".r", ".cpp", ".sh"},
+    "configuration": {".toml", ".yml", ".yaml", ".ini"},
+    "records": {".csv", ".tsv", ".xlsx", ".xls", ".json", ".jsonl", ".log", ".mat", ".parquet"},
+    "figures_and_media": {".pdf", ".vsdx", ".svg", ".png", ".jpg", ".jpeg", ".mp4"},
+}
+
+
+def inventory_materials(paths: list[Path]) -> dict[str, Any]:
+    """只读列出候选材料。显式输入优先，目录扫描不跟随链接或读取文件内容。"""
+    skip = {".git", ".venv", "venv", "node_modules", "__pycache__", ".paper-plugin"}
+    groups = {key: [] for key in (*MATERIAL_TYPES, "protocol", "other")}
+    issues: list[dict[str, str]] = []
+    pending: list[Path] = []
+    seen: set[Path] = set()
+    inspected = 0
+    truncated = False
+
+    def collect(path: Path, explicit: bool) -> None:
+        if path in seen:
+            return
+        if path.name == "paper_input.md":
+            kind = "protocol"
+        else:
+            kind = next((k for k, ext in MATERIAL_TYPES.items() if path.suffix.lower() in ext), "other")
+        if not explicit and kind == "other":
+            return
+        seen.add(path)
+        groups[kind].append(str(path))
+
+    for item in paths:
+        try:
+            path = item.resolve(strict=True)
+            if path.is_file():
+                collect(path, True)
+            elif path.is_dir():
+                pending.append(path)
+            else:
+                issues.append({"path": str(item), "reason": "仅支持普通文件或目录"})
+        except (OSError, RuntimeError) as exc:
+            issues.append({"path": str(item), "reason": str(exc)})
+
+    # 先扫描各输入目录的上层，避免海量原始帧占用全部检索预算。
+    visited: set[Path] = set()
+    for folder in pending:
+        if folder in visited:
+            continue
+        visited.add(folder)
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if inspected >= 20000:
+                        truncated = True
+                        break
+                    inspected += 1
+                    if entry.name.startswith(".") or entry.name in skip or entry.is_symlink():
+                        continue
+                    if os.name == "nt" and entry.stat(follow_symlinks=False).st_file_attributes & 0x400:
+                        continue  # Windows 目录联接或其他重解析点
+                    if entry.is_dir(follow_symlinks=False):
+                        pending.append(Path(entry.path))
+                    elif entry.is_file(follow_symlinks=False):
+                        collect(Path(entry.path), False)
+        except OSError as exc:
+            issues.append({"path": str(folder), "reason": str(exc)})
+        if truncated:
+            break
+
+    return {
+        "status": "partial" if issues or truncated else "listed",
+        "issues": issues,
+        "scan_limit_reached": truncated,
+        "materials": {
+            key: {"count": len(files), "paths": files[:20], "more": len(files) > 20}
+            for key, files in groups.items() if files
+        },
+    }
+
+
 def initialize_paper_project(paper_root: Path) -> Path:
     normalized_root = paper_root.resolve()
     normalized_root.mkdir(parents=True, exist_ok=True)
@@ -2500,7 +2582,7 @@ def _write_audit_attestation(paper_root: Path) -> Path:
         "input_hash": canonical_input_hash(normalized_root / "paper_input.md"),
         "state_profile": state.get("profile"),
         "generated_at": _utc_timestamp(),
-        "auditor_version": "0.3.0",
+        "auditor_version": "0.5.0",
         "files": [
             {
                 "path": path.relative_to(normalized_root).as_posix(),
@@ -3475,6 +3557,9 @@ def _build_argument_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    inventory_parser = subparsers.add_parser("inventory", help="只读列出项目目录或文件中的候选论文材料")
+    inventory_parser.add_argument("paths", type=Path, nargs="+")
+
     init_parser = subparsers.add_parser("init", help="初始化 paper_input.md")
     init_parser.add_argument("paper_root", type=Path)
 
@@ -3550,6 +3635,10 @@ def _print_json(payload: dict[str, Any]) -> None:
 
 def _run_command(arguments: argparse.Namespace) -> int:
     command = arguments.command
+    if command == "inventory":
+        inventory = inventory_materials(arguments.paths)
+        _print_json(inventory)
+        return 4 if inventory["issues"] else 0
     if command == "init":
         created = initialize_paper_project(arguments.paper_root)
         _print_json({"status": "created", "path": str(created)})

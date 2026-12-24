@@ -2,12 +2,7 @@
 
 [中文说明](README.md)
 
-Academic Paper Plugin is an evidence-gated Codex and Claude Code plugin that turns experiment results, source
-code, visual assets, method specifications, and venue constraints into a standardized
-`paper_input.md` before drafting a manuscript. Its definition of automation is strict:
-
-> Continue without intervention when evidence is sufficient; otherwise stop and report the exact
-> missing or conflicting inputs.
+Start with a project folder, Markdown notes, results, or any combination. The plugin reads the supplied materials and asks focused questions about missing or conflicting evidence. It prepares `paper_input.md` for you. The orchestrator controls workflow state. `song-paper` owns the writing. It shares a heading, symbol and data-flow map with `method-system-figure`. A preview request can end with a static figure.
 
 It bundles twelve skills, including a code-grounded method diagram workflow, experiment-readiness
 review, lifecycle orchestration, independent audit, scientific writing, and citation verification.
@@ -130,7 +125,19 @@ format and does not search for unofficial templates.
 
 ## Use
 
-Start with intake:
+Start directly from your materials, or resume an existing project.
+
+```text
+$paper-orchestrator Read the method notes and results folder. Ask me about unresolved evidence and write with song-paper.
+```
+
+An optional read-only inventory lists candidates by extension. It skips hidden entries and links during directory traversal, inspects up to 20,000 entries and shows up to 20 paths per category. Narrow the scope when `more` or `scan_limit_reached` is true. Missing paths or directory access errors return partial results and exit code 4. The skill checks the actual content.
+
+```powershell
+python plugins\academic-paper-plugin\scripts\paper_plugin.py inventory "D:\papers\notes.md" "D:\runs\results"
+```
+
+For intake alone, use this prompt.
 
 ```text
 $paper-intake Inspect my experiment results, code, and assets, then create paper_input.md.

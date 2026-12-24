@@ -1,7 +1,7 @@
 {
   "name": "academic-paper-plugin",
-  "version": "0.4.0",
-  "description": "Evidence-gated academic paper workflow with experiment-readiness review and safe parallel drafting.",
+  "version": "0.5.0",
+  "description": "Start from project folders, notes or experiment results. Resolve evidence gaps and write with song-paper and method-system-figure.",
   "author": {
     "name": "Mingxin Song",
     "url": "https://github.com/TZ-mx"
@@ -19,8 +19,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Academic Paper Plugin",
-    "shortDescription": "Build auditable papers while incomplete experiments run in parallel.",
-    "longDescription": "Standardizes research evidence into paper_input.md and coordinates figure-first Method writing with editable TikZ or Visio diagrams, MATLAB experiment figures, LaTeX tables, verified citations, and independent review.",
+    "shortDescription": "Turn project materials into a paper with song-paper.",
+    "longDescription": "Read a folder, Markdown, or experiment outputs and ask about unresolved facts. Use song-paper for writing and method-system-figure for the method diagrams. Review the shared headings, notation and data flow before drafting. Maintain evidence links, MATLAB plots, LaTeX tables and independent review.",
     "developerName": "Mingxin Song",
     "category": "Productivity",
     "capabilities": [
@@ -29,9 +29,9 @@
     ],
     "websiteURL": "https://github.com/TZ-mx/Academic-Paper-Plugin",
     "defaultPrompt": [
-      "整理我的实验材料并生成标准 paper_input.md。",
-      "从已锁定的 paper_input.md 开始执行论文流水线。",
-      "根据我的实验代码绘制方法系统图，并按模块组织第 III 章。"
+      "读取我的项目文件夹、Markdown 或实验结果，只追问关键缺项，再按 song-paper 组织论文。",
+      "根据实际实现画方法概述图，必要时展开细节图，再按同一套标题和符号写第三章。",
+      "核对新增实验结果，更新受影响的图表、正文和证据记录。"
     ],
     "brandColor": "#315C8C"
   }

@@ -2,7 +2,7 @@
 
 ## Search and Verification Workflow
 
-Use `nature-citation` to identify candidate references, then verify each candidate with a browser visit to:
+Use domain and venue sources for discovery. Use `nature-citation` only when the author requests Nature/CNS restrictions. Begin verification at the following address when available.
 
 `https://scholar.google.com.hk/?hl=zh-CN`
 

@@ -12,11 +12,11 @@
     },
     {
       "name": "method-system-figure",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 4,
-      "sha256": "00b0e07a58a3a655b801976e8408c9db16b8da35a91ca19721cc2f1a7dd4e305"
+      "sha256": "3edd2acc630f3617f7aac6662708a5ae7fda24f24af76275034fc7c9bcf13000"
     },
     {
       "name": "nature-citation",
@@ -60,27 +60,27 @@
     },
     {
       "name": "paper-auditor",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "b4008b7eaa92c34b36ead30b5b6f644b3e7f6c63e2b7cdcc1d33898418cddef8"
+      "sha256": "d08cdcd0dcfd97bde0b5d3ecce2b68991db16767e6cbaa1975eb3257ca0bda2e"
     },
     {
       "name": "paper-intake",
-      "version": "0.1.0",
+      "version": "0.5.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "266a29db647549a4b87955278cac20db942eeb08cc7dd565819ee0788c4fef55"
+      "sha256": "0e0e9f1cea5460adc065c598f1c3d277d0f4eaffcfee6f91e9a623f9154f67b8"
     },
     {
       "name": "paper-orchestrator",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "084a37ad76b55456de6e81f5b6d57e4478758b4c6ab48140e04163e99d0bfc1d"
+      "sha256": "ba0c85b717987f69b04fa0443e733c15c5bfc1f7ab211fd12bf4951eaabaacef"
     },
     {
       "name": "scientific-writing",
@@ -92,11 +92,11 @@
     },
     {
       "name": "song-paper",
-      "version": "2026.12.10",
+      "version": "2026.12.24",
       "source": "Mingxin Song personal skill",
       "license": "MIT",
       "file_count": 11,
-      "sha256": "45b5df7735790b82d7aece01dcd196239023a01ac1854890c9baaaf28e33c4fa"
+      "sha256": "2148a205a33ad7a16c16c4e30492c1813f272dc5f6c23f09b2d0a1fbe0b9d498"
     }
   ]
 }

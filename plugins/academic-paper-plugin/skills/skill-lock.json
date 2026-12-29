@@ -4,11 +4,11 @@
   "skills": [
     {
       "name": "academic-anti-defensive-writing",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "fddc44c0fad1271cdf1b8000914af84d3cf222ec7e1e46f2b5a958b52b60d58c"
+      "sha256": "9e59059abba40e6e248e2ce4156a4ed736d91885c91404c34e6a28f394ef2127"
     },
     {
       "name": "experiment-readiness-review",
@@ -68,11 +68,11 @@
     },
     {
       "name": "paper-auditor",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "2b918f722d25611a9d63cffafdc4057bd77c6e6c82897330c8cd6605e8b1838e"
+      "sha256": "63b33f4b6c70703510ff1fe6acf75d1cb8333b776a41c231149e251b4fa29237"
     },
     {
       "name": "paper-intake",
@@ -84,11 +84,11 @@
     },
     {
       "name": "paper-orchestrator",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 4,
-      "sha256": "4f7179cf37eaa87b7343a5cdb74430f7db7f4bd87530048c6c4317c1a9e59dbc"
+      "sha256": "12d7cac5610784e2b2a05eb315457e773720b66591399990eeec71302e93623f"
     },
     {
       "name": "scientific-writing",
@@ -100,11 +100,11 @@
     },
     {
       "name": "song-paper",
-      "version": "2026.12.29.1",
+      "version": "2026.12.29.2",
       "source": "Mingxin Song personal skill",
       "license": "MIT",
       "file_count": 11,
-      "sha256": "a4ccd17c9a7a3ca36b62a68d10712118b895cf3a19b9f602d89fe64f6a8f4728"
+      "sha256": "e63f533c20a02eec5b4c2f48d1157dbaab816a1fcd70714a45493973071847ae"
     }
   ]
 }

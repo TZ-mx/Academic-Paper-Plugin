@@ -118,6 +118,10 @@ Visual inspection is still required after successful compilation.
 
 ## Consistency
 
+Read the abstract, methods, comparisons, figures, tables and conclusion without consulting the run log. Flag private experiment codes, development chronology, vague references to a chosen variant and comparisons that require a codebook. Follow [Song Paper's naming rules](../../song-paper/references/section-framework.md#method-and-comparison-names) for replacement wording. Check the editable labels and the rendered PDF. Preserve any material selection rule or reuse of evaluation data, and distinguish initialization, frozen layers and updated layers. Verify each claim of a best result within its stated metric and comparison set.
+
+Apply [the manuscript voice and length checks](../../song-paper/references/section-framework.md#voice-and-length). Inspect first-person wording in context and revise repeated passive constructions or generic subjects where a technical subject improves clarity. Flag redundant table narration and unsupported explanations of ablations. Confirm that compression retains reproducible procedures, relevant counterexamples and required disclosures.
+
 Check:
 
 - first-use abbreviation expansion;

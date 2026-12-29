@@ -2826,7 +2826,7 @@ def _write_audit_attestation(paper_root: Path) -> Path:
         "input_hash": canonical_input_hash(normalized_root / "paper_input.md"),
         "state_profile": state.get("profile"),
         "generated_at": _utc_timestamp(),
-        "auditor_version": "0.8.0",
+        "auditor_version": "0.8.1",
         "files": _file_records(normalized_root),
     }
     output_path = normalized_root / ".paper-plugin" / "final_audit_attestation.json"

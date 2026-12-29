@@ -78,6 +78,10 @@ For a non-IEEE submission, use the official venue package. If migration is neede
 
 ## Planning handoff
 
+Map internal run identifiers to the [scientific names of the methods and controls](../song-paper/references/section-framework.md#method-and-comparison-names) before handing evidence to authors or illustrators. Pass the changed factor, matched conditions and any use of evaluation data in protocol development. Keep identifiers in the existing provenance records. Require the same descriptive names in prose, plot labels, tables and captions.
+
+Carry [Song Paper's voice and length rules](../song-paper/references/section-framework.md#voice-and-length) through drafting, polishing and review. Allocate space to the method, decisive comparisons and their interpretation. Place evidence for design choices in the ablations. Check that edits preserve the conditions behind each claim and read naturally in objective third person.
+
 For each central question, agree on the tested condition, observed quantity, comparison, independent unit and strongest supportable conclusion. Connect these to the corresponding challenge, mechanism, study and artifact in the existing story and section contracts. For incomplete evidence, distinguish a missing result file from a genuine experimental gap. Route formal gap decisions through intake to [experiment readiness](../experiment-readiness-review/SKILL.md). For a planning request alone, give a ranked set of essential and optional comparisons with the reason and cost of each. Never use an imagined result to plan an assertion.
 
 ## Controller priority

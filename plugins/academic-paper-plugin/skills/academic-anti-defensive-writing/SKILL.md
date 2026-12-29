@@ -25,8 +25,12 @@ Write for the scientist trying to use the result. Preserve what the authors meas
 
 ## Decisions that matter in scientific English
 
+Apply Song Paper's [voice and length](../song-paper/references/section-framework.md#voice-and-length) and [naming rules](../song-paper/references/section-framework.md#method-and-comparison-names) when drafting, polishing or proposing manuscript edits. Give the method, data or result a natural active verb. Use passive voice selectively. Remove repetition and development history. Retain the details that establish how the method works and whether evaluation was independent.
+
 | Signal | Editorial decision |
 | --- | --- |
+| “We tried eight configurations and selected E3.” | Give the training procedure in Methods and the controlled contrast in Results. For example, “Source pretraining initializes the network. Fine-tuning updates all layers on the target recording.” Identify any evaluation data that also informed protocol development. |
+| “E3 outperformed E4.” | Identify the changed factor and the matched conditions. For example, “With the same target labels and update budget, initializing all layers from the source model yielded higher mean IoU than initializing only the decoders.” Verify the measure and direction before using the comparison. |
 | “We do not claim…”, “This does not imply…”, “cannot be generalized…” | Name the tested setting and time horizon. Keep an exclusion when its removal permits a material misreading. |
 | “For a fair comparison…”, “It should be noted…”, “To avoid misunderstanding…” | Give the actual control, selection rule or fact. Drop the announcement. |
 | “might possibly suggest”, “appears to potentially” | Identify which inference is uncertain. Use a single appropriate qualifier for that inference. |

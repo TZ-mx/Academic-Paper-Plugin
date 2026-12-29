@@ -10,7 +10,7 @@
       "name": "academic-paper-plugin",
       "source": "./plugins/academic-paper-plugin",
       "description": "Plan studies, write engineering papers in LaTeX with Song Paper, verify reference metadata and claim support, and refine scientific English.",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "category": "productivity"
     }
   ]

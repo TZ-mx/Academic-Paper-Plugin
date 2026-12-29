@@ -6,7 +6,7 @@ from pathlib import Path
 
 SKILL_METADATA = {
     "academic-anti-defensive-writing": {
-        "version": "1.0.0",
+        "version": "1.0.1",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
@@ -26,17 +26,17 @@ SKILL_METADATA = {
         "license": "MIT",
     },
     "paper-orchestrator": {
-        "version": "0.8.0",
+        "version": "0.8.1",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-auditor": {
-        "version": "0.8.0",
+        "version": "0.8.1",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "song-paper": {
-        "version": "2026.12.29.1",
+        "version": "2026.12.29.2",
         "source": "Mingxin Song personal skill",
         "license": "MIT",
     },

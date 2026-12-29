@@ -6,6 +6,23 @@ This is the author’s engineering-paper default. Preserve the required venue st
 
 Before a new draft, connect each important question to its design decision, controlled comparison, measured outcome and implication. Use the [experiment planner](../../paper-orchestrator/references/experiment-planning.md) when the evidence design is open. For a language edit use the existing argument. A useful transition is the unresolved technical fact that motivates the next choice. Avoid a paragraph announcing topics when the heading and first sentence already do that job.
 
+## Voice and length
+
+Use objective third person throughout the manuscript, including the abstract, captions and conclusion. In English and Chinese, start with the object of study, a method, a dataset or a finding. Pair each with a precise verb. An encoder maps features, a split separates recordings, and an ablation isolates a factor. A result can support an explanation without establishing its cause.
+
+- Avoid author pronouns such as “we” and “our” in manuscript prose. Reconstruct the sentence around its scientific subject. Avoid replacing every pronoun with “this paper,” “the authors” or a passive construction. A passive verb is useful when the affected object is the point and the actor adds no information. Preserve direct quotations, bibliographic titles, mandatory declarations and meaningful attribution.
+- Give each paragraph one job. Retain the shortest explanation that conveys the finding, the necessary conditions and the evidence. Cut announcements, repeated conclusions and line-by-line retellings of tables before cutting reproducibility details. Read the paragraph aloud once for changes in rhythm and continuity.
+- Describe the final procedure in execution order. Keep the history of trials and tuning outside the manuscript. Use ablations to explain the design by stating the controlled change, the outcome and a plausible mechanism when supported. When several factors vary together, report their combined effect. Preserve exceptions and any data reuse that affects interpretation.
+- In a final pass, inspect author pronouns in context, clusters of passive verbs, generic sentence openings and duplicate claims. Check the rendered text as well as the source. Apply these rules to proposed manuscript wording even when a sample in another writing guide uses a different voice. Reviewer correspondence can address the editor directly.
+
+## Method and comparison names
+
+- A private label such as E3 belongs only in the evidence index. When the implementation confirms sequential transfer, use “Source-Domain Pretraining Followed by Target-Domain Fine-Tuning”. State the label budget, which parameters were updated, and how the evaluation data were separated. Verify the procedure before naming it.
+- Derive the name of each method or control from what changes in the implementation. Spell out the operation in English at first use. Reuse a short, descriptive form when its meaning is clear. Keep established model names, dataset names, scientific notation and standard abbreviations. Explain the abbreviations where needed.
+- Keep private experiment codes, script flags, version tags and checkpoint names in the evidence mapping. Never introduce a code in parentheses as a substitute for a method name. Apply this rule to the title, abstract, headings, body, conclusion, table cells, figure labels, legends and captions. A table or figure should be intelligible on its own.
+- For a comparison, identify what varies, what is held fixed and the measured outcome. Distinguish the layers initialized from a checkpoint from the layers updated during training. For example, “One network inherited all layers from the pretrained model. The other inherited only the two decoders. Both networks updated all layers for 1,800 steps on the same target examples.”
+- Preserve material selection criteria, data used for development and evaluation, overlap between splits or roles, unfavorable results and limits on generalization. If model selection itself is the research method, describe its inputs, rule and validation protocol. Reserve claims of superiority for the named metric, conditions and comparison set.
+
 ## Title and index terms
 
 Name the output or decision, the source signal and the distinctive mechanism if useful. Keep the intended operating condition when it changes the task. Prefer a short, searchable technical title. An acronym earns space when it helps readers track the contribution. Choose index terms for the task, sensing modality, main method and relevant setting. Check them against the abstract and formal nomenclature.

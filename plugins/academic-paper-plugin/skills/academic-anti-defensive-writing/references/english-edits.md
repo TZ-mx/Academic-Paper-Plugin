@@ -6,7 +6,7 @@ These are invented teaching examples. Borrow the reasoning, never the measuremen
 
 **Draft.** We do not claim that this detector works with every sensor.
 
-**Edit.** We evaluated the detector with two wrist accelerometers at 50 Hz.
+**Edit.** The evaluation used two wrist accelerometers sampling at 50 Hz.
 
 Use that edit only when the device count, placement and rate are known. If the preceding sentence already specifies them, delete the extra disclaimer. Keep any exclusion that changes the conclusion.
 
@@ -38,7 +38,7 @@ Keep the material exception with the main finding. A causal trade-off requires e
 
 ## Null findings and physical limits
 
-**Keep.** We found no statistically significant difference in recall between the two receivers.
+**Keep.** The difference in recall between the two receivers was not statistically significant.
 
 This requires an actual test. An equivalence claim would require separate evidence. Preserve estimates and intervals if reported.
 
@@ -50,9 +50,9 @@ The negative states a geometric constraint. Replacing it with a vague possibilit
 
 **Draft.** It should be noted that packets arrive at irregular intervals. Therefore, we perform interpolation. Specifically, this step enables alignment with the reference samples.
 
-**Edit.** Because packets arrive at irregular intervals, we interpolate the measurements at the reference timestamps.
+**Edit.** Because packets arrive at irregular intervals, the alignment algorithm interpolates the measurements at the reference timestamps.
 
-**Paper.** We estimated the noise floor from the training recordings and held it fixed during evaluation.
+**Paper.** The noise floor, estimated from the training recordings, remained fixed during evaluation.
 
 **Response to a reviewer.** We clarified in Section III-B which recordings were used to estimate the noise floor.
 

@@ -31,6 +31,8 @@ For a general request to begin writing, complete the **opening batch** together 
 
 ## Write from the evidence
 
+Apply the [voice and length rules](references/section-framework.md#voice-and-length) and [method and comparison naming rules](references/section-framework.md#method-and-comparison-names) throughout the manuscript. Write in objective third person with concrete subjects and natural verbs. Prefer concise findings over a narrative of the authors' decisions. Explain the final design through controlled comparisons and ablations. Use descriptive method names that readers can understand without the project files. Keep run identifiers and development history in the evidence records.
+
 1. Read the relevant material and identify the active study. Establish the engineering problem, the unresolved challenge, the design response, evidence for its effect and the practical implication. For missing decisions affecting the whole paper, use the [experiment planner](../paper-orchestrator/references/experiment-planning.md). Resolve the smallest material uncertainty with the author. Leave a language edit within its original scope.
 2. For each new section, select its job in the [framework](references/section-framework.md). Use the author's [style notes](references/style-basis-from-user-papers.md) and supplied examples for voice. Write the abstract in the order **background → challenge → approach → measured results → conclusion**. Keep the contribution and terminology consistent across the opening and closing.
 3. For a new Method use [method-system-figure](../method-system-figure/SKILL.md) and the [shared Method workflow](references/section-framework.md#method). For Section IV use the [experiment rules](references/experiment-and-figure-rules.md). Place corresponding quantitative and qualitative evidence together. Apply [citation rules](references/citation-rules.md) when adding or changing references.
@@ -42,10 +44,10 @@ For a general request to begin writing, complete the **opening batch** together 
 Keep these checks in memory for local edits. In formal production reuse the structured controller records. Do not save outline or manuscript Markdown files.
 
 - A section-by-section outline whose headings match the method pipeline and experiment logic.
-- A terminology ledger covering full names, abbreviations, notation, and first-use requirements.
+- A terminology ledger mapping internal identifiers to descriptive method and control names, established abbreviations, notation and first-use requirements. Use only the reader-facing names in the manuscript and its figures.
 - A figure/table plan that states which results use LaTeX tables and which use Matlab-generated figures.
 - A [citation plan](references/citation-rules.md) for the whole paper. Start with 30 distinct works unless directed otherwise. Prefer relevant first- and second-tier journals and leading conferences. Verify publication identity and actual support before inserting a citation. Keep scoped edits local.
-- A consistency audit before finalizing a manuscript section.
+- A standalone reading of each table, figure and caption. Check that the condition names identify the operations, that the reader can recover the controls and outcome, and that the text uses objective third person. Keep private run codes out of all visible text.
 - A project asset map when a working directory is provided: main `.tex`, included section files, `ref.bib`, figure folders, original figure folders, and Matlab code folder.
 
 ## Responsibilities and precedence

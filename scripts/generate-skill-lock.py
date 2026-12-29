@@ -71,7 +71,7 @@ SKILL_METADATA = {
         "license": "MIT",
     },
 }
-TEXT_SUFFIXES = {".json", ".m", ".md", ".py", ".sty", ".tex", ".yaml", ".yml"}
+TEXT_SUFFIXES = {".json", ".m", ".md", ".py", ".r", ".sty", ".tex", ".txt", ".yaml", ".yml"}
 
 
 def list_skill_files(skill_directory: Path) -> list[Path]:

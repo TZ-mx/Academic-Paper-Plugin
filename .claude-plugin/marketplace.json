@@ -10,7 +10,7 @@
       "name": "academic-paper-plugin",
       "source": "./plugins/academic-paper-plugin",
       "description": "Plan studies from project evidence, write engineering papers in LaTeX with Song Paper and edit scientific English while preserving quantitative findings and scope.",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "category": "productivity"
     }
   ]

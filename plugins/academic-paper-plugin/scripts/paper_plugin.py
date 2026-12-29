@@ -2664,7 +2664,7 @@ def _write_audit_attestation(paper_root: Path) -> Path:
         "input_hash": canonical_input_hash(normalized_root / "paper_input.md"),
         "state_profile": state.get("profile"),
         "generated_at": _utc_timestamp(),
-        "auditor_version": "0.6.0",
+        "auditor_version": "0.6.1",
         "files": [
             {
                 "path": path.relative_to(normalized_root).as_posix(),

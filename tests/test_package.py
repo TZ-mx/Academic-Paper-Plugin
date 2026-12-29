@@ -29,7 +29,7 @@ EXPECTED_SKILLS = {
     "nature-figure",
     "nature-reviewer",
 }
-TEXT_SUFFIXES = {".json", ".m", ".md", ".py", ".sty", ".tex", ".yaml", ".yml"}
+TEXT_SUFFIXES = {".json", ".m", ".md", ".py", ".r", ".sty", ".tex", ".txt", ".yaml", ".yml"}
 
 
 def calculate_skill_hash(skill_directory: Path) -> str:

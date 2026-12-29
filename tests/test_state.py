@@ -65,7 +65,7 @@ class RunStateTests(unittest.TestCase):
 
     def test_prepare_detects_ambiguous_entry_before_copying(self) -> None:
         module = load_module()
-        self.assertEqual(self.paper_root / "template/main.tex", module.prepare_manuscript(self.paper_root))
+        self.assertEqual((self.paper_root / "template/main.tex").resolve(), module.prepare_manuscript(self.paper_root))
         (self.paper_root / "author.tex").write_text(r"\documentclass{article}", encoding="utf-8")
         with self.assertRaises(module.PaperPluginError) as error:
             module.prepare_manuscript(self.paper_root)

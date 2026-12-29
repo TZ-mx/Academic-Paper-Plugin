@@ -150,18 +150,28 @@ The protocol registers venue constraints, the task definition, method modules, c
 contributions, metrics, experiments, raw file paths, assets, literature seeds, unknowns,
 prohibited inferences, and stable IDs for every formal claim.
 
-Validate and lock only after explicit author confirmation:
+Use planning validation and `experiment-readiness-review` to identify genuine gaps. Keep approved decisions when the scope and evidence remain unchanged. Select the current profile, validate it, and lock only with the author's confirmation. A complete project may start directly at submission.
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile planning
-python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-paper --confirm --profile draft
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate "D:\papers\my-paper" --profile planning
 ```
 
-Run `experiment-readiness-review` before locking. Accepted recommendations map to registered
-`EXP-*` items. While results are incomplete, `demo-init` creates a zero-numeric-placeholder
-structure draft; use `audit --profile demo`. A Demo pass never means submission readiness.
-After every active experiment has real verified evidence, run `demo-finalize` to archive the Demo
-manifest and watermark before submission validation.
+For a working draft use the following pair. When active experiments are incomplete, use `demo-init "<paper-root>"` for a requested structure draft, insert the watermark and placeholders, then run `audit "<paper-root>" --profile demo`. Keep results blank until verified.
+
+```powershell
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate "D:\papers\my-paper" --profile draft
+python plugins\academic-paper-plugin\scripts\paper_plugin.py lock "D:\papers\my-paper" --confirm --profile draft
+```
+
+For submission, verify the evidence and decisions, refresh the backlog hash and set `submission_ready`. Use the following pair for a new submission lock or to promote a draft. Resume directly when a valid submission lock exists.
+
+```powershell
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate "D:\papers\my-paper" --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py lock "D:\papers\my-paper" --confirm --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py status "D:\papers\my-paper" --brief
+```
+
+If a Demo is active, archive the manifest with `demo-finalize "<paper-root>"` and remove the watermark and placeholders from the source. Promotion rechecks the assembled paper and all subsequent stages. Every new lock requires a fresh audit and delivery check.
 
 Run the lifecycle:
 
@@ -175,18 +185,16 @@ Run independent review:
 $paper-auditor Audit the manuscript independently and report defects before correction.
 ```
 
-Deterministic commands:
+For formal work preserve the pre-review PDF and log. Record each [review finding and response](plugins/academic-paper-plugin/skills/paper-orchestrator/references/stage-contracts.md#independent_review), advance the review and correction stages, rebuild and inspect the final PDF. Keep artifact sources and exports within the project. Run the following in order and stop on a failed check.
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py --help
-python plugins\academic-paper-plugin\scripts\paper_plugin.py status D:\papers\my-paper
-python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-paper --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py audit "D:\papers\my-paper" --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py advance "D:\papers\my-paper" --stage final_review
+python plugins\academic-paper-plugin\scripts\paper_plugin.py delivery-manifest "D:\papers\my-paper"
+python plugins\academic-paper-plugin\scripts\paper_plugin.py advance "D:\papers\my-paper" --stage delivery
 ```
 
-Each `advance` command requires the stage's canonical output and records its aggregate SHA-256.
-Changing a canonical output or a same-path raw data, config, script, or template file invalidates
-the dependent stages. Relocking preserves passed stages whose declared inputs and outputs did not
-change.
+Use `status "<paper-root>" --brief` to locate the next step or stale inputs. Use the local delivery manifest for traceability. Share only the files required by the venue. The plugin performs no external submission.
 
 Final audit uses canonical files `main.tex`, `ref.bib`, `main.pdf`, and `main.log`, plus the
 evidence, claim, citation, terminology, section, artifact, and independent-review records under

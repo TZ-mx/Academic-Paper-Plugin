@@ -22,7 +22,7 @@ description: 从专业审稿人视角审查 paper_input.md 的贡献、主张、
    `resolved_by_scope_reduction`。接受项必须映射到已登记 `EXP-*`；收缩项必须撤回或缩小相应 `CLM-*`/`CONTRIB-*` 并重算缺口矩阵。
 7. 一次性提交全部逐项决定、总确认和 Markdown 更新，然后只计算一次最终规范哈希；用同一哈希写 gap matrix、最终决定报告和 backlog。不得在哈希后追加确认行。
 8. 每条决定保留 `decided_by`、`decided_at`、作者理由、影响范围、验收条件和被取代决定。
-9. 使用已解析的插件绝对路径调用 `paper_plugin.py validate --profile draft`；存在 `proposed` 决策时必须停止。
+9. 将核对结果交回 [材料接收](../paper-intake/SKILL.md#7-request-author-confirmation) 统一校验与锁定。有未决的 `proposed` 时，仅暂停依赖这些决定的正式流程。已有明确决定且证据和范围未变时直接复用。
 
 ## 标准产物
 

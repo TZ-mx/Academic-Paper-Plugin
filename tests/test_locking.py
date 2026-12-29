@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+import json
 import shutil
 import sys
 import tempfile
@@ -30,6 +31,72 @@ def load_module():
 
 
 class PaperInputLockingTests(unittest.TestCase):
+    def _locked_project(self, module):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name) / "paper"
+        shutil.copytree(VALID_ROOT, root)
+        digest = module.lock_paper_input(root / "paper_input.md", True, "submission")
+        module.initialize_or_merge_run_state(root, digest, "submission")
+        return root
+
+    def test_status_and_advance_reject_modified_lock_or_backlog(self) -> None:
+        module = load_module()
+        for field, value in (("input_status", "draft"), ("locked_hash", "bad"), ("backlog", "{}")):
+            with self.subTest(field=field):
+                root = self._locked_project(module)
+                path = root / "paper_input.md"
+                if field == "backlog":
+                    (root / module.BACKLOG_PATH).write_text(value, encoding="utf-8")
+                    code = "STATE_EXTERNAL_INPUT_CHANGED"
+                else:
+                    text = module._replace_front_matter_value(
+                        path.read_text(encoding="utf-8"), field, json.dumps(value)
+                    )
+                    path.write_text(text, encoding="utf-8")
+                    code = "STATE_INPUT_HASH_MISMATCH"
+                state = module.get_run_status(root)
+                self.assertEqual("stale", state["stages"]["input_lock"]["status"])
+                with self.assertRaises(module.PaperPluginError) as error:
+                    module.advance_stage(root, "evidence_ledger")
+                self.assertEqual(code, error.exception.code)
+
+    def test_task_change_remains_visible_until_relock(self) -> None:
+        module = load_module()
+        root = self._locked_project(module)
+        path = root / "paper_input.md"
+        ledger = root / ".paper-plugin/evidence_ledger.jsonl"
+        ledger.write_text('{"evidence_id":"EVD-001","status":"verified"}', encoding="utf-8")
+        module.advance_stage(root, "evidence_ledger")
+        text = path.read_text(encoding="utf-8").replace("动作类别。", "视频序列。")
+        path.write_text(text, encoding="utf-8")
+        for _ in range(2):
+            state = module.get_run_status(root)
+            self.assertIn("task", state["changed_components"])
+            self.assertEqual("stale", state["stages"]["evidence_ledger"]["status"])
+        backlog = module.load_experiment_backlog(root)
+        backlog["input_hash"] = module.canonical_input_hash(path)
+        module._write_json(root / module.BACKLOG_PATH, backlog)
+        digest = module.lock_paper_input(path, True, "submission")
+        state = module.initialize_or_merge_run_state(root, digest, "submission")
+        self.assertIn("task", state["changed_components"])
+        self.assertNotEqual("passed", state["stages"]["evidence_ledger"]["status"])
+        self.assertFalse(module.get_run_status(root)["input_changed"])
+
+    def test_relock_requires_new_final_audit_and_delivery_checks(self) -> None:
+        module = load_module()
+        root = self._locked_project(module)
+        state = module.get_run_status(root)
+        for stage in ("final_review", "delivery"):
+            for name in module.STAGE_OUTPUT_PATHS[stage]:
+                (root / name).write_text("previous output", encoding="utf-8")
+            state["stages"][stage].update(status="passed", output_hash=module._stage_output_hash(root, stage))
+        module._write_json(root / ".paper-plugin/run_state.json", state)
+        digest = module.lock_paper_input(root / "paper_input.md", True, "submission")
+        merged = module.initialize_or_merge_run_state(root, digest, "submission")
+        for stage in ("final_review", "delivery"):
+            self.assertEqual("pending", merged["stages"][stage]["status"])
+
     def test_init_creates_template_without_overwriting_existing_input(self) -> None:
         module = load_module()
         with tempfile.TemporaryDirectory() as temporary_directory:

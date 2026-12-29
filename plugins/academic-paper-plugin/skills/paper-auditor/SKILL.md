@@ -1,6 +1,6 @@
 ---
 name: paper-auditor
-description: Independently audit an academic paper project for unsupported claims, untraceable numbers, unverified citations, method-experiment gaps, terminology drift, missing MATLAB or editable method figure sources, artifact mismatches, and LaTeX failures. Use before final delivery, after manuscript corrections, or whenever the user asks for an evidence, consistency, citation, figure, or pre-submission audit.
+description: Audit scientific papers for claim support, data, citations, method and experiment consistency, figures and LaTeX. Use for 论文审阅、投稿前检查、数值核对、图表和术语一致性、独立审稿 or formal verification after corrections.
 ---
 
 # Paper Auditor
@@ -12,13 +12,13 @@ same audit pass.
 
 Read [references/audit-rules.md](references/audit-rules.md) before evaluating a project.
 
-For advisory review, work read-only on the available manuscript. Respect the requested number of reviewers and target venue. Report a location, reason, concrete revision and verification criterion for each finding. Separate experiments from re-analysis and writing changes. No template or formal workflow is required for advisory review.
+For advisory review, inspect only the supplied materials and requested scope. Respect the target venue and reviewer count. Use separate contexts for independent reviewers and keep a subsequent numerical audit distinct from reviewer agreement. If isolation is unavailable, identify the review as a shared assessment. Report a location, reason, concrete revision and verification criterion for each material finding. Separate experiments from re-analysis and writing changes. Return the requested findings and stop. No project initialization, files, mandatory report format or submission commands apply.
 
 ## Formal audit inputs
 
 Read:
 
-- locked `paper_input.md`;
+- `paper_input.md` locked with the `submission` profile;
 - `.paper-plugin/evidence_ledger.jsonl`;
 - `.paper-plugin/claim_ledger.jsonl`;
 - `.paper-plugin/citation_ledger.jsonl`;
@@ -26,9 +26,10 @@ Read:
 - `.paper-plugin/section_contracts.json`;
 - `.paper-plugin/artifact_manifest.json`;
 - `.paper-plugin/independent_review_report.md`;
+- `.paper-plugin/correction_report.md`;
 - LaTeX sources, `ref.bib`, build log, figure exports, editable TikZ or VSDX sources, MATLAB scripts, and raw results.
 
-If an expected artifact does not exist, report it as missing. Do not reconstruct it during audit.
+These inputs apply to the final audit. For the preceding independent review, inspect the pre-review PDF, log and evidence before any corrective edit. Preserve that review. Report missing artifacts at the stage that requires them.
 
 Use these canonical final artifact paths:
 
@@ -39,24 +40,17 @@ main.pdf
 main.log
 ```
 
-If a venue build system uses other filenames, the orchestrator must create these canonical final
-artifacts or explicitly normalize the project before final audit.
+If a venue build system uses other filenames, resolve the entry with the orchestrator before formal production. Preserve custom projects during a scoped review.
 
 ## Final deterministic audit
 
-Run:
+After the controller records a passed `correction` stage, recompile the final files and verify the rendered PDF. Resolve the plugin root from this skill and run:
 
 ```powershell
-python "<resolved-plugin-root>/scripts/paper_plugin.py" audit <paper-root> --profile submission
+python "<resolved-plugin-root>/scripts/paper_plugin.py" audit "<paper-root>" --profile submission
 ```
 
-Run this command only after independent reviewer findings and author-approved corrections have
-been recorded. Treat a nonzero result as a hard block; do not relabel the project as passed.
-
-Resolve `<resolved-plugin-root>` from this `SKILL.md` location. For a marked structure draft, run
-`audit --profile demo`; it writes `demo_audit_report.md`, never the formal report. Demo pass means
-only that placeholders are explicit and contain no fabricated numbers; it never means submission
-readiness or permission to advance `final_review`.
+Stop on a nonzero result. For a marked structure draft, use only `audit "<paper-root>" --profile demo`. Its `demo_audit_report.md` checks placeholders and watermark. It cannot authorize `final_review`.
 
 ## Audit passes
 
@@ -64,7 +58,8 @@ readiness or permission to advance `final_review`.
 
 - Map every Abstract, Introduction contribution, result interpretation, and Conclusion claim to
   `CLM-*`.
-- Map every quantitative value to `EXP-*`, `MET-*`, a raw result path, and a table or figure source.
+- Check experimental values against the precise registered `EXP-*`, `MET-*`, raw result path, hash and aggregation. Trace literature claims to verified `uses[].claim` and the cited passage.
+- For each abstract number, verify that the corresponding claim is `verified`, explicitly lists the value and allows the Abstract or full manuscript. Confirm units, population and comparator.
 - Reject broader wording than the registered scope permits.
 - Reject formal use of `author-claim`, `running`, `failed`, `placeholder`, or `missing`.
 - Reject every active `TBD: EXP-*`, `DEMO_ONLY`, `[[DEMO`, `\DemoPlaceholder`, numeric placeholder,
@@ -110,7 +105,7 @@ readiness or permission to advance `final_review`.
 
 ## Output
 
-Write `.paper-plugin/final_audit_report.md` with:
+The controller generates `.paper-plugin/final_audit_report.md` and its attestation. Leave generated files intact. In the handoff summarize:
 
 - overall result: `pass` or `blocked`;
 - hard blockers;
@@ -120,9 +115,7 @@ Write `.paper-plugin/final_audit_report.md` with:
 - minimal correction required;
 - stage that must be rerun.
 
-The deterministic controller also writes `final_audit_attestation.json` containing the submission
-profile, locked input hash, auditor version, and SHA-256 of every reviewed canonical file. Any file
-change invalidates `final_review` and delivery.
+The `final_audit_attestation.json` binds the review to the submission profile, locked input hash and audited files. Changes to these files require a fresh check before delivery.
 
 Use severity:
 
@@ -132,16 +125,11 @@ Use severity:
 
 ## Reviewer-corrector separation
 
-Run the independent reviewer before the final deterministic audit. Give every finding a stable ID
-and affected `CLM-*`, `EXP-*`, citation, artifact, and file IDs. Return findings to a separate
-author-approved correction step. After corrections:
+Use the [formal report contract](../paper-orchestrator/references/stage-contracts.md#independent_review) only for formal submission. A leading `- ` is optional on each item.
 
-1. rerun deterministic audit;
-2. recompile LaTeX;
-3. recheck changed claims, citations, figures, tables, and cross-references;
-4. issue a new report.
-
-Do not approve based on a prior report.
+1. Freeze `independent_review_report.md` before edits. Write one line per actual finding, such as `REV-1 [major] Section ... finding`, with location and supporting evidence. Map critical to `[blocker]`, important to `[major]` and minor to `[minor]`. If the review found no issues, write one line `No findings` or `无问题`.
+2. The corrector records each ID once in `correction_report.md`, for example `REV-1 [resolved] ...`, with evidence of the change or a reasoned disposition. Use `[resolved]` or `[addressed]` for verified responses. Only minor items may remain `[open]` or `[deferred]`. A clean review takes one line `No changes` or `无修改`.
+3. Recheck changes, compile and inspect the final files, then perform the deterministic audit. The orchestrator may advance `final_review` only after both scientific and deterministic checks pass.
 
 ## Pass rule
 

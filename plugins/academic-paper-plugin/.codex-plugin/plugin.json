@@ -1,6 +1,6 @@
 {
   "name": "academic-paper-plugin",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Plan studies, write engineering papers in LaTeX with Song Paper, verify reference metadata and claim support, and refine scientific English.",
   "author": {
     "name": "Mingxin Song",

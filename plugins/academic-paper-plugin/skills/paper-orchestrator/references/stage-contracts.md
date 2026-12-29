@@ -18,7 +18,7 @@ Every stage has:
 - a run-state entry;
 - a rule for invalidation after input changes.
 
-Do not advance a stage merely because prose was produced.
+Use the [orchestrator's stage order](../SKILL.md#fixed-execution-order) and `status "<paper-root>" --brief` to locate the next required output. Verify each gate before advancement.
 
 `run_state.json` stores `profile` and per-component input hashes. A result-only update invalidates
 experiment-dependent stages but preserves an unchanged Method stage. Any input change still makes
@@ -58,18 +58,9 @@ Input: locked `paper_input.md` and registered raw files.
 
 Output: `.paper-plugin/evidence_ledger.jsonl`.
 
-Each row records evidence ID, source path or verified URL, hash, experiment, metric, value, unit,
-scope, status, and verification time.
+Use one JSON object per observation. Set a unique `evidence_id` (`EVD-*`), `experiment_id`, `metric_id`, `source_path` and `source_sha256`. Include the value, unit, scope, status and verification time. For verified evidence, match the registered experiment's metric and raw result file, recompute its SHA-256 and check the value at the stated split and aggregation. Keep literature sources in the citation ledger.
 
 Gate: every `verified` experiment has readable evidence and no unresolved conflict.
-
-### claim_ledger
-
-Input: input claims and evidence ledger.
-
-Output: `.paper-plugin/claim_ledger.jsonl`.
-
-Gate: every formal claim has evidence, scope, allowed sections, and prohibited extensions.
 
 ### citation_verification
 
@@ -85,6 +76,14 @@ The first command returns `metadata_sha256` for every parsed BibTeX entry. Use i
 Use one JSON object per verified work in `.paper-plugin/citation_ledger.jsonl`. Required fields are the stable `cite_key`, `status` set to `verified`, a direct `verification_url` for the publisher, DOI or proceedings, the actual `verified_at` date in YYYY-MM-DD form, the matching `metadata_sha256` and a nonempty `uses` list. Reuse an existing `citation_id` if present. Each use gives the `claim` (registered CLM ID or precise section purpose), `support` (direct, partial, background or limiting) and `location` in the source, such as an abstract, section or table. Record a short reason and any update or ranking evidence relevant to the decision. Never mark a metadata-only lookup as verified. Upgrade old records from checked evidence before a formal audit.
 
 At assembly and after final compilation run the second command. Reconcile the reported keys with the compiled references and resolve duplicate versions. The submission audit runs this check automatically for the formal single-file project. Count is advisory. The tool checks records and their consistency, while the authoring and audit passes confirm authenticity and support. For a custom template, multi-file project or nonstandard citation macro inspect the compiled bibliography and source directly before reporting a total.
+
+### claim_ledger
+
+Output: `.paper-plugin/claim_ledger.jsonl`. Use one row per registered formal `claim_id`, with scope, allowed sections and prohibited extensions. Link to the evidence already verified above.
+
+- For experimental claims, `evidence_ids` must cover every registered `EXP-*` and each explicit `MET-*` for that claim. Match the reported population, comparator, unit, direction and value.
+- For literature-only claims, use verified citation records whose `uses[].claim` names the exact `CLM-*`. Do not invent an experiment or observation to represent literature.
+- For mixed claims verify both parts. Include a numerical result in the abstract only when the corresponding `verified` claim permits the Abstract or full text and lists that value.
 
 ### terminology_ledger
 
@@ -104,6 +103,12 @@ Gate: each contribution maps to a question and its supporting comparison or anal
 Output: `.paper-plugin/section_contracts.json`. Gate: the venue-aware section list, source objects,
 allowed claim IDs, required figures/tables, Demo behavior, and completion criteria are explicit.
 
+## Writing stages
+
+### title, abstract, introduction and related_work
+
+Write title and abstract together, then introduction and related work in the same pass. Check numerical claims against the [claim ledger](#claim_ledger) and each citation against the relevant source passage. Advance these sections before planning figures.
+
 ### figure_plan
 
 Output: `.paper-plugin/artifact_plan.json` and figure/table plan. This planning artifact is immutable
@@ -121,13 +126,9 @@ and claim links, and review method. Use `method_diagram`, `numeric_figure`,
 The final manifest maps the actual `source_path` and its hash, `export_paths` and their hashes,
 `latex_path`, and the generating tool and version. Use `.tex` (TikZ) or `.vsdx` for Method
 figures and a same-basename `.m` entry point for experimental figures. Keep result tables in
-LaTeX and record their source and inclusion path.
-
-## Writing stages
-
-### title, abstract, introduction and related_work
-
-Write title and abstract together, then the introduction and related work in the same pass. Every quantitative claim needs verified evidence. Each citation must support its sentence.
+LaTeX and record their source and inclusion path. Match planned and delivered IDs and kinds.
+Keep the final source and exports inside the manuscript root. Use project-relative paths.
+Keep raw evidence in its authorized location. Register any change of plan before final audit.
 
 ### method
 
@@ -156,12 +157,6 @@ invented.
 
 Work from verified results, limitations and scope. Introduce no unsupported claim or new quantitative result. Check opening claims after the conclusion.
 
-### polish
-
-Input: complete manuscript.
-
-Gate: apply the [English check](../../academic-anti-defensive-writing/SKILL.md) to revised English once. Match every result with its population, comparator, metric, uncertainty and conditions. Retain material exceptions. Reconcile the abstract, highlights, captions and conclusion. A language edit changes no scientific claim or citation.
-
 ### compliance
 
 Output: venue-aware Data/Code Availability, ethics, conflicts of interest, author contributions,
@@ -172,33 +167,31 @@ item is explicit.
 
 Check `main.tex` in place, including the template, bibliography and artifact manifest. Resolve examples, placeholders, keys and references. Retain one working manuscript through polish and correction.
 
+### polish
+
+Apply the [English check](../../academic-anti-defensive-writing/SKILL.md) once to revised English. Match results with population, comparator, metric, uncertainty and conditions. Retain material exceptions. Reconcile the abstract, highlights, captions and conclusion. Preserve scientific claims and citations.
+
 ## Verification and delivery stages
 
 ### latex_compile
 
-Output: PDF and retained log.
+Retain the compiled PDF and log in `.paper-plugin/builds/pre_review/`. Preserve these copies when building the final files.
 
-Gate: no compile error, missing figure, missing BibTeX entry, or undefined reference.
+Check that the log records a successful build of `main.pdf` and that the PDF and log postdate
+their inputs. Resolve missing figures, unresolved references and outstanding rerun requests.
+Inspect the pages after compilation.
 
 ### independent_review
 
-Output: `.paper-plugin/independent_review_report.md`.
-
-Gate: findings are recorded before correction.
+For formal submission only, freeze the review in `.paper-plugin/independent_review_report.md` before correction. Record one issue per line, with a unique numbered ID, severity, precise location and evidence. Use `REV-1 [major] Section ... finding`, with severity `[major]`, `[minor]` or `[blocker]`. A leading `- ` is optional. Replace example text with the actual finding. If an independent review found no issues, write the single line `No findings` or `无问题`.
 
 ### correction
 
-Input: reviewer and deterministic audit findings.
-
-Gate: every changed claim and artifact is revalidated.
+Work from the independent review and pre-review checks. Obtain approval for scientific changes and verify revised claims and artifacts. Record one line per finding in `.paper-plugin/correction_report.md`, for example `REV-1 [resolved] ...` with the same ID and actual change and verification evidence or reason. Allowed statuses are `[resolved]`, `[addressed]`, `[open]` and `[deferred]`. A leading `- ` is optional. Major and blocker findings require resolution or a verified response. Use a single `No changes` or `无修改` only for a review with no findings. Advance correction before the submission audit.
 
 ### final_review
 
-Output: new audit report after correction.
-
-Canonical output: `.paper-plugin/final_audit_report.md`.
-
-Gate: zero hard blocker.
+Recompile the final manuscript at the project root, check the PDF and log, then run [the submission audit](../../paper-auditor/SKILL.md#final-deterministic-audit) with a confirmed `submission` lock. Require a fresh `.paper-plugin/final_audit_report.md`, matching `final_audit_attestation.json` and no hard blockers before advancing `final_review`.
 
 ### delivery
 
@@ -214,5 +207,4 @@ Output:
 - manifests;
 - final audit.
 
-Gate: delivery manifest enumerates every delivered file, kind, origin, and content hash and all
-hashes match the current bytes.
+After `final_review` passes, run `delivery-manifest "<paper-root>"`. Verify that the manifest covers the audited deliverables and hashes match the files. Then run `advance "<paper-root>" --stage delivery`. Keep project delivery separate from any external submission.

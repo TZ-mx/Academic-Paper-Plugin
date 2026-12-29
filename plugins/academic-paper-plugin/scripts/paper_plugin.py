@@ -128,6 +128,7 @@ LOCAL_PATH_FIELDS = {
     "assets": ("路径或来源",),
 }
 VERIFIED_EXPERIMENT_PATH_FIELDS = ("配置路径", "原始结果路径", "结果生成脚本")
+BACKLOG_PATH = ".paper-plugin/supplement_experiment_backlog.json"
 OPENING = ("title", "abstract", "introduction", "related_work")
 WRITING_STAGES = (*OPENING, "method", "experiments", "discussion", "conclusion", "compliance")
 TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "assets" / "latex-templates" / "ieee-journal"
@@ -245,6 +246,12 @@ STAGE_INPUT_COMPONENTS = {
     },
     "delivery": {"metadata", "assets"},
 }
+# 任务输入、输出和适用边界限定整篇论文的证据和表述。
+for _stage_id in STAGE_ORDER[3:]:
+    STAGE_INPUT_COMPONENTS[_stage_id].add("task")
+for _stage_id in ("evidence_ledger", "claim_ledger", "story", "section_contracts",
+                  "experiments", "discussion", "independent_review", "correction"):
+    STAGE_INPUT_COMPONENTS[_stage_id].update({"readiness_reviews", "supplement_backlog"})
 
 
 @dataclass
@@ -1117,11 +1124,7 @@ def _validate_readiness_profile(
 
 
 def load_experiment_backlog(paper_root: Path) -> dict[str, Any]:
-    backlog_path = (
-        paper_root.resolve()
-        / ".paper-plugin"
-        / "supplement_experiment_backlog.json"
-    )
+    backlog_path = paper_root.resolve() / BACKLOG_PATH
     if not backlog_path.is_file():
         raise PaperPluginError(
             "READINESS_BACKLOG_MISSING",
@@ -1836,7 +1839,8 @@ def compute_input_component_hashes(
         }
     }
     components: dict[str, Any] = {
-        "metadata": metadata,
+        "metadata": {"fields": metadata, "constraints": document.sections.get(REQUIRED_SECTIONS[0], "")},
+        "task": document.sections.get(REQUIRED_SECTIONS[1], ""),
         "terms": document.sections.get("3. 术语、缩写与符号", ""),
         "methods": document.tables["methods"],
         "contributions": document.tables["contributions"],
@@ -1873,6 +1877,7 @@ def _external_input_entries(
     paper_root: Path,
 ) -> list[dict[str, Any]]:
     field_components = {
+        ("supplement_backlog", "补实验账本"): "supplement_backlog",
         ("metadata", "template_path"): "metadata",
         ("methods", "实现路径"): "methods",
         ("metrics", "计算来源"): "metrics",
@@ -1883,7 +1888,9 @@ def _external_input_entries(
     }
     entries: list[dict[str, Any]] = []
     for (table_name, field_name), component in field_components.items():
-        if table_name == "metadata":
+        if table_name == "supplement_backlog":
+            values = [(BACKLOG_PATH, None)]
+        elif table_name == "metadata":
             value = str(document.metadata.get(field_name, ""))
             if _resolve_input_path(value, paper_root) == paper_root.resolve() / "main.tex":
                 # 正在撰写的正文由章节哈希跟踪，模板依赖仍纳入外部输入锁。
@@ -1958,6 +1965,10 @@ def _changed_external_components(
     }
     changed_components: set[str] = set()
     changed_paths: list[str] = []
+    # 旧项目可能尚未登记账本。文件本身缺失时也必须重新校验。
+    if not (paper_root / BACKLOG_PATH).is_file():
+        changed_components.add("supplement_backlog")
+        changed_paths.append(BACKLOG_PATH)
     for key in set(previous).union(current):
         before = previous.get(key)
         after = current.get(key)
@@ -2063,8 +2074,10 @@ def initialize_or_merge_run_state(
     profile_changed = previous_state.get("profile") != profile
     timestamp = _utc_timestamp()
     merged = initialize_run_state(normalized_root, input_hash, profile)
-    if not profile_changed:
-        for stage_id in STAGE_ORDER[3:]:
+    if not profile_changed or (previous_state.get("profile") == "draft" and profile == "submission"):
+        # 转正式稿时复核整稿及后续阶段。任何重锁均须重新审计和核验交付文件。
+        first_recheck = "assembly" if profile_changed else "final_review"
+        for stage_id in STAGE_ORDER[3:STAGE_ORDER.index(first_recheck)]:
             previous_stage = previous_state.get("stages", {}).get(stage_id, {})
             if previous_stage.get("status") != "passed":
                 continue
@@ -2127,14 +2140,13 @@ def _load_run_state(paper_root: Path) -> dict[str, Any]:
 
 
 def _invalidate_changed_input(
-    paper_root: Path, state: dict[str, Any]
+    paper_root: Path, state: dict[str, Any], document: PaperInputDocument
 ) -> None:
     state["input_changed"] = True
     state["updated_at"] = _utc_timestamp()
     stages = state["stages"]
     stages["input_lock"]["status"] = "stale"
-    stages["input_lock"]["blocking_reason"] = "paper_input.md 锁定哈希失配"
-    document = parse_paper_input(paper_root.resolve() / "paper_input.md")
+    stages["input_lock"]["blocking_reason"] = "paper_input.md 锁定状态或哈希失配"
     previous_hashes = state.get("component_hashes", {})
     current_hashes = compute_input_component_hashes(document)
     changed_components = {
@@ -2143,13 +2155,13 @@ def _invalidate_changed_input(
         if previous_hashes.get(component_name) != current_hash
     }
     state["changed_components"] = sorted(changed_components)
-    state["component_hashes"] = current_hashes
+    # 保留上次锁定的摘要，重复查询和重新锁定都以已确认内容为比较基准。
     for stage_id in STAGE_ORDER[3:]:
         dependencies = STAGE_INPUT_COMPONENTS.get(stage_id, set())
         if not dependencies.intersection(changed_components):
             continue
         stage = stages[stage_id]
-        stage["status"] = "stale" if stage["status"] == "passed" else "pending"
+        stage["status"] = "stale" if stage["status"] in {"passed", "stale"} else "pending"
         stage["started_at"] = None
         stage["completed_at"] = None
         stage["output_hash"] = None
@@ -2178,7 +2190,7 @@ def _invalidate_changed_external_inputs(
         if not STAGE_INPUT_COMPONENTS.get(stage_id, set()).intersection(changed_components):
             continue
         stage = state["stages"][stage_id]
-        stage["status"] = "stale" if stage.get("status") == "passed" else "pending"
+        stage["status"] = "stale" if stage["status"] in {"passed", "stale"} else "pending"
         stage["output_hash"] = None
         stage["completed_at"] = None
         stage["blocking_reason"] = "相关外部输入文件已变化"
@@ -2267,9 +2279,14 @@ def _verify_passed_stage_outputs(
         current_hash: str | None = None
         try:
             current_hash = _stage_output_hash(paper_root, stage_id)
+            if stage_id == "final_review" and _validate_audit_attestation(paper_root):
+                current_hash = None
+            if stage_id == "delivery":
+                _validate_delivery_manifest(paper_root)
         except PaperPluginError as exc:
-            if exc.code != "STATE_STAGE_OUTPUT_MISSING":
+            if exc.code not in {"STATE_STAGE_OUTPUT_MISSING", "STATE_STAGE_GATE_FAILED"}:
                 raise
+            current_hash = None
         if current_hash is None:
             _invalidate_changed_stage_output(paper_root, state, stage_id)
             return
@@ -2316,6 +2333,41 @@ def _validate_jsonl_stage(path: Path, id_fields: tuple[str, ...]) -> None:
         )
 
 
+def _review_records(paper_root: Path, stage: str) -> dict[str, str]:
+    """只对完整稿检查审阅记录，评审结论和修订质量由审稿人判断。"""
+    path = paper_root / STAGE_OUTPUT_PATHS[stage][-1]
+    review = stage == "independent_review"
+    empty = {"no findings", "无问题"} if review else {"no changes", "无修改"}
+    allowed = {"major", "blocker", "minor"} if review else {"resolved", "addressed", "open", "deferred"}
+    records: dict[str, str] = {}
+    none_declared = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = re.sub(r"^[-*]\s+", "", line.strip())
+        if line.rstrip(".。").lower() in empty:
+            none_declared = True
+        elif line.startswith("REV-"):
+            match = re.fullmatch(r"(REV-\d+)\s+\[([a-z]+)\]\s+(.+)", line)
+            if not match or match[2] not in allowed or match[1] in records:
+                raise PaperPluginError("STATE_STAGE_GATE_FAILED", f"{path.name} 的问题编号重复或格式错误：{line}")
+            records[match[1]] = match[2]
+    if bool(records) == none_declared:
+        raise PaperPluginError("STATE_STAGE_GATE_FAILED", f"{path.name} 须列明 REV-* 记录或明确声明 {sorted(empty)[0]}")
+    return records
+
+
+def _check_review(paper_root: Path, stage: str) -> None:
+    findings = _review_records(paper_root, "independent_review")
+    if stage == "independent_review":
+        return
+    decisions = _review_records(paper_root, "correction")
+    mismatch = findings.keys() ^ decisions.keys()
+    if mismatch:
+        raise PaperPluginError("STATE_STAGE_GATE_FAILED", "审阅与修订编号不一致：" + ", ".join(sorted(mismatch)))
+    for key, severity in findings.items():
+        if severity in {"major", "blocker"} and decisions[key] in {"open", "deferred"}:
+            raise PaperPluginError("STATE_STAGE_GATE_FAILED", f"重要审稿意见仍未解决：{key}")
+
+
 def _validate_delivery_manifest(paper_root: Path) -> None:
     manifest_path = paper_root.resolve() / ".paper-plugin" / "delivery_manifest.json"
     try:
@@ -2331,21 +2383,22 @@ def _validate_delivery_manifest(paper_root: Path) -> None:
             "STATE_STAGE_GATE_FAILED",
             "delivery_manifest.json 必须枚举非空 files",
         )
-    for item in files:
-        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
-            raise PaperPluginError("STATE_STAGE_GATE_FAILED", "delivery files 条目无效")
-        path = paper_root.resolve() / item["path"]
-        if not path.is_file():
-            raise PaperPluginError(
-                "STATE_STAGE_GATE_FAILED",
-                f"交付文件不存在：{item['path']}",
-            )
-        actual_hash = hashlib.sha256(path.read_bytes()).hexdigest()
-        if item.get("sha256") != actual_hash:
-            raise PaperPluginError(
-                "STATE_STAGE_GATE_FAILED",
-                f"交付文件哈希不匹配：{item['path']}",
-            )
+    errors = _check_file_set(paper_root, files, delivery=True)
+    if errors:
+        raise PaperPluginError("STATE_STAGE_GATE_FAILED", errors[0])
+
+
+def write_delivery_manifest(paper_root: Path) -> Path:
+    """枚举本地复核材料，不打包或上传原始研究数据。"""
+    root = paper_root.resolve()
+    state = get_run_status(root)
+    if state.get("input_changed") or state["stages"]["final_review"]["status"] != "passed":
+        raise PaperPluginError("STATE_UPSTREAM_NOT_PASSED", "请先通过最新的投稿审计和 final_review")
+    _enforce_stage_specific_gate(root, "final_review")
+    path = root / ".paper-plugin/delivery_manifest.json"
+    files = _file_records(root, delivery=True)
+    _write_json(path, {"schema_version": "1.0", "project_id": state["project_id"], "files": files})
+    return path
 
 
 def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
@@ -2358,6 +2411,8 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
             )
     if stage_id in WRITING_STAGES:
         _check_written_section(paper_root, stage_id)
+    if stage_id in {"independent_review", "correction"}:
+        _check_review(paper_root, stage_id)
     if stage_id == "assembly":
         text = (paper_root / "main.tex").read_text(encoding="utf-8")
         if "Replace these terms" in text or "Replace this sentence" in text:
@@ -2442,19 +2497,53 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
         _validate_delivery_manifest(paper_root.resolve())
 
 
+def _check_run_lock(paper_root: Path, state: dict[str, Any]) -> str | None:
+    input_path = paper_root / "paper_input.md"
+    document = parse_paper_input(input_path)
+    expected_hash = state.get("input_hash")
+    if (
+        document.metadata.get("input_status") != "locked"
+        or document.metadata.get("locked_hash") != expected_hash
+        or canonical_input_hash(input_path) != expected_hash
+    ):
+        _invalidate_changed_input(paper_root, state, document)
+        return "STATE_INPUT_HASH_MISMATCH"
+    if _invalidate_changed_external_inputs(paper_root, state, document):
+        return "STATE_EXTERNAL_INPUT_CHANGED"
+    if state["stages"]["input_lock"]["status"] != "passed":
+        return "STATE_INPUT_NOT_LOCKED"
+    return None
+
+
 def get_run_status(paper_root: Path) -> dict[str, Any]:
     normalized_root = paper_root.resolve()
     state = _load_run_state(normalized_root)
-    input_path = normalized_root / "paper_input.md"
-    current_hash = canonical_input_hash(input_path)
-    if current_hash != state.get("input_hash"):
-        _invalidate_changed_input(normalized_root, state)
-        return state
-    document = parse_paper_input(input_path)
-    if _invalidate_changed_external_inputs(normalized_root, state, document):
-        return state
-    _verify_passed_stage_outputs(normalized_root, state)
+    if _check_run_lock(normalized_root, state) is None:
+        _verify_passed_stage_outputs(normalized_root, state)
     return state
+
+
+def _brief_status(root: Path, state: dict[str, Any]) -> dict[str, Any]:
+    stages = state["stages"]
+    pending = [key for key in STAGE_ORDER if stages[key]["status"] != "passed"]
+    stage = pending[0] if pending else None
+    action = "complete" if stage is None else "check_outputs"
+    if stage == "input_lock":
+        action = "review_changes_and_relock"
+    elif stage == "final_review":
+        action = "audit_submission" if state["profile"] == "submission" else "confirm_submission_lock"
+    elif stage == "delivery":
+        action = "verify_delivery_manifest"
+    outputs = STAGE_OUTPUT_PATHS.get(stage, ())
+    return {
+        "profile": state["profile"], "next_stage": stage, "action": action,
+        "blocking_reason": stages[stage].get("blocking_reason") if stage else None,
+        "stale_stages": [key for key in pending if stages[key]["status"] == "stale"],
+        "required_outputs": list(outputs),
+        "missing_outputs": [name for name in outputs if not (root / name).is_file()],
+        "changed_components": state.get("changed_components", []),
+        "changed_external_paths": state.get("changed_external_paths", []),
+    }
 
 
 def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
@@ -2466,25 +2555,10 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
             f"未知阶段：{stage_id}",
         )
 
-    input_path = normalized_root / "paper_input.md"
-    document = parse_paper_input(input_path)
-    current_hash = canonical_input_hash(input_path)
-    expected_hash = state.get("input_hash")
-    if (
-        current_hash != expected_hash
-        or document.metadata.get("locked_hash") != expected_hash
-        or document.metadata.get("input_status") != "locked"
-    ):
-        _invalidate_changed_input(normalized_root, state)
-        raise PaperPluginError(
-            "STATE_INPUT_HASH_MISMATCH",
-            "paper_input.md 已变化，必须重新校验和锁定",
-        )
-    if _invalidate_changed_external_inputs(normalized_root, state, document):
-        raise PaperPluginError(
-            "STATE_EXTERNAL_INPUT_CHANGED",
-            "外部数据、配置或脚本内容已变化，必须审核差异并重新锁定",
-        )
+    lock_error = _check_run_lock(normalized_root, state)
+    if lock_error:
+        reason = state["stages"]["input_lock"]["blocking_reason"]
+        raise PaperPluginError(lock_error, f"{reason}，请审核差异并重新校验和锁定")
 
     group = OPENING if stage_id == "opening" else (stage_id,)
     upstream = STAGE_ORDER[:STAGE_ORDER.index(group[0])]
@@ -2538,12 +2612,14 @@ def _command_details(command: str, version_argument: str) -> tuple[bool, str]:
             timeout=15,
         )
     except subprocess.TimeoutExpired:
-        return True, f"已找到命令但版本探测超时：{executable}"
+        available, details = False, f"命令版本探测超时：{executable}"
     except OSError as exc:
-        return False, f"命令无法启动：{exc}"
-    output = (completed.stdout or completed.stderr).strip().splitlines()
-    details = output[0] if output else executable
-    return completed.returncode == 0 or bool(output), details
+        available, details = False, f"命令无法启动：{exc}"
+    else:
+        output = (completed.stdout or completed.stderr).strip().splitlines()
+        details = output[0] if output else executable
+        available = completed.returncode == 0
+    return available, details
 
 
 def _detect_visio() -> tuple[bool, str]:
@@ -2590,7 +2666,13 @@ def run_doctor(
     python_available = sys.version_info >= (3, 11)
     node_available, node_details = _command_details("node", "--version")
     latex_available, latex_details = _command_details("pdflatex", "--version")
-    matlab_available, matlab_details = _command_details("matlab", "-help")
+    # 列出可选工具时避免启动 MATLAB，实验阶段再验证命令可用性。
+    if stage == "experiments":
+        matlab_available, matlab_details = _command_details("matlab", "-help")
+    else:
+        matlab = shutil.which("matlab")
+        matlab_available = matlab is not None
+        matlab_details = f"仅检查路径：{matlab}" if matlab else "未找到 MATLAB"
     visio_available, visio_details = _detect_visio()
     visio_plugin_available, visio_plugin_details = _detect_visio_plugin()
     requires_visio = stage == "method" and method_backend == "visio"
@@ -2657,22 +2739,81 @@ def _write_audit_report(report: AuditReport, paper_root: Path, profile: str) -> 
     return output_path
 
 
-def _audit_attested_paths(paper_root: Path) -> list[Path]:
-    candidates = {
-        paper_root.resolve() / "paper_input.md",
-        paper_root.resolve() / "main.tex",
-        paper_root.resolve() / "ref.bib",
-        paper_root.resolve() / "main.pdf",
-        paper_root.resolve() / "main.log",
-        paper_root.resolve() / ".paper-plugin" / "final_audit_report.md",
-        paper_root.resolve() / ".paper-plugin" / "external_input_manifest.json",
-    }
-    for paths in STAGE_OUTPUT_PATHS.values():
-        for relative_path in paths:
-            path = paper_root.resolve() / relative_path
-            if path.name != "final_audit_attestation.json":
-                candidates.add(path)
-    return sorted((path for path in candidates if path.is_file()), key=lambda path: str(path))
+def _artifact_files(root: Path) -> dict[Path, str]:
+    """正式图表须在稿件目录内留有可交付副本，外部原始数据只登记来源。"""
+    manifest = root / ".paper-plugin/artifact_manifest.json"
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PaperPluginError("STATE_STAGE_GATE_FAILED", "请检查图表清单 artifact_manifest.json") from exc
+    rows = payload.get("artifacts") if isinstance(payload, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise PaperPluginError("STATE_STAGE_GATE_FAILED", "图表清单缺少 artifacts")
+    files: dict[Path, str] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise PaperPluginError("STATE_STAGE_GATE_FAILED", "图表清单条目格式无效")
+        exports = row.get("export_paths")
+        if row.get("kind") == "latex_table" and exports is None:
+            exports = []
+        if not isinstance(exports, list):
+            raise PaperPluginError("STATE_STAGE_GATE_FAILED", "图表清单的 export_paths 应为数组")
+        for value in [row.get("source_path"), *exports, row.get("latex_path")]:
+            if not isinstance(value, str) or not value.strip():
+                raise PaperPluginError("STATE_STAGE_GATE_FAILED", "图表清单中存在空路径")
+            path = _resolve_input_path(value, root)
+            if not path.is_relative_to(root) or not path.is_file():
+                raise PaperPluginError("STATE_STAGE_GATE_FAILED", f"请在论文目录内登记图表副本：{value}")
+            files[path] = "artifact_source" if value == row.get("source_path") else "artifact_export"
+    return files
+
+
+def _file_records(root: Path, delivery: bool = False) -> list[dict[str, Any]]:
+    """从已知产物和登记图表推导集合，清单不包含自身或可变运行状态。"""
+    paths = _artifact_files(root)
+    for path in root.iterdir():
+        if path.suffix.lower() in {".cls", ".bst", ".sty"} and path.is_file():
+            paths[path] = "template"
+    for name in ("paper_input.md", ".paper-plugin/input_snapshot.md",
+                 ".paper-plugin/external_input_manifest.json", ".paper-plugin/artifact_manifest.json",
+                 BACKLOG_PATH):
+        paths[root / name] = "protocol"
+    for stage, outputs in STAGE_OUTPUT_PATHS.items():
+        if stage == "delivery":
+            continue
+        for name in outputs:
+            if not delivery and name.endswith("/final_audit_attestation.json"):
+                continue
+            paths[root / name] = stage
+    if (root / "main.bbl").is_file():
+        paths[root / "main.bbl"] = "bibliography"
+    for name in ("main.tex", "ref.bib", "main.log", "main.pdf"):
+        paths[root / name] = "manuscript"
+    records = []
+    for path, origin in sorted(paths.items(), key=lambda item: item[0].as_posix()):
+        if not path.resolve().is_relative_to(root) or not path.is_file():
+            raise PaperPluginError("STATE_STAGE_GATE_FAILED", f"缺少项目内文件：{path.name}")
+        records.append({"path": path.relative_to(root).as_posix(), "origin": origin,
+                        "kind": path.suffix.lstrip("."), "size": path.stat().st_size,
+                        "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    return records
+
+
+def _check_file_set(root: Path, files: Any, delivery: bool = False) -> list[str]:
+    # 只读取从本项目推导出的路径，不直接读取清单中任意指定的文件。
+    expected = {item["path"]: item for item in _file_records(root.resolve(), delivery)}
+    if not isinstance(files, list):
+        return ["文件清单缺失"]
+    errors = []
+    for item in files:
+        name = item.get("path") if isinstance(item, dict) else None
+        if not isinstance(name, str) or name not in expected:
+            errors.append(f"重复或未登记的文件路径：{name}")
+        elif item != expected.pop(name):
+            errors.append(f"文件内容或记录已变化：{name}")
+    if expected:
+        errors.append("清单遗漏：" + ", ".join(sorted(expected)))
+    return errors
 
 
 def _write_audit_attestation(paper_root: Path) -> Path:
@@ -2685,15 +2826,8 @@ def _write_audit_attestation(paper_root: Path) -> Path:
         "input_hash": canonical_input_hash(normalized_root / "paper_input.md"),
         "state_profile": state.get("profile"),
         "generated_at": _utc_timestamp(),
-        "auditor_version": "0.7.0",
-        "files": [
-            {
-                "path": path.relative_to(normalized_root).as_posix(),
-                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                "size": path.stat().st_size,
-            }
-            for path in _audit_attested_paths(normalized_root)
-        ],
+        "auditor_version": "0.8.0",
+        "files": _file_records(normalized_root),
     }
     output_path = normalized_root / ".paper-plugin" / "final_audit_attestation.json"
     _write_json(output_path, payload)
@@ -2708,29 +2842,23 @@ def _validate_audit_attestation(paper_root: Path) -> list[str]:
     try:
         payload = json.loads(attestation_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
-        return ["final_audit_attestation.json 不是有效 JSON"]
+        payload = None
     errors: list[str] = []
+    if not isinstance(payload, dict):
+        return ["审计凭证格式无效"]
+    state = _load_run_state(normalized_root)
+    if payload.get("project_id") != state.get("project_id") or state.get("profile") != "submission":
+        errors.append("受审项目或投稿配置已变化")
     if payload.get("audit_profile") != "submission":
         errors.append("审计配置不是 submission")
     if payload.get("state_profile") != "submission":
         errors.append("运行状态配置不是 submission")
     if payload.get("input_hash") != canonical_input_hash(normalized_root / "paper_input.md"):
         errors.append("输入哈希已变化")
-    files = payload.get("files")
-    if not isinstance(files, list) or not files:
-        errors.append("审计文件清单为空")
-        return errors
-    for item in files:
-        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
-            errors.append("审计文件条目无效")
-            continue
-        path = normalized_root / item["path"]
-        if not path.is_file():
-            errors.append(f"受审文件缺失：{item['path']}")
-            continue
-        current_hash = hashlib.sha256(path.read_bytes()).hexdigest()
-        if current_hash != item.get("sha256"):
-            errors.append(f"受审文件已变化：{item['path']}")
+    try:
+        errors.extend(_check_file_set(normalized_root, payload.get("files")))
+    except PaperPluginError as exc:
+        errors.append(str(exc))
     return errors
 
 
@@ -2744,7 +2872,22 @@ def _extract_abstract(tex_text: str) -> str:
 
 
 def _extract_numbers(text: str) -> set[str]:
-    return set(re.findall(r"(?<![A-Za-z])\d+(?:\.\d+)?", text))
+    # 排除编号、引用键及模型名中的数字，保留正文中的量值。
+    text = REFERENCE_PATTERN.sub(" ", text)
+    text = re.sub(r"\\(?:[a-zA-Z]*cite[a-zA-Z]*|label|ref|eqref)\*?(?:\[[^\]]*\]){0,2}\{[^{}]*\}", " ", text)
+    return set(re.findall(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?", text))
+
+
+def _abstract_claim_numbers(claims: list[dict[str, str]]) -> set[str]:
+    numbers: set[str] = set()
+    for claim in claims:
+        if claim.get("状态") != "verified":
+            continue
+        scope = claim.get("允许章节", "").casefold()
+        sections = {s.strip() for s in re.split(r"[,，;；、/]|<br\s*/?>", scope)}
+        if sections.intersection({"abstract", "摘要", "全文", "all", "all sections"}):
+            numbers.update(_extract_numbers(claim.get("关键数值", "")))
+    return numbers
 
 
 def _audit_input_lock(
@@ -2886,11 +3029,13 @@ def _read_jsonl_objects(path: Path) -> list[dict[str, Any]]:
 
 
 def _audit_run_state_ready(paper_root: Path) -> list[ValidationIssue]:
+    issues: list[ValidationIssue] = []
     try:
         state = _load_run_state(paper_root.resolve())
     except PaperPluginError as exc:
-        return [ValidationIssue(code=exc.code, message=str(exc), field="run_state")]
-    issues: list[ValidationIssue] = []
+        issues.append(ValidationIssue(code=exc.code, message=str(exc), field="run_state"))
+    if issues:
+        return issues
     for stage_id in STAGE_ORDER[: STAGE_ORDER.index("final_review")]:
         if state["stages"][stage_id].get("status") == "passed":
             continue
@@ -2902,6 +3047,11 @@ def _audit_run_state_ready(paper_root: Path) -> list[ValidationIssue]:
                 field="run_state",
             )
         )
+    if not issues:
+        try:
+            _check_review(paper_root, "correction")
+        except PaperPluginError as exc:
+            _issue(issues, "AUDIT_REVIEW_UNRESOLVED", str(exc), None, "correction")
     return issues
 
 
@@ -3100,9 +3250,18 @@ def _audit_ledgers(
     issues: list[ValidationIssue] = []
     evidence_rows = _read_jsonl_objects(paper_root / ".paper-plugin" / "evidence_ledger.jsonl")
     claim_rows = _read_jsonl_objects(paper_root / ".paper-plugin" / "claim_ledger.jsonl")
+    citation_rows = _read_jsonl_objects(paper_root / ".paper-plugin" / "citation_ledger.jsonl")
+    cited_claims = {
+        use["claim"].strip()
+        for citation in citation_rows
+        if citation.get("status") == "verified" and isinstance(citation.get("uses"), list)
+        for use in citation["uses"]
+        if isinstance(use, dict) and isinstance(use.get("claim"), str)
+    }
     evidence_ids: set[str] = set()
-    evidence_experiments: set[str] = set()
-    valid_experiments = {row.get("experiment_id") for row in document.tables["experiments"]}
+    verified_evidence: dict[str, tuple[str, str]] = {}
+    experiments = {row.get("experiment_id"): row for row in document.tables["experiments"]}
+    claims = {row.get("claim_id"): row for row in document.tables["claims"]}
     valid_metrics = {row.get("metric_id") for row in document.tables["metrics"]}
     for row in evidence_rows:
         evidence_id = row.get("evidence_id")
@@ -3114,34 +3273,69 @@ def _audit_ledgers(
         if evidence_id in evidence_ids:
             issues.append(ValidationIssue("AUDIT_EVIDENCE_ID_DUPLICATE", "证据 ID 重复", object_id=evidence_id, field="evidence_ledger"))
         evidence_ids.add(evidence_id)
-        if experiment_id not in valid_experiments or metric_id not in valid_metrics:
-            issues.append(ValidationIssue("AUDIT_EVIDENCE_LINK_INVALID", "证据必须映射已登记 EXP-* 和 MET-*", object_id=evidence_id, field="evidence_ledger"))
-        else:
-            evidence_experiments.add(str(experiment_id))
+        if (not isinstance(experiment_id, str) or experiment_id not in experiments
+                or not isinstance(metric_id, str) or metric_id not in valid_metrics
+                or metric_id not in _split_ids(experiments[experiment_id].get("指标", ""), "MET-")):
+            _issue(issues, "AUDIT_EVIDENCE_LINK_INVALID", "证据指标必须属于该实验登记的指标", evidence_id, "evidence_ledger")
+            continue
+        experiment = experiments[experiment_id]
         source_value = row.get("source_path")
         expected_hash = row.get("source_sha256")
         if not isinstance(source_value, str) or not isinstance(expected_hash, str):
             issues.append(ValidationIssue("AUDIT_EVIDENCE_SOURCE_MISSING", "证据缺少 source_path 或 source_sha256", object_id=evidence_id, field="evidence_ledger"))
             continue
         source_path = _resolve_input_path(source_value, paper_root)
+        registered_paths = {
+            _resolve_input_path(path, paper_root)
+            for path in _split_path_values(experiment.get("原始结果路径", ""))
+            if not _is_missing_value(path) and not _is_remote_source(path)
+        }
         if not source_path.is_file():
             issues.append(ValidationIssue("AUDIT_EVIDENCE_SOURCE_MISSING", f"证据源文件不存在：{source_value}", object_id=evidence_id, field="evidence_ledger"))
+        elif source_path not in registered_paths:
+            _issue(issues, "AUDIT_EVIDENCE_SOURCE_UNREGISTERED", f"{experiment_id} 未登记原始结果 {source_value}", evidence_id, "evidence_ledger")
         elif hashlib.sha256(source_path.read_bytes()).hexdigest() != expected_hash:
             issues.append(ValidationIssue("AUDIT_EVIDENCE_HASH_MISMATCH", f"证据源哈希不匹配：{source_value}", object_id=evidence_id, field="evidence_ledger"))
+        elif experiment.get("状态") == "verified" and row.get("status") == "verified":
+            verified_evidence[evidence_id] = (experiment_id, metric_id)
+    evidence_experiments = {exp_id for exp_id, _ in verified_evidence.values()}
     for experiment in document.tables["experiments"]:
         if experiment.get("状态") == "verified" and experiment.get("experiment_id") not in evidence_experiments:
-            issues.append(ValidationIssue("AUDIT_VERIFIED_EXPERIMENT_UNMAPPED", "verified 实验没有结构化证据条目", object_id=experiment.get("experiment_id"), field="evidence_ledger"))
+            issues.append(ValidationIssue("AUDIT_VERIFIED_EXPERIMENT_UNMAPPED", "已核验实验缺少有效的 verified 证据条目", object_id=experiment.get("experiment_id"), field="evidence_ledger"))
 
     claim_ids_seen: set[str] = set()
     for row in claim_rows:
         claim_id = row.get("claim_id")
-        if not isinstance(claim_id, str) or claim_id not in {item.get("claim_id") for item in document.tables["claims"]}:
+        if not isinstance(claim_id, str) or claim_id not in claims:
             issues.append(ValidationIssue("AUDIT_CLAIM_LEDGER_ID_INVALID", "claim ledger 引用了未登记主张", object_id=str(claim_id), field="claim_ledger"))
             continue
+        if claim_id in claim_ids_seen:
+            _issue(issues, "AUDIT_CLAIM_ID_DUPLICATE", "主张 ID 重复", claim_id, "claim_ledger")
+            continue
         claim_ids_seen.add(claim_id)
-        linked_evidence = row.get("evidence_ids")
-        if not isinstance(linked_evidence, list) or not linked_evidence or not set(linked_evidence).issubset(evidence_ids):
-            issues.append(ValidationIssue("AUDIT_CLAIM_EVIDENCE_INVALID", "正式主张必须映射有效 evidence_ids", object_id=claim_id, field="claim_ledger"))
+        claim = claims[claim_id]
+        if claim.get("状态") != "verified":
+            continue
+        if "status" in row and row["status"] != "verified":
+            _issue(issues, "AUDIT_CLAIM_STATUS_MISMATCH", "主张账本与已核验的登记状态不一致", claim_id, "claim_ledger")
+        required_experiments = _split_ids(claim.get("实验证据", ""), "EXP-")
+        linked_evidence = row.get("evidence_ids", [])
+        if not isinstance(linked_evidence, list) or any(
+            not isinstance(key, str) or key not in verified_evidence for key in linked_evidence
+        ):
+            _issue(issues, "AUDIT_CLAIM_EVIDENCE_INVALID", "正式主张仅可关联已核验的 evidence_ids", claim_id, "claim_ledger")
+            continue
+        if not required_experiments:
+            # 文献主张由引文账本中的具体用途支撑，无需虚构实验。
+            if linked_evidence or claim_id not in cited_claims or claim.get("类型") == "experiment":
+                _issue(issues, "AUDIT_CLAIM_EVIDENCE_INVALID", "请登记实验证据，或在已核验文献的 uses 中标明该文献主张", claim_id, "claim_ledger")
+            continue
+        linked_pairs = {verified_evidence[key] for key in linked_evidence}
+        if {exp for exp, _ in linked_pairs} != required_experiments:
+            _issue(issues, "AUDIT_CLAIM_EVIDENCE_INVALID", "证据关联的实验与主张登记的实验证据不一致", claim_id, "claim_ledger")
+        required_metrics = _split_ids(claim.get("关键数值", ""), "MET-")
+        if not required_metrics.issubset({metric for _, metric in linked_pairs}):
+            _issue(issues, "AUDIT_CLAIM_METRIC_MISSING", "证据未覆盖主张关键数值中标明的指标", claim_id, "claim_ledger")
     for claim in document.tables["claims"]:
         if claim.get("状态") == "verified" and claim.get("claim_id") not in claim_ids_seen:
             issues.append(ValidationIssue("AUDIT_VERIFIED_CLAIM_UNMAPPED", "verified 主张没有 claim ledger 条目", object_id=claim.get("claim_id"), field="claim_ledger"))
@@ -3157,6 +3351,29 @@ def _audit_latex_log(
         return []
 
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
+    issues: list[ValidationIssue] = []
+    pdf = log_path.with_suffix(".pdf")
+    success = re.search(
+        r"Output written on\s+.*?main\.pdf\s+\((\d+)\s+pages?(?:,\s+(\d+)\s+bytes)?\)",
+        log_text, re.IGNORECASE,
+    )
+    if not success or not int(success[1]):
+        _issue(issues, "AUDIT_LATEX_OUTPUT_MISSING", "日志未记录成功生成 main.pdf", relative_path, "latex_compile")
+    elif pdf.is_file():
+        if success[2] and int(success[2]) != pdf.stat().st_size:
+            _issue(issues, "AUDIT_LATEX_OUTPUT_MISMATCH", "PDF 字节数与编译日志不符", relative_path, "latex_compile")
+        inputs = [paper_root / name for name in ("main.tex", "ref.bib", "main.bbl")]
+        inputs.extend(p for p in paper_root.iterdir() if p.suffix.lower() in {".cls", ".sty", ".bst"})
+        if (paper_root / ".paper-plugin/artifact_manifest.json").is_file():
+            try:
+                inputs.extend(p for p in _artifact_files(paper_root.resolve()) if p.suffix.lower() not in {".m", ".vsdx"})
+            except PaperPluginError as exc:
+                _issue(issues, "AUDIT_ARTIFACT_PATH_INVALID", str(exc), relative_path, "artifacts")
+        built_at = min(pdf.stat().st_mtime_ns, log_path.stat().st_mtime_ns)
+        changed = [p.name for p in inputs if p.is_file() and p.stat().st_mtime_ns > built_at]
+        if changed:
+            _issue(issues, "AUDIT_LATEX_BUILD_STALE", "以下文件已更新，请重新编译：" + ", ".join(changed),
+                   relative_path, "latex_compile")
     blocking_patterns = (
         ("AUDIT_LATEX_GENERIC_ERROR", r"(?m)^!\s+"),
         ("AUDIT_LATEX_FATAL_ERROR", r"(?m)^! (?:LaTeX|Package|Class) Error:"),
@@ -3166,8 +3383,8 @@ def _audit_latex_log(
         ("AUDIT_LATEX_MISSING_BIBLIOGRAPHY", r"No file .*\.bbl\."),
         ("AUDIT_LATEX_EMERGENCY_STOP", r"Emergency stop"),
         ("AUDIT_LATEX_FATAL_STOP", r"Fatal error occurred"),
+        ("AUDIT_LATEX_RERUN_REQUIRED", r"Rerun to get cross-references right"),
     )
-    issues: list[ValidationIssue] = []
     for code, pattern in blocking_patterns:
         if not re.search(pattern, log_text, flags=re.IGNORECASE):
             continue
@@ -3574,18 +3791,22 @@ def audit_demo_manifest(paper_root: Path) -> list[ValidationIssue]:
 
 def _audit_demo_markers(paper_root: Path) -> list[ValidationIssue]:
     marker_pattern = re.compile(
-        r"TBD:\s*EXP-|DEMO_ONLY|\[\[DEMO|\\DemoPlaceholder",
+        r"TBD:\s*EXP-|DEMO\\?_ONLY|\[\[DEMO|\\DemoPlaceholder|demo-watermark",
         flags=re.IGNORECASE,
     )
-    allowed_suffixes = {".tex", ".md", ".json", ".csv", ".tsv", ".m"}
     issues: list[ValidationIssue] = []
-    for path in paper_root.resolve().rglob("*"):
-        if not path.is_file() or path.suffix.lower() not in allowed_suffixes:
-            continue
-        if ".git" in path.parts:
-            continue
-        relative_parts = path.relative_to(paper_root.resolve()).parts
-        if relative_parts[:2] == (".paper-plugin", "history"):
+    root = paper_root.resolve()
+    if any((root / ".paper-plugin" / name).exists() for name in ("demo_manifest.json", "demo-watermark.tex")):
+        _issue(issues, "AUDIT_DEMO_ACTIVE", "请先核验正式结果并归档活动 Demo", None, "submission")
+    # 范围限于当前稿件和图表，历史审阅意见及原始数据可能正好在讨论旧占位符。
+    paths = {root / "main.tex", root / ".paper-plugin/artifact_manifest.json"}
+    if (root / ".paper-plugin/artifact_manifest.json").is_file():
+        try:
+            paths.update(_artifact_files(root))
+        except PaperPluginError as exc:
+            _issue(issues, "AUDIT_ARTIFACT_PATH_INVALID", str(exc), None, "artifacts")
+    for path in sorted(paths):
+        if not path.is_file() or path.suffix.lower() not in {".tex", ".json", ".m"}:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if marker_pattern.search(text):
@@ -3614,52 +3835,40 @@ def _audit_demo_manuscript(paper_root: Path) -> list[ValidationIssue]:
             )
         )
     main_tex = paper_root.resolve() / "main.tex"
-    if main_tex.is_file():
-        main_text = main_tex.read_text(encoding="utf-8", errors="replace")
-        if "demo-watermark" not in main_text and "DEMO_ONLY" not in main_text:
-            issues.append(
-                ValidationIssue(
-                    code="DEMO_WATERMARK_NOT_INCLUDED",
-                    message="main.tex 未挂载 Demo 水印",
-                    object_id="main.tex",
-                    field="demo",
-                )
-            )
-    quantitative_pattern = re.compile(r"(?<![A-Za-z0-9-])[-+]?\d+\.\d+(?:[eE][-+]?\d+)?%?")
-    for relative_path in (
-        ".paper-plugin/sections/experiments.tex",
-        ".paper-plugin/sections/abstract.tex",
-        ".paper-plugin/sections/conclusion.tex",
-        "main.tex",
-    ):
-        path = paper_root.resolve() / relative_path
-        if not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if quantitative_pattern.search(text):
-            issues.append(
-                ValidationIssue(
-                    code="DEMO_QUANTITATIVE_ASSERTION_FORBIDDEN",
-                    message="Demo 结果相关正文不得包含定量结果；只能使用 TBD: EXP-* 占位符",
-                    object_id=relative_path,
-                    field="demo",
-                )
-            )
+    if not main_tex.is_file():
+        _issue(issues, "DEMO_MANUSCRIPT_MISSING", "缺少结构稿 main.tex", "main.tex", "demo")
+        return issues
+    text = re.sub(r"(?<!\\)%[^\n]*", "", main_tex.read_text(encoding="utf-8"))
+    preamble, start, body = text.partition(r"\begin{document}")
+    body, end, _ = body.partition(r"\end{document}")
+    if not start or not end:
+        _issue(issues, "DEMO_MANUSCRIPT_INVALID", "请提供完整的 LaTeX 结构稿", "main.tex", "demo")
+    if not re.search(r"\\input\s*\{\s*(?:\./)?\.paper-plugin/demo-watermark(?:\.tex)?\s*\}", preamble):
+        _issue(issues, "DEMO_WATERMARK_NOT_INCLUDED", "请在导言区引入 Demo 水印", "main.tex", "demo")
+    document = parse_paper_input(paper_root / "paper_input.md")
+    pending = {row["experiment_id"] for row in document.tables["experiments"]
+               if row.get("状态") not in {"verified", "retired", "excluded", "superseded"}}
+    if set(re.findall(r"TBD:\s*(EXP-[A-Z0-9-]+)", body)) != pending:
+        _issue(issues, "DEMO_PLACEHOLDERS_MISMATCH", "正文占位符须逐项对应未完成实验", "main.tex", "demo")
+    body = re.sub(r"\\(?:includegraphics|setlength|vspace|hspace)\*?(?:\[[^\]]*\])?\{[^{}]*\}", "", body)
+    if re.search(r"(?<![\w.-])(?:\d+\.\d+|\d+\s*(?:\\%|percent\b))", body, re.I):
+        _issue(issues, "DEMO_QUANTITATIVE_ASSERTION_FORBIDDEN",
+               "请核对结构稿的量化陈述，待定结果仅用 TBD: EXP-* 占位", "main.tex", "demo")
     return issues
 
 
 def initialize_demo_workspace(paper_root: Path) -> Path:
     normalized_root = paper_root.resolve()
     document = parse_paper_input(normalized_root / "paper_input.md")
-    state = _load_run_state(normalized_root)
-    if document.metadata.get("input_status") != "locked" or state.get("profile") != "draft":
+    state = get_run_status(normalized_root)
+    if state["stages"]["input_lock"]["status"] != "passed" or state.get("profile") != "draft":
         raise PaperPluginError(
             "DEMO_LOCKED_DRAFT_REQUIRED",
             "初始化 Demo 前必须使用 draft profile 锁定输入",
         )
     items = []
     for experiment in document.tables["experiments"]:
-        if experiment.get("状态") == "verified":
+        if experiment.get("状态") in {"verified", "retired", "excluded", "superseded"}:
             continue
         experiment_id = experiment.get("experiment_id")
         items.append(
@@ -3725,6 +3934,13 @@ def audit_project(paper_root: Path, profile: str) -> AuditReport:
 
     if profile == "demo":
         validation = validate_paper_input(document, normalized_root, "draft")
+        try:
+            state = get_run_status(normalized_root)
+        except PaperPluginError as exc:
+            _issue(issues, exc.code, str(exc), None, "run_state")
+        else:
+            if state["profile"] != "draft" or state["stages"]["input_lock"]["status"] != "passed":
+                _issue(issues, "DEMO_LOCKED_DRAFT_REQUIRED", "请检查草稿锁和外部证据", None, "run_state")
         issues.extend(
             issue for issue in validation.issues if issue.severity == "error"
         )
@@ -3758,7 +3974,10 @@ def audit_project(paper_root: Path, profile: str) -> AuditReport:
                     field="profile",
                 )
             )
-        if _invalidate_changed_external_inputs(normalized_root, state, document):
+        lock_issue = _check_run_lock(normalized_root, state)
+        if lock_issue is None:
+            _verify_passed_stage_outputs(normalized_root, state)
+        elif lock_issue == "STATE_EXTERNAL_INPUT_CHANGED":
             issues.append(
                 ValidationIssue(
                     code="AUDIT_EXTERNAL_INPUT_CHANGED",
@@ -3820,11 +4039,9 @@ def audit_project(paper_root: Path, profile: str) -> AuditReport:
 
     main_tex = normalized_root / "main.tex"
     if main_tex.is_file():
-        abstract = _extract_abstract(main_tex.read_text(encoding="utf-8"))
+        abstract = _extract_abstract(re.sub(r"(?<!\\)%[^\n]*", "", main_tex.read_text(encoding="utf-8")))
         abstract_numbers = _extract_numbers(abstract)
-        claim_numbers: set[str] = set()
-        for claim in document.tables["claims"]:
-            claim_numbers.update(_extract_numbers(claim.get("关键数值", "")))
+        claim_numbers = _abstract_claim_numbers(document.tables["claims"])
         for number in sorted(abstract_numbers - claim_numbers):
             issues.append(
                 ValidationIssue(
@@ -3835,6 +4052,13 @@ def audit_project(paper_root: Path, profile: str) -> AuditReport:
             )
 
     issues.extend(_audit_artifact_manifest(normalized_root))
+    if not issues or all(issue.severity != "error" for issue in issues):
+        plan = json.loads((normalized_root / ".paper-plugin/artifact_plan.json").read_text(encoding="utf-8"))
+        actual = json.loads((normalized_root / ".paper-plugin/artifact_manifest.json").read_text(encoding="utf-8"))
+        planned = [(row.get("artifact_id"), row.get("kind")) for row in plan["artifacts"] if isinstance(row, dict)]
+        produced = [(row["artifact_id"], row["kind"]) for row in actual["artifacts"]]
+        if len(planned) != len(plan["artifacts"]) or sorted(planned, key=str) != sorted(produced, key=str):
+            _issue(issues, "AUDIT_ARTIFACT_PLAN_MISMATCH", "实际图表与计划的编号或类型不一致，请核对图表变更")
     issues.extend(_audit_latex_log(normalized_root))
     issues.extend(_audit_demo_markers(normalized_root))
     status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
@@ -3887,6 +4111,9 @@ def _build_argument_parser() -> argparse.ArgumentParser:
 
     status_parser = subparsers.add_parser("status", help="读取论文运行状态")
     status_parser.add_argument("paper_root", type=Path)
+    status_parser.add_argument("--brief", action="store_true", help="只显示下一步、失效阶段和缺失产物")
+    delivery_parser = subparsers.add_parser("delivery-manifest", help="按通过审计的项目文件生成本地交付清单")
+    delivery_parser.add_argument("paper_root", type=Path)
 
     advance_parser = subparsers.add_parser("advance", help="将指定阶段标记为通过")
     advance_parser.add_argument("paper_root", type=Path)
@@ -3958,7 +4185,7 @@ def _run_command(arguments: argparse.Namespace) -> int:
             arguments.profile,
         )
         write_validation_outputs(report, arguments.paper_root)
-        _print_json(report.to_dict())
+        _print_json({**report.to_dict(), "input_hash": canonical_input_hash(document.path)})
         return 3 if report.blocked else 0
     if command == "migrate-input":
         if not arguments.confirm:
@@ -3986,7 +4213,12 @@ def _run_command(arguments: argparse.Namespace) -> int:
         _print_json({"status": "locked", "input_hash": locked_hash, "state": state})
         return 0
     if command == "status":
-        _print_json(get_run_status(arguments.paper_root))
+        state = get_run_status(arguments.paper_root)
+        _print_json(_brief_status(arguments.paper_root, state) if arguments.brief else state)
+        return 0
+    if command == "delivery-manifest":
+        path = write_delivery_manifest(arguments.paper_root)
+        _print_json({"status": "created", "path": str(path)})
         return 0
     if command == "advance":
         _print_json(advance_stage(arguments.paper_root, arguments.stage))
@@ -4038,6 +4270,7 @@ def main(argv: list[str] | None = None) -> int:
             "migrate-input",
             "lock",
             "status",
+            "delivery-manifest",
             "advance",
             "audit",
             "demo-init",

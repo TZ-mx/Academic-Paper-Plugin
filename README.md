@@ -92,17 +92,23 @@ $academic-anti-defensive-writing 直接润色现有英文稿并重新编译，�
 
 ```mermaid
 flowchart TD
-    A["用户请求"] -->|仅规划| P["核对主张、证据、对照和成本，交付规划"]
+    A["用户请求"] -->|只读审阅或核查| R["检查原稿和证据，返回发现"]
+    A -->|仅规划| P["核对主张、证据、对照和成本，交付规划"]
     A -->|写作或修订| B["确认论文目录，优先沿用指定位置"]
     B --> C["prepare 导入模板或复用已有 LaTeX"]
     C --> D["核对材料、实测结果和引文"]
     D -->|指定章节| E["在原稿中只写指定内容并检查"]
-    D -->|开始写作| F["第一批合写题目和摘要、引言、相关工作"]
-    F --> G["核验方法图，单独写方法"]
+    D -->|开始写作| F["首批交付题目、摘要、引言、相关工作"]
+    D -->|正式全稿| L["核对证据缺口，确认材料及范围"]
+    L -->|结果未齐且需要结构稿| W["带水印的结构草稿"]
+    W -->|补齐实测结果| L
+    L -->|正式稿| S["锁定投稿版本，核对主张及引文，完成开篇"]
+    S --> G["核验方法图，单独写方法"]
     G --> H["写实验、讨论与结论，回查摘要"]
     H --> J["检查英文表达与实测证据"]
     E --> K["核对改动范围和英文措辞后交付"]
-    J --> I["编译、独立审稿、修订与复核"]
+    J --> I["编译、独立审稿、逐条修订、重新编译"]
+    I --> N["核对证据与图表，生成本地交付清单"]
 ```
 
 一般的首次起草先完成第一批。明确要求全文时继续完成后续章节。尚无实测结果时，摘要暂不写量化结论。局部修改不要求填写事实协议。正式流程的证据、状态与审计记录单独保存，正文只在 LaTeX 工程中维护。
@@ -285,41 +291,25 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py init D:\papers\my-p
 python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile planning
 ```
 
-随后调用 `experiment-readiness-review`。它会从专业审稿人视角给出最低、推荐和可选补实验，
-并等待作者逐项确认。接受的建议必须映射到 `EXP-*`；不得自动接受建议或虚构结果。
-确认完成并达到 `draft_ready` 后，再运行 `validate --profile draft` 并锁定。
+用 `experiment-readiness-review` 核对已有结果和缺口，复用已确认的决定。将本次确认的范围和补实验决定登记在同一版输入和账本中。查看 `.paper-plugin/input_validation_report.md`。按实际阶段选择下列分支，校验通过且作者确认当前版本后再运行相应的锁定命令。
 
-实验仍在进行时，可以继续生成带水印的结构稿：
+**工作草稿**达到 `draft_ready` 后可锁定草稿。仅在仍有实验进行且需要结构稿时执行后两步。在演示审计前引用水印并以 `TBD: EXP-*` 标记待补结果，禁止任何预测数值、模拟误差条或未经核验的显著性结论。
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py demo-init D:\papers\my-paper
-python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-paper --profile demo
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate "D:\papers\my-paper" --profile draft
+python plugins\academic-paper-plugin\scripts\paper_plugin.py lock "D:\papers\my-paper" --confirm --profile draft
+python plugins\academic-paper-plugin\scripts\paper_plugin.py demo-init "D:\papers\my-paper"
+python plugins\academic-paper-plugin\scripts\paper_plugin.py audit "D:\papers\my-paper" --profile demo
 ```
 
-Demo 稿只能使用 `TBD: EXP-*` 和 `DEMO_ONLY — NOT FOR SUBMISSION`，禁止任何预测数值、
-模拟误差条、显著性或看似真实的表格。
-
-真实结果全部登记并验证后运行 `demo-finalize`，它会归档而不是删除 Demo 审计历史：
+**正式全稿**达到 `submission_ready` 后可以直接进入投稿流程，也可从草稿升级。仅运行校验不会改变锁定状态。已锁定且材料未变的正式稿直接续写。
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py demo-finalize D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py validate "D:\papers\my-paper" --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py lock "D:\papers\my-paper" --confirm --profile submission
 ```
 
-读取：
-
-```text
-D:\papers\my-paper\.paper-plugin\paper_input.validation.json
-D:\papers\my-paper\.paper-plugin\input_validation_report.md
-```
-
-所有硬错误解决后，Codex 会向作者展示确认摘要。只有作者明确确认，才执行：
-
-```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py lock D:\papers\my-paper --confirm --profile draft
-```
-
-锁定会保存规范化哈希、输入快照和外部数据/配置/脚本哈希。此后修改输入或同路径替换
-证据文件都会使依赖阶段失效，必须重新校验和确认。
+如有演示稿，在实测结果全部核验并完成正式锁定后运行 `demo-finalize "<paper-root>"`，移除正文中的水印引用和占位符。任务定义、原始数据、配置、脚本、模板或补实验决定变更时，复核差异并重锁。草稿升级保留未变的前期工作，从整稿装配或更早受影响的阶段重查。每次重新锁定都需重做最终审计和交付核验。
 
 ### 3. 执行完整论文流水线
 
@@ -342,10 +332,11 @@ evidence_ledger → citation_verification → claim_ledger → terminology_ledge
 查看状态与推进证据检查的命令如下。
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py status D:\papers\my-paper
+python plugins\academic-paper-plugin\scripts\paper_plugin.py status "D:\papers\my-paper" --brief
 python plugins\academic-paper-plugin\scripts\paper_plugin.py advance D:\papers\my-paper --stage evidence_ledger
 ```
 
+`status --brief` 列出下一步、缺失文件和失效阶段。去掉 `--brief` 可查看完整状态。
 `advance` 会先检查该阶段的规范产物并记录聚合 SHA-256。规范产物被删除或修改后，该阶段会
 自动变为 `stale`，所有下游阶段回到 `pending`。主要中间产物包括：
 
@@ -375,12 +366,16 @@ main.tex
 $paper-auditor 独立审计当前论文，不要在同一轮直接改稿。
 ```
 
-确定性预检：
+正式全稿保留审前 PDF 和日志。按[审阅记录格式](plugins/academic-paper-plugin/skills/paper-orchestrator/references/stage-contracts.md#independent_review)记录问题与处置，通过 `independent_review` 和 `correction` 后重新编译，检查最终页面。确认图表源文件和导出文件已放在论文目录，编号与计划一致。依次执行以下命令，每一步通过后再继续。
 
 ```powershell
-python plugins\academic-paper-plugin\scripts\paper_plugin.py validate D:\papers\my-paper --profile submission
-python plugins\academic-paper-plugin\scripts\paper_plugin.py audit D:\papers\my-paper --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py audit "D:\papers\my-paper" --profile submission
+python plugins\academic-paper-plugin\scripts\paper_plugin.py advance "D:\papers\my-paper" --stage final_review
+python plugins\academic-paper-plugin\scripts\paper_plugin.py delivery-manifest "D:\papers\my-paper"
+python plugins\academic-paper-plugin\scripts\paper_plugin.py advance "D:\papers\my-paper" --stage delivery
 ```
+
+交付清单用于本地溯源，含内部审阅记录和材料路径。向期刊提交时只选择期刊要求的公开文件。插件不会代为投稿。
 
 最终交付至少包含：
 

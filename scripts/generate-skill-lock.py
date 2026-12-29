@@ -16,22 +16,22 @@ SKILL_METADATA = {
         "license": "MIT",
     },
     "experiment-readiness-review": {
-        "version": "0.6.0",
+        "version": "0.8.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-intake": {
-        "version": "0.7.0",
+        "version": "0.8.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-orchestrator": {
-        "version": "0.7.0",
+        "version": "0.8.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-auditor": {
-        "version": "0.7.0",
+        "version": "0.8.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },

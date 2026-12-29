@@ -11,7 +11,7 @@
 1. 生成只读 proposal gap matrix 与面向作者的 proposal report。
 2. 请求作者逐项确认，并把接受项登记为 `EXP-*`；记录拒绝、替代证据或主张收缩。
 3. 完成总确认后，一次性更新 `paper_input.md` 的实验、未知项、审查、待补实验和确认章节。
-4. 计算一次最终规范哈希；此后不得再追加确认行或修改语义内容。
+4. 在上述更新后运行 `python "<resolved-plugin-root>/scripts/paper_plugin.py" validate "<paper-root>" --profile planning`。通过后取输出中的 `input_hash` 作为最终规范哈希。此后再改变语义内容需重新核对。
 5. 用同一哈希原子写最终 gap matrix、final decision report 和
    `supplement_experiment_backlog.json`。
 6. 运行确定性校验。任一写入失败不得留下混合版本。

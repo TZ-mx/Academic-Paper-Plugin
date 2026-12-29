@@ -1,6 +1,8 @@
+import hashlib
 import importlib.util
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -123,6 +125,164 @@ class RunStateTests(unittest.TestCase):
         state = module.get_run_status(self.paper_root)
         self.assertEqual("passed", state["stages"]["title"]["status"])
         self.assertEqual("stale", state["stages"]["abstract"]["status"])
+
+    def test_demo_requires_live_watermark_and_pending_placeholders(self) -> None:
+        module = load_module()
+        root = self.paper_root.parent / "demo"
+        shutil.copytree(VALID_ROOT.parent / "incomplete-paper", root)
+        digest = module.lock_paper_input(root / "paper_input.md", True, "draft")
+        module.initialize_run_state(root, digest, "draft")
+        module.initialize_demo_workspace(root)
+        self.assertTrue(module.audit_project(root, "demo").blocked)
+        tex = (r"\documentclass{article}" "\n" r"\input{.paper-plugin/demo-watermark.tex}" "\n"
+               r"\begin{document}TBD: EXP-MAIN-001\end{document}")
+        for case in (tex.replace(r"\input", r"%\input"), tex.replace("001", "002"),
+                     tex.replace("TBD:", r"Accuracy reached 90\%. TBD:")):
+            (root / "main.tex").write_text(case, encoding="utf-8")
+            self.assertTrue(module.audit_project(root, "demo").blocked)
+        (root / "main.tex").write_text(tex, encoding="utf-8")
+        report = module.audit_project(root, "demo")
+        self.assertEqual("pass", report.status, report.issues)
+        with self.assertRaises(module.PaperPluginError):
+            module.finalize_demo_workspace(root)
+
+    def test_review_closure_and_build_proof(self) -> None:
+        module = load_module()
+        root = self.paper_root
+        self._lock_and_initialize(module)
+        review = root / ".paper-plugin/independent_review_report.md"
+        changes = root / ".paper-plugin/correction_report.md"
+        review.write_text("x", encoding="utf-8")
+        with self.assertRaises(module.PaperPluginError):
+            module._check_review(root, "independent_review")
+        review.write_text("REV-1 [major] Abstract lacks a unit.", encoding="utf-8")
+        for line in ("No changes", "REV-2 [resolved] Updated.", "REV-1 [open] Still missing."):
+            changes.write_text(line, encoding="utf-8")
+            with self.assertRaises(module.PaperPluginError):
+                module._check_review(root, "correction")
+        review.write_text("无问题", encoding="utf-8")
+        changes.write_text("无修改", encoding="utf-8")
+        module._check_review(root, "correction")
+        (root / "main.log").write_text("oops", encoding="utf-8")
+        self.assertIn("AUDIT_LATEX_OUTPUT_MISSING", {issue.code for issue in module._audit_latex_log(root)})
+
+    @unittest.skipUnless(shutil.which("pdflatex") and shutil.which("bibtex"), "需要 TeX Live 和 BibTeX")
+    def test_submission_from_draft_through_delivery(self) -> None:
+        module = load_module()
+        root = self.paper_root
+        work = root / ".paper-plugin"
+        protocol = root / "paper_input.md"
+        for name in module.TEMPLATE_FILES:
+            shutil.copyfile(module.TEMPLATE_DIR / name, root / name)
+        protocol.write_text(protocol.read_text(encoding="utf-8").replace(
+            '"template/main.tex"', '"main.tex"'), encoding="utf-8")
+        backlog = root / module.BACKLOG_PATH
+        data = json.loads(backlog.read_text(encoding="utf-8"))
+        data["input_hash"] = module.canonical_input_hash(protocol)
+        backlog.write_text(json.dumps(data), encoding="utf-8")
+
+        def lock(profile):
+            digest = module.lock_paper_input(protocol, confirmed=True, profile=profile)
+            return module.initialize_or_merge_run_state(root, digest, profile)
+
+        def write(name, record):
+            (work / name).write_text(json.dumps(record), encoding="utf-8")
+
+        def advance(key):
+            return module.advance_stage(root, key)
+
+        def compile_paper():
+            latex = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "main.tex"]
+            for command in (latex, ["bibtex", "main"], latex, latex):
+                run = subprocess.run(command, cwd=root, capture_output=True, timeout=60)
+                self.assertEqual(0, run.returncode, run.stdout[-1500:])
+
+        state = lock("draft")
+        self.assertEqual("evidence_ledger", module._brief_status(root, state)["next_stage"])
+        write("evidence_ledger.jsonl", {
+            "evidence_id": "EVD-1", "experiment_id": "EXP-MAIN-001", "metric_id": "MET-F1-MACRO",
+            "status": "verified", "source_path": "results/main.json",
+            "source_sha256": hashlib.sha256((root / "results/main.json").read_bytes()).hexdigest(),
+        })
+        advance("evidence_ledger")
+        state = lock("submission")
+        self.assertEqual("passed", state["stages"]["evidence_ledger"]["status"])
+        (root / "ref.bib").write_text(
+            "@article{fixture,author={A. Example},title={Test fixture},journal={Test},year={2024}}\n",
+            encoding="utf-8")
+        bib, _ = module._reference_check(root, 30, formal=False)
+        write("citation_ledger.jsonl", {
+            "cite_key": "fixture", "status": "verified", "verification_url": "https://example.org/fixture",
+            "verified_at": "2025-01-01", "metadata_sha256": bib["metadata_sha256"]["fixture"],
+            "uses": [{"claim": "CLM-001", "location": "Section I", "support": "background"}],
+        })
+        advance("citation_verification")
+        write("claim_ledger.jsonl", {"claim_id": "CLM-001", "evidence_ids": ["EVD-1"]})
+        advance("claim_ledger")
+        document = module.parse_paper_input(protocol)
+        self.assertEqual([], module._audit_ledgers(root, document))
+        document.tables["claims"][0]["实验证据"] = "EXP-OTHER"
+        document.tables["claims"][0]["允许章节"] = "Experiments"
+        self.assertIn("AUDIT_CLAIM_EVIDENCE_INVALID", {i.code for i in module._audit_ledgers(root, document)})
+        self.assertNotIn("2.4", module._abstract_claim_numbers(document.tables["claims"]))
+        for key in ("terminology_ledger", "story", "section_contracts"):
+            write(key + ".json", {"scope": "EXP-MAIN-001"})
+            advance(key)
+        main = root / "main.tex"
+        text = main.read_text(encoding="utf-8")
+        for key, value in {
+            "title": r"\title{A Workflow Test}", "compliance": r"\author{A. Example}",
+            "abstract": r"\begin{abstract}Macro F1 improved by 2.4 points.\end{abstract}",
+            "introduction": r"\section{Introduction}Problem.", "related_work": r"\section{Related Work}\cite{fixture}.",
+            "method": r"\section{Method}Procedure.", "experiments": r"\section{Results}\input{table.tex}",
+            "discussion": r"\section{Discussion}Scope.", "conclusion": r"\section{Conclusion}Summary.",
+        }.items():
+            text = text.replace(module._section_source(text, key), value)
+        main.write_text(text.replace("Replace these terms", "Sensing").replace("Replace this sentence", "Test"),
+                        encoding="utf-8")
+        advance("opening")
+        table = root / "table.tex"
+        table.write_text(r"\begin{tabular}{lr}Macro F1 & 81.25\end{tabular}", encoding="utf-8")
+        artifact = {"artifact_id": "TABLE-1", "kind": "latex_table"}
+        write("artifact_plan.json", {"artifacts": [artifact]})
+        artifact.update(source_path="table.tex", latex_path="table.tex",
+                        source_sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        write("artifact_manifest.json", {"artifacts": [artifact]})
+        for key in module.STAGE_ORDER[module.STAGE_ORDER.index("figure_plan"):module.STAGE_ORDER.index("latex_compile")]:
+            advance(key)
+        compile_paper()
+        snapshots = work / "builds/pre_review"
+        snapshots.mkdir(parents=True)
+        for name in ("main.pdf", "main.log"):
+            shutil.copy2(root / name, snapshots / name)
+        advance("latex_compile")
+        (work / "independent_review_report.md").write_text(
+            "REV-1 [major] Abstract lacks a unit.", encoding="utf-8")
+        advance("independent_review")
+        main.write_text(main.read_text(encoding="utf-8").replace("2.4 points", "2.4 percentage points"), encoding="utf-8")
+        (work / "correction_report.md").write_text(
+            "REV-1 [resolved] Checked percentage points against the result table.", encoding="utf-8")
+        advance("correction")
+        self.assertIn("AUDIT_LATEX_BUILD_STALE", {i.code for i in module.audit_project(root, "submission").issues})
+        compile_paper()
+        for attempt in range(2):
+            report = module.audit_project(root, "submission")
+            self.assertEqual("pass", report.status, report.issues)
+            advance("final_review")
+            manifest = module.write_delivery_manifest(root)
+            files = json.loads(manifest.read_text(encoding="utf-8"))["files"]
+            self.assertIn("table.tex", [item["path"] for item in files])
+            if attempt == 0:
+                write(manifest.name, {"files": files[:1]})
+                with self.assertRaises(module.PaperPluginError):
+                    advance("delivery")
+                module.write_delivery_manifest(root)
+            state = advance("delivery")
+            self.assertEqual("complete", module._brief_status(root, state)["action"])
+        table.write_text("Changed after audit", encoding="utf-8")
+        state = module.get_run_status(root)
+        self.assertEqual("stale", state["stages"]["final_review"]["status"])
+        self.assertEqual("pending", state["stages"]["delivery"]["status"])
 
     def test_initialize_marks_input_stages_passed(self) -> None:
         module = load_module()

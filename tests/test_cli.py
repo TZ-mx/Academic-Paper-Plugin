@@ -428,6 +428,8 @@ class CommandLineTests(unittest.TestCase):
 
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertIn('"status": "pass"', result.stdout)
+            expected = load_module().canonical_input_hash(paper_root / "paper_input.md")
+            self.assertEqual(expected, json.loads(result.stdout)["input_hash"])
 
     def test_validate_returns_gate_exit_code_for_blocked_input(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

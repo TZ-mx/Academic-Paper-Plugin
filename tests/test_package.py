@@ -358,11 +358,13 @@ class PluginPackageTests(unittest.TestCase):
             "experiment-readiness-review",
             "TBD: EXP-*",
             "DEMO_ONLY",
-            "validate --profile submission",
+            'validate "<paper-root>" --profile submission',
+            'lock "<paper-root>" --confirm --profile submission',
+            'delivery-manifest "<paper-root>"',
         ):
             self.assertIn(required, orchestrator)
         self.assertIn(
-            "paper_plugin.py\" audit <paper-root> --profile submission",
+            'paper_plugin.py" audit "<paper-root>" --profile submission',
             auditor,
         )
         self.assertIn("fifteen top-level sections", intake)

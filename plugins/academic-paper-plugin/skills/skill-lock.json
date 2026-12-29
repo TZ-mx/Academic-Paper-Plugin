@@ -12,11 +12,11 @@
     },
     {
       "name": "experiment-readiness-review",
-      "version": "0.6.0",
+      "version": "0.8.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "96b40f75f2cf0f52e2c9d15bb2faf159e1cf1f719c14a9d602d687850eb76ca2"
+      "sha256": "c724e9565d4ae3ea446d3739ed37a6af0f790ed04ec49652fb9f3059853bea0f"
     },
     {
       "name": "method-system-figure",
@@ -68,27 +68,27 @@
     },
     {
       "name": "paper-auditor",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "39ea54d98124191de761cea5d357610c533e8c577ac787502e5ba056d6f0dd8d"
+      "sha256": "2b918f722d25611a9d63cffafdc4057bd77c6e6c82897330c8cd6605e8b1838e"
     },
     {
       "name": "paper-intake",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "8e7d8ef04e2bd22b811e539e733b8b992face17a45ec98563debd30c0b5469be"
+      "sha256": "ad83d9611c946ea4a23fa36e1a6d612563baa4cb24601dbad91253f56443d3c8"
     },
     {
       "name": "paper-orchestrator",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 4,
-      "sha256": "0c332e4309131117f9b907d926ccfbf0fbeb88e4433bf67975381cf17c3b3a24"
+      "sha256": "4f7179cf37eaa87b7343a5cdb74430f7db7f4bd87530048c6c4317c1a9e59dbc"
     },
     {
       "name": "scientific-writing",

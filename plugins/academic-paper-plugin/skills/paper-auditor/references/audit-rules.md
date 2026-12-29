@@ -11,20 +11,17 @@
 
 ## Evidence
 
-Trace in both directions:
+Trace each claim to the evidence type that supports it. Use both paths for mixed claims.
 
 ```text
-manuscript sentence
-→ CLM-*
-→ EXP-* or verified citation
-→ MET-*
-→ raw path and content hash
+Experimental result → CLM-* → EVD-* → registered EXP-* and MET-* → raw file and hash
+Literature claim → CLM-* → verified citation uses[].claim → source passage
 ```
 
 Also check reverse coverage: a claimed contribution must appear in Method and be tested in
 Experiments; an experiment included in the paper must answer a registered question.
 
-Treat any scope expansion as unsupported even when the underlying number is correct.
+For a formal abstract match each value to a verified claim whose permitted sections include the Abstract or the whole manuscript. Check scope, unit, split and comparison even when the number matches.
 
 Submission audit fails on every active Demo marker or unresolved Demo manifest. A finalized Demo
 manifest is archived under `.paper-plugin/history/` and remains audit history. Demo audit permits

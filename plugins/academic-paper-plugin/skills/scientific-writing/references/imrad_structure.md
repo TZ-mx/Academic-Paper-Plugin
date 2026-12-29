@@ -94,7 +94,7 @@ While written as flowing prose, the abstract should cover these elements in orde
 - Some journals allow up to 350 words
 
 ### Key Rules
-- Write the abstract **last** (after completing all other sections)
+- Draft the abstract in the opening batch. Check its claims and numbers again after completing the body.
 - **Write as flowing paragraph(s)** - no labeled sections
 - Make it fully understandable without reading the paper
 - Do not cite references in the abstract

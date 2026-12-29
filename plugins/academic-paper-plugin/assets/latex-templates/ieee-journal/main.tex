@@ -15,8 +15,11 @@
 
 \begin{document}
 
+% <paper-plugin:title>
 \title{Replace this title with a concise description of the paper}
+% </paper-plugin:title>
 
+% <paper-plugin:compliance>
 \author{First A. Author, \IEEEmembership{Member, IEEE},
 Second B. Author, \IEEEmembership{Member, IEEE},
 and Third C. Author%
@@ -30,33 +33,41 @@ and Third C. Author%
 [Code Repository] with verified persistent locations, or replace this
 statement with the venue-approved availability text.}%
 }
+% </paper-plugin:compliance>
 
 \maketitle
 
+% <paper-plugin:abstract>
 \begin{abstract}
 Replace this paragraph with a self-contained summary of the research problem,
 the proposed approach, the experimental setting, the principal verified
 results, and the main conclusion. Add quantitative statements only after they
 can be traced to registered experiments and source files.
 \end{abstract}
+% </paper-plugin:abstract>
 
 \begin{IEEEkeywords}
 Replace these terms, IEEE template, manuscript preparation, reproducible
 research.
 \end{IEEEkeywords}
 
+% <paper-plugin:introduction>
 \section{Introduction}
 \IEEEPARstart{T}{his} section should establish the application context,
 identify the unresolved research gap, state the precise research question,
 and summarize only those contributions supported by evidence. End the section
 with a short roadmap of the remaining paper.
+% </paper-plugin:introduction>
 
+% <paper-plugin:related_work>
 \section{Related Work}
 Organize prior work by technical theme rather than by listing papers. For each
 theme, explain the dominant approach, its limitations, and how the present
 study differs. Add a citation only after its metadata and claim support have
 been verified and recorded in the project evidence ledger.
+% </paper-plugin:related_work>
 
+% <paper-plugin:method>
 \section{Methodology}
 \subsection{Problem Definition}
 Define the task inputs, outputs, assumptions, symbols, and evaluation scope.
@@ -87,7 +98,9 @@ configuration.
 State the objective, optimization process, initialization, stopping criteria,
 and implementation settings required for reproducibility. If the method does
 not involve training, rename this subsection to match the actual procedure.
+% </paper-plugin:method>
 
+% <paper-plugin:experiments>
 \section{Experimental Evaluation}
 \subsection{Research Questions and Protocol}
 List the research questions addressed by the experiments. Describe datasets,
@@ -118,15 +131,20 @@ Report the experiments required to isolate each claimed contribution, assess
 generalization, and quantify computational cost. If an experiment is still
 running, retain an explicit project-level placeholder and keep it out of the
 submission manuscript.
+% </paper-plugin:experiments>
 
+% <paper-plugin:discussion>
 \section{Discussion}
 Interpret the results without exceeding the evidence. Discuss failure cases,
 limitations, applicability boundaries, and the consequences of the method's
 assumptions.
+% </paper-plugin:discussion>
 
+% <paper-plugin:conclusion>
 \section{Conclusion}
 Summarize the problem, method, and verified findings. Avoid introducing new
 claims, citations, or numerical results in this section.
+% </paper-plugin:conclusion>
 
 \section*{Acknowledgment}
 Replace this sentence with verified acknowledgments, or remove the section.

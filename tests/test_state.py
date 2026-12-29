@@ -49,6 +49,74 @@ class RunStateTests(unittest.TestCase):
             profile="submission",
         )
 
+    def test_prepare_is_idempotent_and_preserves_author_files(self) -> None:
+        module = load_module()
+        root = self.paper_root.parent / "新建稿件"
+        entry = module.prepare_manuscript(root)
+        self.assertEqual(set(module.TEMPLATE_FILES), {path.name for path in root.iterdir()})
+        entry.write_text("Existing manuscript.", encoding="utf-8")
+        bibliography = root / "ref.bib"
+        bibliography.write_text("Existing references.", encoding="utf-8")
+        self.assertEqual(entry, module.prepare_manuscript(root))
+        module.initialize_paper_project(root)
+        self.assertEqual("Existing manuscript.", entry.read_text(encoding="utf-8"))
+        self.assertEqual("Existing references.", bibliography.read_text(encoding="utf-8"))
+        self.assertEqual("main.tex", module.parse_paper_input(root / "paper_input.md").metadata["template_path"])
+
+    def test_prepare_detects_ambiguous_entry_before_copying(self) -> None:
+        module = load_module()
+        self.assertEqual(self.paper_root / "template/main.tex", module.prepare_manuscript(self.paper_root))
+        (self.paper_root / "author.tex").write_text(r"\documentclass{article}", encoding="utf-8")
+        with self.assertRaises(module.PaperPluginError) as error:
+            module.prepare_manuscript(self.paper_root)
+        self.assertEqual("TEMPLATE_AMBIGUOUS", error.exception.code)
+        self.assertFalse((self.paper_root / "main.tex").exists())
+
+    def test_opening_advances_together_and_hashes_only_its_sections(self) -> None:
+        module = load_module()
+        main = self.paper_root / "main.tex"
+        shutil.copyfile(module.TEMPLATE_DIR / "main.tex", main)
+        protocol = self.paper_root / "paper_input.md"
+        protocol.write_text(protocol.read_text(encoding="utf-8").replace(
+            '"template/main.tex"', '"main.tex"'
+        ), encoding="utf-8")
+        backlog = self.paper_root / ".paper-plugin/supplement_experiment_backlog.json"
+        data = json.loads(backlog.read_text(encoding="utf-8"))
+        self.assertEqual([], data["recommendations"])
+        data["input_hash"] = module.canonical_input_hash(protocol)
+        backlog.write_text(json.dumps(data), encoding="utf-8")
+        self._lock_and_initialize(module)
+        for key in module.STAGE_ORDER[3:module.STAGE_ORDER.index("title")]:
+            path = self.paper_root / module.STAGE_OUTPUT_PATHS[key][0]
+            path.write_text(json.dumps({
+                "claim_id": "CLM-A", "cite_key": "CITE-A", "evidence_id": "EVD-A", "status": "verified"
+            }), encoding="utf-8")
+            module.advance_stage(self.paper_root, key)
+        text = main.read_text(encoding="utf-8")
+        for key, value in (
+            ("title", r"\title{A verified title}"),
+            ("abstract", r"\begin{abstract}Summary.\end{abstract}"),
+            ("introduction", r"\section{Introduction}Problem and scope."),
+        ):
+            text = text.replace(module._section_source(text, key), value)
+        main.write_text(text, encoding="utf-8")
+        with self.assertRaises(module.PaperPluginError) as error:
+            module.advance_stage(self.paper_root, "opening")
+        self.assertEqual("STATE_STAGE_GATE_FAILED", error.exception.code)
+        self.assertEqual("pending", module.get_run_status(self.paper_root)["stages"]["title"]["status"])
+        text = text.replace(module._section_source(text, "related_work"), r"\section{Related Work}Evidence.")
+        main.write_text(text, encoding="utf-8")
+        module.advance_stage(self.paper_root, "opening")
+        text = text.replace(module._section_source(text, "method"), r"\section{Method}Procedure.")
+        main.write_text(text, encoding="utf-8")
+        state = module.get_run_status(self.paper_root)
+        self.assertTrue(all(state["stages"][key]["status"] == "passed" for key in module.OPENING))
+        self.assertEqual("pending", state["stages"]["method"]["status"])
+        main.write_text(text.replace("Summary.", "Updated."), encoding="utf-8")
+        state = module.get_run_status(self.paper_root)
+        self.assertEqual("passed", state["stages"]["title"]["status"])
+        self.assertEqual("stale", state["stages"]["abstract"]["status"])
+
     def test_initialize_marks_input_stages_passed(self) -> None:
         module = load_module()
 
@@ -173,9 +241,11 @@ class RunStateTests(unittest.TestCase):
     def test_same_path_result_replacement_invalidates_and_relock_preserves_method(self) -> None:
         module = load_module()
         state = self._lock_and_initialize(module)
-        method_path = self.paper_root / ".paper-plugin" / "sections" / "method.tex"
-        method_path.parent.mkdir(parents=True, exist_ok=True)
-        method_path.write_text("Verified method section.\n", encoding="utf-8")
+        method_path = self.paper_root / "main.tex"
+        method_path.write_text(
+            "% <paper-plugin:method>\nVerified method section.\n% </paper-plugin:method>\n",
+            encoding="utf-8",
+        )
         state["stages"]["method"]["status"] = "passed"
         state["stages"]["method"]["output_hash"] = module._stage_output_hash(
             self.paper_root,

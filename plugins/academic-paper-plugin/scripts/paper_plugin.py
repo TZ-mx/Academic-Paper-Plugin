@@ -123,6 +123,10 @@ LOCAL_PATH_FIELDS = {
     "assets": ("路径或来源",),
 }
 VERIFIED_EXPERIMENT_PATH_FIELDS = ("配置路径", "原始结果路径", "结果生成脚本")
+OPENING = ("title", "abstract", "introduction", "related_work")
+WRITING_STAGES = (*OPENING, "method", "experiments", "discussion", "conclusion", "compliance")
+TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "assets" / "latex-templates" / "ieee-journal"
+TEMPLATE_FILES = ("IEEEtran.cls", "IEEEtran_test.bst", "ref.bib", "main.tex")
 STAGE_ORDER = (
     "intake",
     "input_validation",
@@ -133,14 +137,11 @@ STAGE_ORDER = (
     "terminology_ledger",
     "story",
     "section_contracts",
+    *OPENING,
     "figure_plan",
     "method",
     "experiments",
     "discussion",
-    "related_work",
-    "introduction",
-    "abstract",
-    "title",
     "conclusion",
     "compliance",
     "assembly",
@@ -156,30 +157,19 @@ STAGE_OUTPUT_PATHS = {
     "citation_verification": (".paper-plugin/citation_ledger.jsonl",),
     "claim_ledger": (".paper-plugin/claim_ledger.jsonl",),
     "terminology_ledger": (".paper-plugin/terminology_ledger.json",),
-    "story": (".paper-plugin/story.md",),
+    "story": (".paper-plugin/story.json",),
     "section_contracts": (".paper-plugin/section_contracts.json",),
-    "figure_plan": (
-        ".paper-plugin/figure_plan.md",
-        ".paper-plugin/artifact_plan.json",
-    ),
-    "method": (".paper-plugin/sections/method.tex",),
-    "experiments": (".paper-plugin/sections/experiments.tex",),
-    "discussion": (".paper-plugin/sections/discussion.tex",),
-    "related_work": (".paper-plugin/sections/related_work.tex",),
-    "introduction": (".paper-plugin/sections/introduction.tex",),
-    "abstract": (".paper-plugin/sections/abstract.tex",),
-    "title": (".paper-plugin/sections/title.tex",),
-    "conclusion": (".paper-plugin/sections/conclusion.tex",),
-    "compliance": (".paper-plugin/sections/compliance.tex",),
-    "assembly": (".paper-plugin/manuscript_assembled.tex",),
-    "polish": (".paper-plugin/manuscript_pre_review.tex",),
+    "figure_plan": (".paper-plugin/artifact_plan.json",),
+    **{stage: ("main.tex",) for stage in WRITING_STAGES},
+    "assembly": ("main.tex",),
+    "polish": ("main.tex",),
     "latex_compile": (
         ".paper-plugin/builds/pre_review/main.pdf",
         ".paper-plugin/builds/pre_review/main.log",
     ),
     "independent_review": (".paper-plugin/independent_review_report.md",),
     "correction": (
-        ".paper-plugin/manuscript_corrected.tex",
+        "main.tex",
         ".paper-plugin/correction_report.md",
     ),
     "final_review": (
@@ -1604,6 +1594,41 @@ def inventory_materials(paths: list[Path]) -> dict[str, Any]:
     }
 
 
+def prepare_manuscript(paper_root: Path) -> Path:
+    """在指定目录准备唯一的 LaTeX 入口，局部写作不生成工作流文件。"""
+    root = paper_root.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    main = root / "main.tex"
+    if main.is_file():
+        return main
+    candidates = []
+    for folder in (root, root / "template"):
+        for path in folder.glob("*.tex"):
+            if path.is_file() and re.search(rb"(?m)^[ \t]*\\documentclass\b", path.read_bytes()):
+                candidates.append(path)
+    if len(candidates) == 1:
+        return candidates[0]
+    if candidates or any(root.glob("*.tex")) or any((root / "template").glob("*.tex")):
+        raise PaperPluginError("TEMPLATE_AMBIGUOUS", "已有 LaTeX 源文件，请指定主文件，不创建第二份稿件")
+    pending = []
+    for name in TEMPLATE_FILES:
+        source = TEMPLATE_DIR / name
+        if not source.is_file():
+            raise PaperPluginError("INPUT_TEMPLATE_MISSING", f"内置模板缺少文件：{source}")
+        path = root / name
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise PaperPluginError("TEMPLATE_CONFLICT", f"模板目标路径已占用：{path}")
+        if path.is_file():
+            if name != "ref.bib" and source.read_bytes() != path.read_bytes():
+                raise PaperPluginError("TEMPLATE_CONFLICT", f"保留已有模板文件，请确认版本：{path}")
+            continue
+        pending.append((source, path))
+    for source, path in pending:
+        with path.open("xb") as handle:
+            handle.write(source.read_bytes())
+    return main
+
+
 def initialize_paper_project(paper_root: Path) -> Path:
     normalized_root = paper_root.resolve()
     normalized_root.mkdir(parents=True, exist_ok=True)
@@ -1619,7 +1644,11 @@ def initialize_paper_project(paper_root: Path) -> Path:
             "INPUT_TEMPLATE_MISSING",
             f"插件输入模板不存在：{template}",
         )
-    shutil.copyfile(template, target)
+    main = prepare_manuscript(normalized_root)
+    if main != normalized_root / "main.tex":
+        raise PaperPluginError("TEMPLATE_ENTRY", f"已找到 {main}，局部写作沿用该入口。完整审计需以 main.tex 所在目录为根目录")
+    with target.open("xb") as handle:
+        handle.write(template.read_bytes())
     return target
 
 
@@ -1840,7 +1869,16 @@ def _external_input_entries(
     entries: list[dict[str, Any]] = []
     for (table_name, field_name), component in field_components.items():
         if table_name == "metadata":
-            values = [(str(document.metadata.get(field_name, "")), None)]
+            value = str(document.metadata.get(field_name, ""))
+            if _resolve_input_path(value, paper_root) == paper_root.resolve() / "main.tex":
+                # 正在撰写的正文由章节哈希跟踪，模板依赖仍纳入外部输入锁。
+                values = [
+                    (path.name, None)
+                    for path in sorted(paper_root.iterdir())
+                    if path.suffix.lower() in {".cls", ".bst", ".sty"}
+                ]
+            else:
+                values = [(value, None)]
         else:
             _, id_field = TABLE_SPECS[table_name]
             values = [
@@ -2134,6 +2172,33 @@ def _invalidate_changed_external_inputs(
     return True
 
 
+def _section_source(text: str, stage_id: str) -> str:
+    """只定位正式流程的注释边界，不依赖期刊标题的具体措辞。"""
+    start = f"% <paper-plugin:{stage_id}>"
+    end = f"% </paper-plugin:{stage_id}>"
+    if text.count(start) != 1 or text.count(end) != 1 or text.index(start) > text.index(end):
+        raise PaperPluginError("STATE_STAGE_OUTPUT_MISSING", f"main.tex 缺少唯一有序的章节边界：{start} ... {end}")
+    section = text.partition(start)[2].partition(end)[0].strip()
+    if "<paper-plugin:" in section or "</paper-plugin:" in section:
+        raise PaperPluginError("STATE_STAGE_OUTPUT_MISSING", f"main.tex 的章节边界重叠：{stage_id}")
+    return section
+
+
+def _check_written_section(paper_root: Path, stage_id: str) -> None:
+    text = (paper_root / "main.tex").read_text(encoding="utf-8")
+    section = _section_source(text, stage_id)
+    sample = _section_source((TEMPLATE_DIR / "main.tex").read_text(encoding="utf-8"), stage_id)
+    content = re.sub(r"(?m)^\s*%.*$", "", section)
+    content = re.sub(r"\\(?:sub)*section\*?\{[^}]*\}|\\(?:begin|end)\{[^}]*\}", "", content)
+    content = re.sub(r"\\(?:title|author)\s*\{\s*\}", "", content).strip()
+    if (not content or section == sample or "NON-SUBMISSION PLACEHOLDER" in section
+            or any(hint in section for hint in (
+                "Replace this title", "Replace this paragraph", "Insert the verified main comparison",
+                "Replace with verified rows", "First A. Author", "[Funding Agency]", "[Author Email]",
+            ))):
+        raise PaperPluginError("STATE_STAGE_GATE_FAILED", f"main.tex 的 {stage_id} 仍为空或含模板示例")
+
+
 def _stage_output_hash(paper_root: Path, stage_id: str) -> str:
     output_paths = STAGE_OUTPUT_PATHS.get(stage_id, ())
     digest = hashlib.sha256()
@@ -2146,7 +2211,11 @@ def _stage_output_hash(paper_root: Path, stage_id: str) -> str:
             )
         digest.update(relative_path.encode("utf-8"))
         digest.update(b"\0")
-        digest.update(output_path.read_bytes())
+        if stage_id in WRITING_STAGES:
+            section = _section_source(output_path.read_text(encoding="utf-8"), stage_id)
+            digest.update(section.encode("utf-8"))
+        else:
+            digest.update(output_path.read_bytes())
         digest.update(b"\0")
     return digest.hexdigest()
 
@@ -2272,6 +2341,12 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
                 "STATE_STAGE_GATE_FAILED",
                 f"阶段 {stage_id} 的产物为空：{relative_path}",
             )
+    if stage_id in WRITING_STAGES:
+        _check_written_section(paper_root, stage_id)
+    if stage_id == "assembly":
+        text = (paper_root / "main.tex").read_text(encoding="utf-8")
+        if "Replace these terms" in text or "Replace this sentence" in text:
+            raise PaperPluginError("STATE_STAGE_GATE_FAILED", "请先清理关键词和致谢占位内容")
     if stage_id == "evidence_ledger":
         _validate_jsonl_stage(
             paper_root.resolve() / ".paper-plugin" / "evidence_ledger.jsonl",
@@ -2296,7 +2371,7 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
         artifacts = plan.get("artifacts") if isinstance(plan, dict) else None
         if not isinstance(artifacts, list) or not artifacts:
             raise PaperPluginError("STATE_STAGE_GATE_FAILED", "artifact_plan.json 必须登记非空 artifacts")
-    if stage_id in {"terminology_ledger", "section_contracts"}:
+    if stage_id in {"story", "terminology_ledger", "section_contracts"}:
         output_path = paper_root.resolve() / STAGE_OUTPUT_PATHS[stage_id][0]
         try:
             payload = json.loads(output_path.read_text(encoding="utf-8"))
@@ -2368,7 +2443,7 @@ def get_run_status(paper_root: Path) -> dict[str, Any]:
 def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
     normalized_root = paper_root.resolve()
     state = _load_run_state(normalized_root)
-    if stage_id not in STAGE_ORDER:
+    if stage_id != "opening" and stage_id not in STAGE_ORDER:
         raise PaperPluginError(
             "STATE_STAGE_UNKNOWN",
             f"未知阶段：{stage_id}",
@@ -2394,31 +2469,38 @@ def advance_stage(paper_root: Path, stage_id: str) -> dict[str, Any]:
             "外部数据、配置或脚本内容已变化，必须审核差异并重新锁定",
         )
 
+    group = OPENING if stage_id == "opening" else (stage_id,)
+    upstream = STAGE_ORDER[:STAGE_ORDER.index(group[0])]
+    stages = state["stages"]
+    # 仅在进入润色或审后修订时，允许经检查的正文与前一版不同。
+    if (stage_id in {"polish", "correction"} and stages[stage_id]["status"] != "passed"
+            and all(stages[key]["status"] == "passed" for key in upstream)):
+        for key in upstream:
+            if key in WRITING_STAGES or key in {"assembly", "polish"}:
+                current = _stage_output_hash(normalized_root, key)
+                _enforce_stage_specific_gate(normalized_root, key)
+                stages[key]["output_hash"] = current
     _verify_passed_stage_outputs(normalized_root, state)
-    stage_index = STAGE_ORDER.index(stage_id)
-    upstream = STAGE_ORDER[:stage_index]
-    unpassed = [
-        upstream_id
-        for upstream_id in upstream
-        if state["stages"][upstream_id]["status"] != "passed"
-    ]
+    unpassed = [key for key in upstream if stages[key]["status"] != "passed"]
     if unpassed:
         raise PaperPluginError(
             "STATE_UPSTREAM_NOT_PASSED",
             f"阶段 {stage_id} 的上游尚未通过：{', '.join(unpassed)}",
         )
-
-    stage = state["stages"][stage_id]
-    if stage["status"] == "passed":
+    if all(stages[key]["status"] == "passed" for key in group):
         return state
-    output_hash = _stage_output_hash(normalized_root, stage_id)
-    _enforce_stage_specific_gate(normalized_root, stage_id)
     timestamp = _utc_timestamp()
-    stage["status"] = "passed"
-    stage["output_hash"] = output_hash
-    stage["started_at"] = stage["started_at"] or timestamp
-    stage["completed_at"] = timestamp
-    stage["blocking_reason"] = None
+    for key in group:
+        stage = stages[key]
+        if stage["status"] == "passed":
+            continue
+        output_hash = _stage_output_hash(normalized_root, key)
+        _enforce_stage_specific_gate(normalized_root, key)
+        stage["status"] = "passed"
+        stage["output_hash"] = output_hash
+        stage["started_at"] = stage["started_at"] or timestamp
+        stage["completed_at"] = timestamp
+        stage["blocking_reason"] = None
     state["updated_at"] = timestamp
     _write_json(normalized_root / ".paper-plugin" / "run_state.json", state)
     return state
@@ -3560,7 +3642,9 @@ def _build_argument_parser() -> argparse.ArgumentParser:
     inventory_parser = subparsers.add_parser("inventory", help="只读列出项目目录或文件中的候选论文材料")
     inventory_parser.add_argument("paths", type=Path, nargs="+")
 
-    init_parser = subparsers.add_parser("init", help="初始化 paper_input.md")
+    prepare_parser = subparsers.add_parser("prepare", help="仅准备或复用 LaTeX 入口，省略目录时使用当前项目根目录")
+    prepare_parser.add_argument("paper_root", type=Path, nargs="?", default=Path.cwd())
+    init_parser = subparsers.add_parser("init", help="先准备 LaTeX，再初始化正式流程的 paper_input.md")
     init_parser.add_argument("paper_root", type=Path)
 
     validate_parser = subparsers.add_parser("validate", help="校验 paper_input.md")
@@ -3593,7 +3677,7 @@ def _build_argument_parser() -> argparse.ArgumentParser:
 
     advance_parser = subparsers.add_parser("advance", help="将指定阶段标记为通过")
     advance_parser.add_argument("paper_root", type=Path)
-    advance_parser.add_argument("--stage", required=True)
+    advance_parser.add_argument("--stage", required=True, help="指定单个阶段，或使用 opening 一次核对题目、摘要、引言和相关工作")
 
     doctor_parser = subparsers.add_parser("doctor", help="检查本机前置条件")
     doctor_parser.add_argument("paper_root", type=Path, nargs="?")
@@ -3639,6 +3723,10 @@ def _run_command(arguments: argparse.Namespace) -> int:
         inventory = inventory_materials(arguments.paths)
         _print_json(inventory)
         return 4 if inventory["issues"] else 0
+    if command == "prepare":
+        entry = prepare_manuscript(arguments.paper_root)
+        _print_json({"status": "ready", "entry": str(entry), "opening": list(OPENING)})
+        return 0
     if command == "init":
         created = initialize_paper_project(arguments.paper_root)
         _print_json({"status": "created", "path": str(created)})

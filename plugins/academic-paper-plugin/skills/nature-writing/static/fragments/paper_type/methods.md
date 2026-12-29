@@ -6,14 +6,9 @@ A methods paper proposes a technique and must convince the reader it works, is r
 
 `task / problem -> limits of existing methods -> proposed method -> evaluation showing advantage -> reproducibility evidence -> boundary`
 
-## Drafting order
+## LaTeX workflow
 
-1. Methods — the technical core, written first
-2. Results — what comparisons and ablations show
-3. Introduction — frames the task and gap retrospectively
-4. Conclusion
-5. Discussion
-6. Abstract
+Use the [song-paper LaTeX workflow](../../../../song-paper/SKILL.md#first-action-for-manuscript-writing). Draft title and abstract, introduction and related work together from verified evidence. Write Method separately, followed by experiments, interpretation and conclusion. Cross-check opening claims against the final results. For a targeted edit, revise only the requested content.
 
 ## Results section discipline
 

@@ -108,6 +108,8 @@ class PluginPackageTests(unittest.TestCase):
         notices = (REPO_ROOT / "THIRD_PARTY_NOTICES.md").read_text(
             encoding="utf-8"
         )
+        bibliography = (IEEE_TEMPLATE_ROOT / "IEEEtran_test.bst").read_text(encoding="utf-8")
+        self.assertNotRegex(bibliography, r"(?m)^X\s*$")
         self.assertIn("IEEEtran", notices)
         self.assertIn("LaTeX Project Public License 1.3", notices)
 
@@ -145,8 +147,11 @@ class PluginPackageTests(unittest.TestCase):
             self.assertIn(category, english_readme)
         self.assertIn("其他期刊", readme)
         self.assertIn("official template", english_readme)
-        self.assertIn("copy the complete bundled directory", intake)
-        self.assertIn("must replace the complete template directory", orchestrator)
+        for content in (intake, orchestrator):
+            self.assertIn('prepare "<paper-root>"', content)
+            self.assertIn("main.tex", content)
+            self.assertIn("opening batch", content)
+        self.assertIn("--stage opening", orchestrator)
 
     def test_release_metadata_uses_plugin_name_and_dual_install_docs(self) -> None:
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")

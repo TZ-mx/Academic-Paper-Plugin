@@ -1,12 +1,28 @@
 ---
 name: paper-orchestrator
-description: Start or resume an academic paper from a project folder, Markdown notes, experimental results, or paper_input.md. Use for 论文写作、整理论文材料、从实验结果写论文、继续论文工作流. Ask for missing evidence, coordinate song-paper and method-system-figure, and track review through delivery.
+description: Coordinate LaTeX paper writing from a folder, notes or results, including a first partial draft. Use for 开始写论文、先写摘要或引言、继续论文、按阶段写全文. Prepare the manuscript and coordinate song-paper, evidence and review.
 ---
 
 # Paper Orchestrator
 
 Control when each paper stage may run. Delegate domain writing to `song-paper`; do not invent
 independent manuscript rules.
+
+## First action for manuscript writing
+
+This applies even to a first title, paragraph, abstract or single section. Resolve the destination first. Reuse a folder already supplied or the existing manuscript in scope. Otherwise ask once where to write, offering the project root as default. Use the project root when the author has no preference or a reply is unavailable. Keep the destination separate from the plugin and raw data directories.
+
+Resolve the plugin root from this skill. Run the following before writing. Omit the path only when the working directory is the project root.
+
+```powershell
+python "<resolved-plugin-root>/scripts/paper_plugin.py" prepare "<paper-root>"
+```
+
+Read the returned entry. For an empty project this installs `main.tex`, `IEEEtran.cls`, `IEEEtran_test.bst` and `ref.bib` from `assets/latex-templates/ieee-journal`. Respect existing files and author templates, including an existing `<paper-root>/template/`. Resolve ambiguous candidates with the author. An official venue template takes precedence. Use the bundled IEEE layout as a working draft until venue requirements are verified.
+
+Write directly in the returned LaTeX master or its existing included files. Preserve the `% <paper-plugin:...>` boundary comments. Never generate parallel Markdown drafts, chapter copies or a second master. For a scoped edit, keep plans in memory, change only requested content and check it. No lock, `paper_input.md` or full pipeline is needed. Read-only advice, reviews, inventories and previews do not trigger initialization.
+
+For a general request to begin writing, complete the **opening batch** together in three tasks. Write title and abstract, then introduction, then related work. Include only verified claims and citations. Omit pending results or mark the gap in a short LaTeX comment. Draft Method separately using its reviewed figure map. Then write experiments, discussion as appropriate and conclusion. Recheck the opening against the final results. Stop at the requested scope. Continue through the remaining passes for a full paper.
 
 ## Required reference
 
@@ -35,20 +51,9 @@ python "<resolved-plugin-root>/scripts/paper_plugin.py" status "<paper-root>"
 
 Use the recorded state to resume. Never reconstruct passed stages from chat history.
 
-## LaTeX template gate
+## Template checks
 
-Use `assets/latex-templates/ieee-journal` as the bundled source only for an IEEE target venue.
-The working template must be the complete directory at `<paper-root>/template/`, with
-`<paper-root>/template/main.tex` as its entry point.
-
-If an IEEE project has no template directory, call `paper-intake` to copy the complete bundled
-directory. Never overwrite an existing author template silently. For any non-IEEE venue, the
-author must replace the complete template directory with the venue's official package before
-LaTeX drafting or compilation can pass. Do not search for, approximate, or synthesize a venue
-template.
-
-Treat the bundled LaTeX `NON-SUBMISSION PLACEHOLDER` as instructional content. Replace the complete
-figure environment before final review and never treat it as a result artifact.
+For a non-IEEE submission, use the official venue package. If migration is needed, preserve the original, transfer approved text once and recheck the layout. Remove `NON-SUBMISSION PLACEHOLDER` and every instructional example before delivery.
 
 ## Controller priority
 
@@ -73,38 +78,24 @@ Use bundled specialists:
   ledger contract;
 - `nature-polishing` for final academic language and LaTeX layout refinement;
 - `nature-figure` for scientific visual evidence planning within the MATLAB output requirement;
-- `nature-reviewer` as one reviewer perspective;
+- `nature-reviewer` for three mutually blind perspectives adapted to the target venue when a panel is requested;
 - `paper-auditor` as the final independent evidence and artifact gate.
 
 ## Fixed execution order
 
-Do not draft in reading order. Execute:
+The full locked workflow follows this order. Scoped writing uses only `prepare` and the requested edits.
 
 ```text
-evidence_ledger
-→ citation_verification
-→ claim_ledger
-→ terminology_ledger
-→ story
-→ section_contracts
-→ figure_plan
-→ method
-→ experiments
-→ discussion
-→ related_work
-→ introduction
-→ abstract
-→ title
-→ conclusion
-→ compliance
-→ assembly
-→ polish
-→ latex_compile
-→ independent_review
-→ correction
-→ final_review
-→ delivery
+evidence_ledger → citation_verification → claim_ledger → terminology_ledger
+→ story → section_contracts
+→ title → abstract → introduction → related_work
+→ figure_plan → method
+→ experiments → discussion → conclusion
+→ compliance → assembly → polish → latex_compile
+→ independent_review → correction → final_review → delivery
 ```
+
+Use `advance "<paper-root>" --stage opening` once for the four opening fields, or confirm them individually in order. The controller checks existing content.
 
 Before a stage, read its contract and current upstream artifacts. After it passes, record:
 
@@ -121,9 +112,7 @@ Never mark a stage passed before its output exists and its gate has been checked
   author-approved procedures. Then draft Method in the panel and module order.
 - Write Experiments from registered experiments and raw evidence in protocol, result, and
   interpretation order. Follow [the Section IV rules](../song-paper/references/experiment-and-figure-rules.md).
-- Verify claim-specific literature during citation verification. Write Related Work after the method and results are stable.
-- Write Introduction after the gap, contribution, and evidence chain is stable.
-- Write Abstract, Title, and Conclusion last.
+- Verify each source in Related Work. Write the opening in the template and recheck it after experiments. Keep the conclusion within the verified results.
 - Keep every quantitative statement traceable to `CLM-*`, `EXP-*`, and `MET-*`.
 - Keep terminology, symbols, dataset names, method names, labels, and units consistent.
 
@@ -192,7 +181,7 @@ passed stages and invalidates only stages whose declared components changed.
 
 ## Completion
 
-Deliver:
+For a scoped edit, report the entry, edited sections, checks and any missing evidence. For a complete paper deliver the following items.
 
 - `paper_input.md`;
 - LaTeX source and `ref.bib`;

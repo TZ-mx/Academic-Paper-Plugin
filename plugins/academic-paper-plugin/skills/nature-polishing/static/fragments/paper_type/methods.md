@@ -25,11 +25,6 @@ The Methods section in a methods paper may need additional detail such as:
 - evaluation protocol
 - datasets, baselines, metrics, splits, and hyperparameters
 
-## Productive writing order
+## LaTeX workflow
 
-1. Methods
-2. Results
-3. Introduction
-4. Conclusion
-5. Discussion
-6. Abstract
+Use the [song-paper LaTeX workflow](../../../../song-paper/SKILL.md#first-action-for-manuscript-writing). Draft title and abstract, introduction and related work together from verified evidence. Write Method separately, followed by experiments, interpretation and conclusion. Cross-check opening claims against the final results. For a targeted edit, revise only the requested content.

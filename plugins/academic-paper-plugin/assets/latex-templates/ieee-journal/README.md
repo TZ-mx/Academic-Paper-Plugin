@@ -1,14 +1,7 @@
 # IEEE Journal LaTeX Template
 
 This directory is the bundled default template for an IEEE journal manuscript.
-Copy the entire directory into a paper project's `template/` directory before
-drafting:
-
-```powershell
-Copy-Item -Recurse `
-  plugins\academic-paper-plugin\assets\latex-templates\ieee-journal `
-  D:\papers\my-paper\template
-```
+Use `python "<plugin-root>/scripts/paper_plugin.py" prepare "<paper-root>"` to install the four working files directly in the selected folder. Edit the returned entry. Preserve the paired comment markers when tracking formal stages.
 
 The files serve these purposes:
 
@@ -33,5 +26,4 @@ footnotes.
 
 Replace all instructional text before submission. Do not put predicted or
 placeholder numerical results into the manuscript. For a non-IEEE venue,
-obtain the official template from the venue and replace the complete
-`template/` directory instead of adapting this IEEE class.
+obtain the official template from the venue and use a separate official working package instead of adapting this IEEE class.

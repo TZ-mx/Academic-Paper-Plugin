@@ -1,4 +1,4 @@
 interface:
   display_name: "Paper Orchestrator"
   short_description: "Run the evidence-gated academic paper lifecycle"
-  default_prompt: "Use $paper-orchestrator to read my project folder, Markdown or results. Ask for missing facts, then coordinate song-paper and the method diagrams."
+  default_prompt: "请用 $paper-orchestrator 先确定论文目录并导入或复用 LaTeX 模板，合写题目、摘要、引言和相关工作，再单独写方法，接着写实验与结论。"

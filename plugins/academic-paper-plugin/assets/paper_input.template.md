@@ -5,7 +5,7 @@ working_title: "待作者确认的工作标题"
 paper_root: "."
 target_venue: "unknown:UNK-001"
 venue_track: "main"
-template_path: "unknown:UNK-002"
+template_path: "main.tex"
 paper_language: "en"
 paper_type: "full-paper"
 target_length_words: 8000
@@ -87,7 +87,7 @@ locked_hash: null
 | unknown_id | 未知内容 | 原因 | 需要谁或什么补充 | 阻断对象 | 是否允许其他部分继续 |
 | --- | --- | --- | --- | --- | --- |
 | UNK-001 | 目标期刊或会议 | 用户尚未提供 | 作者确认 | 投稿约束、模板检索 | yes |
-| UNK-002 | LaTeX 模板路径 | 投稿目标尚未确定 | 作者确认后下载官方模板 | LaTeX 排版 | yes |
+| UNK-002 | 投稿模板合规性 | 工作入口为 main.tex，投稿目标尚未确定 | 对照目标期刊官方模板核实 | 投稿终审 | no |
 | UNK-003 | 研究背景 | 用户尚未提供 | 作者补充 | Introduction | yes |
 | UNK-004 | 核心研究问题 | 用户尚未提供 | 作者补充 | 全文 | no |
 | UNK-005 | 任务输入 | 用户尚未提供 | 作者补充 | Method | no |

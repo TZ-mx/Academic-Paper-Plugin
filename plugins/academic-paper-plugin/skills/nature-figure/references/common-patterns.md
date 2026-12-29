@@ -1,12 +1,34 @@
 # Common Patterns — Nature Figure Making
 
+## Contents
+
+- [Pattern 1: Ultra-wide multi-metric bar panel](#pattern-1-ultra-wide-multi-metric-bar-panel)
+- [Pattern 2: Dedicated legend panel](#pattern-2-dedicated-legend-panel)
+- [Pattern 3: Categorical bars without x-tick labels](#pattern-3-categorical-bars-without-x-tick-labels)
+- [Pattern 4: Dynamic y-axis tightening](#pattern-4-dynamic-y-axis-tightening)
+- [Pattern 5: Alpha-graduated ablation bars (same color, varying opacity)](#pattern-5-alpha-graduated-ablation-bars-same-color-varying-opacity)
+- [Pattern 6: Hatch encoding for print-safe grayscale](#pattern-6-hatch-encoding-for-print-safe-grayscale)
+- [Pattern 7: Semantic or family color mapping](#pattern-7-semantic-or-family-color-mapping)
+- [Pattern 8: In-bar text with luminance-aware color](#pattern-8-in-bar-text-with-luminance-aware-color)
+- [Pattern 9: Fill-between trend with hatch (print-safe)](#pattern-9-fill-between-trend-with-hatch-print-safe)
+- [Pattern 10: Annotate events on trend lines](#pattern-10-annotate-events-on-trend-lines)
+- [Pattern 11: Grouped bars across multiple datasets (grouped-within-grouped)](#pattern-11-grouped-bars-across-multiple-datasets-grouped-within-grouped)
+- [Pattern 12: Schematic hero panel with supporting quant row](#pattern-12-schematic-hero-panel-with-supporting-quant-row)
+- [Pattern 13: Dark image plate with repeated views](#pattern-13-dark-image-plate-with-repeated-views)
+- [Pattern 14: Clinical triptych](#pattern-14-clinical-triptych)
+- [Pattern 15: Asymmetric hero panel](#pattern-15-asymmetric-hero-panel)
+- [Pattern 16: Direct labels inside filled regions](#pattern-16-direct-labels-inside-filled-regions)
+- [Related files](#related-files)
+
+
 Reusable layout and encoding patterns used across publication-grade scripts.
 
 ---
 
 ## Pattern 1: Ultra-wide multi-metric bar panel
 
-For 3–4 metrics compared across many methods, use a wide canvas so bars and labels don't crowd.
+This 28–45 inch example is for large displays. For a journal column, start
+with `layout="constrained"` at 89 or 183 mm and use 3 pt title padding.
 
 ```python
 fig = plt.figure(figsize=(45, 12))   # or (28, 6) for fewer metrics
@@ -23,7 +45,7 @@ ax_leg = fig.add_subplot(gs[-1])
 ax_leg.legend(handles, labels, fontsize=38, loc='center', frameon=False)
 ax_leg.set_axis_off()
 
-fig.tight_layout(pad=2)
+fig.tight_layout(pad=2)  # large display only
 ```
 
 **Rule**: Width often 3–4× height. Allows left-to-right narrative scanning.
@@ -347,4 +369,4 @@ Rules:
 - [nature-2026-observations.md](nature-2026-observations.md) — Real Nature page archetypes behind these patterns
 - [tutorials.md](tutorials.md) — End-to-end walkthroughs
 - [chart-types.md](chart-types.md) — Radar, 3D, scatter patterns
-- [tutorials.md](tutorials.md) — Worked plotting patterns
+- [asset-adaptation.md](asset-adaptation.md) — Adapting plot assets and examples

@@ -10,20 +10,15 @@ def main() -> int:
         print("Usage: init_song_paper_project.py <latex_project_dir>")
         return 2
 
-    root = Path(sys.argv[1]).resolve()
-    if not root.exists():
-        raise FileNotFoundError(f"Project directory does not exist: {root}")
-    if not root.is_dir():
-        raise NotADirectoryError(f"Not a directory: {root}")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    from paper_plugin import prepare_manuscript
 
+    entry = prepare_manuscript(Path(sys.argv[1]))
+    root = entry.parent
     (root / "matlabcode").mkdir(exist_ok=True)
     (root / "figures").mkdir(exist_ok=True)
-    ref = root / "ref.bib"
-    if not ref.exists():
-        ref.write_text("", encoding="utf-8")
-
-    print(f"OK: {root}")
-    print("created_or_verified: ref.bib, matlabcode, figures")
+    print(f"OK: {entry}")
+    print("created_or_verified: matlabcode, figures")
     return 0
 
 

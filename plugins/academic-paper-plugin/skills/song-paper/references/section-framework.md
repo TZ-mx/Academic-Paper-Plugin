@@ -15,7 +15,7 @@ Each subsection also starts with a short general statement before technical deta
 Use `nature-writing` for title, abstract, and introduction drafting, while enforcing these requirements:
 
 - Title should expose the task, method nature, and main contribution without overclaiming.
-- Abstract should follow: background -> gap -> proposed method -> technical core -> dataset/experiment -> key numerical results -> contribution.
+- Abstract should follow: background -> gap -> proposed method -> technical core -> dataset/experiment -> verified results when available -> contribution.
 - Introduction should follow: broad application background -> current technical routes -> limitations -> specific research gap -> proposed method -> contributions -> paper organization.
 - Contributions should be concrete, countable, and aligned with later method/experiment sections.
 - Avoid claims in the introduction that are not validated in experiments.
@@ -36,7 +36,7 @@ Use `nature-writing` or `scientific-writing` for prose generation, but keep the 
 Use a single reviewed mapping between the system diagram and the manuscript. Read this section from either skill without restarting the other skill.
 
 1. **Prepare.** `song-paper` checks the active run, confirmed method and terminology against the manuscript. Identify the task boundary and the input and output of each module. Ask for the specific missing run, operation or author decision when a conflict affects the diagram.
-2. **Map.** [method-system-figure](../../method-system-figure/SKILL.md) maps the active procedure to one overview and, only if needed, one detail figure. In a full workflow, include the following fields in the existing `.paper-plugin/figure_plan.md` before advancing `figure_plan`. For a local revision the same mapping can stay in memory.
+2. **Map.** [method-system-figure](../../method-system-figure/SKILL.md) maps the active procedure to one overview and, only if needed, one detail figure. In a full workflow, include the following fields in the existing `.paper-plugin/artifact_plan.json` before advancing `figure_plan`. For a local revision the same mapping can stay in memory.
 
 | Panel and module title | Method ID and evidence | Input and producer | Operation | Output and consumer | Training or inference | Prose heading |
 | --- | --- | --- | --- | --- | --- | --- |

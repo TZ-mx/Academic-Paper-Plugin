@@ -1,7 +1,7 @@
 {
   "name": "academic-paper-plugin",
   "version": "0.5.0",
-  "description": "Start from project folders, notes or experiment results. Resolve evidence gaps and write with song-paper and method-system-figure.",
+  "description": "Start any manuscript or section in LaTeX. Draft the opening together, then Method separately, followed by experiments and conclusion. Verify evidence and review the compiled paper.",
   "author": {
     "name": "Mingxin Song",
     "url": "https://github.com/TZ-mx"
@@ -19,8 +19,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Academic Paper Plugin",
-    "shortDescription": "Turn project materials into a paper with song-paper.",
-    "longDescription": "Read a folder, Markdown, or experiment outputs and ask about unresolved facts. Use song-paper for writing and method-system-figure for the method diagrams. Review the shared headings, notation and data flow before drafting. Maintain evidence links, MATLAB plots, LaTeX tables and independent review.",
+    "shortDescription": "Draft directly in the selected LaTeX template.",
+    "longDescription": "Start any manuscript or section in LaTeX. Draft the opening together, then Method separately, followed by experiments and conclusion. Verify evidence and review the compiled paper.",
     "developerName": "Mingxin Song",
     "category": "Productivity",
     "capabilities": [
@@ -29,9 +29,9 @@
     ],
     "websiteURL": "https://github.com/TZ-mx/Academic-Paper-Plugin",
     "defaultPrompt": [
-      "读取我的项目文件夹、Markdown 或实验结果，只追问关键缺项，再按 song-paper 组织论文。",
-      "根据实际实现画方法概述图，必要时展开细节图，再按同一套标题和符号写第三章。",
-      "核对新增实验结果，更新受影响的图表、正文和证据记录。"
+      "先确认目录，直接在内置 LaTeX 模板中写题目、摘要、引言和相关工作。",
+      "复用当前 LaTeX 稿件，根据代码和方法图单独撰写方法章节。",
+      "核对实测结果，在当前 LaTeX 稿件中完成实验和结论，复查摘要。"
     ],
     "brandColor": "#315C8C"
   }

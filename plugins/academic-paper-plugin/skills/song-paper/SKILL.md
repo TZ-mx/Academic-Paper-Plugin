@@ -1,17 +1,31 @@
 ---
 name: song-paper
-description: Primary manuscript writing skill for Mingxin Song's papers. Use to plan, draft, revise, or polish a paper or section from a folder, Markdown, or results. Own terminology, claims, structure, captions and prose. Coordinate with paper-intake for evidence and method-system-figure for figure-first Method writing. Use for 按个人风格写论文、第 III 章方法、实验分析与图文一致性.
+description: Primary LaTeX manuscript writer for Mingxin Song. Use for 论文起草、题目与摘要、引言、相关工作、方法、实验与结论、改稿. Select the destination and prepare or reuse the template even for partial work. Own the wording, claims and scientific consistency.
 ---
 
 # Song Paper
+
+## First action for manuscript writing
+
+This applies even to a first title, paragraph, abstract or single section. Resolve the destination first. Reuse a folder already supplied or the existing manuscript in scope. Otherwise ask once where to write, offering the project root as default. Use the project root when the author has no preference or a reply is unavailable. Keep the destination separate from the plugin and raw data directories.
+
+Resolve the plugin root from this skill. Run the following before writing. Omit the path only when the working directory is the project root.
+
+```powershell
+python "<resolved-plugin-root>/scripts/paper_plugin.py" prepare "<paper-root>"
+```
+
+Read the returned entry. For an empty project this installs `main.tex`, `IEEEtran.cls`, `IEEEtran_test.bst` and `ref.bib` from `assets/latex-templates/ieee-journal`. Respect existing files and author templates, including an existing `<paper-root>/template/`. Resolve ambiguous candidates with the author. An official venue template takes precedence. Use the bundled IEEE layout as a working draft until venue requirements are verified.
+
+Write directly in the returned LaTeX master or its existing included files. Preserve the `% <paper-plugin:...>` boundary comments. Never generate parallel Markdown drafts, chapter copies or a second master. For a scoped edit, keep plans in memory, change only requested content and check it. No lock, `paper_input.md` or full pipeline is needed. Read-only advice, reviews, inventories and previews do not trigger initialization.
+
+For a general request to begin writing, complete the **opening batch** together in three tasks. Write title and abstract, then introduction, then related work. Include only verified claims and citations. Omit pending results or mark the gap in a short LaTeX comment. Draft Method separately using its reviewed figure map. Then write experiments, discussion as appropriate and conclusion. Recheck the opening against the final results. Stop at the requested scope. Continue through the remaining passes for a full paper.
 
 ## Core Rule
 
 Use `song-paper` as the primary writer and editorial authority. Preserve the author's terminology, argument and preferred structure. Specialists help with explicit subtasks. They must not introduce new headings, claims, abbreviations or figure quotas independently.
 
 For a full paper, [paper-orchestrator](../paper-orchestrator/SKILL.md) controls stage order and readiness. [paper-intake](../paper-intake/SKILL.md) reads the project, Markdown and experimental outputs, asks the author for missing facts, and prepares `paper_input.md` 2.0. Locked facts and confirmed decisions constrain all writing. A direct request to this skill enters the same workflow when needed. When already called by the orchestrator, complete only the assigned step and return control.
-
-For a focused edit, inspect only relevant material. Keep output in the selected paper directory. When that directory is unclear, ask before writing files. A revision of a figure or section alone does not initiate an entire paper.
 
 Always preserve full-paper consistency:
 
@@ -34,9 +48,9 @@ Always preserve full-paper consistency:
 
 9. Use the scripts in `scripts/` when initializing a paper project or auditing consistency.
 
-## Mandatory Outputs
+## Internal checks
 
-When planning or drafting a paper, produce these artifacts when relevant:
+Keep these checks in memory for local edits. In formal production reuse the structured controller records. Do not save outline or manuscript Markdown files.
 
 - A section-by-section outline whose headings match the method pipeline and experiment logic.
 - A terminology ledger covering full names, abbreviations, notation, and first-use requirements.
@@ -97,7 +111,7 @@ For detailed style notes, read `references/style-basis-from-user-papers.md`.
 
 ## Scripts
 
-- `scripts/init_song_paper_project.py <latex_project_dir>` creates `ref.bib`, `matlabcode`, and `figures` if they do not exist.
+- `scripts/init_song_paper_project.py <latex_project_dir>` prepares the same LaTeX project and adds the optional `matlabcode` and `figures` folders.
 - `scripts/check_abbreviations.py <tex-or-md-file> [more files...]` checks likely abbreviation first-use issues.
 - `scripts/check_matlab_figures.py <latex_project_dir> --figure figures/result.pdf` checks a same-basename MATLAB source. Repeat `--figure` for experimental exports when the figure directory also contains Method diagrams.
 

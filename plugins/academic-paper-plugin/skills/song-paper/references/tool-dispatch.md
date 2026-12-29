@@ -4,6 +4,8 @@ Use `song-paper` as the dispatcher. Specialist skills and tools should be called
 
 ## Writing Tasks
 
+Before writing, use the selected LaTeX project as described in [the entry rules](../SKILL.md#first-action-for-manuscript-writing). Use the following specialists for advice in the same source. Keep the opening together, Method separate, then experiments and conclusion. No specialist creates a separate manuscript or Markdown draft.
+
 - Title, abstract, introduction: call `nature-writing`; enforce the user's abstract/introduction chain from `section-framework.md`.
 - Related work: call `nature-writing` or `scientific-writing`; enforce the user's taxonomy-first related-work structure and final gap paragraph.
 - Before drafting new Method prose, use [method-system-figure](../../method-system-figure/SKILL.md) to draw and review the overview and decide whether a detail figure is needed. Return the reviewed mapping to `song-paper` for prose and captions. Use the [Method workflow](section-framework.md#method) once per revision.

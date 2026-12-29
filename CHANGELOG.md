@@ -1,5 +1,18 @@
 # Changelog
 
+## 本地更新 2026-12-25 16:20
+
+- 保持插件版本 0.5.0。调整 `scripts/paper_plugin.py`、内置模板、`paper-intake`、`paper-orchestrator`、`song-paper`、`paper-auditor`、写作和润色参考、两端清单与中英文说明。首次动笔先确定目录，优先使用已选位置，未指定时询问并提供项目根目录作为默认位置。
+- `prepare` 仅准备或定位 LaTeX 稿件，`init` 再创建正式事实协议。局部编辑只写指定内容。首批合写题目与摘要、引言、相关工作，`advance --stage opening` 一次核对四处正文。方法独立成批，接着写实验、讨论和结论。正文只在所选 LaTeX 工程内维护，正式流程按章节注释分别核对，保留事实与审计记录。
+- 修复模板 `IEEEtran_test.bst` 末尾多余字符导致的 BibTeX 错误。保留原有作者列名设置。未改作者已有稿件。旧版项目如需切换到正式分阶段核验，保留原稿并在迁入内容后重新校验，单章节编辑无需迁移。
+- 更新 `scripts/generate-skill-lock.py`、`skills/skill-lock.json` 和已有测试。双端清单、技能锁和 70 项测试通过。临时中文路径工程通过 pdfLaTeX、BibTeX、两次 pdfLaTeX 编译、分批写作、修订与状态失效检查。项目规则检查保留控制器 4 条原有提示，无新增。仅更新本地安装与软件包。
+
+## 本地更新 2026-12-25 15:12
+
+- 根据 Yuan1z0825/nature-skills 提交 `f8896bc3` 更新 `plugins/academic-paper-plugin/skills/` 下的审稿 1.5.0、写作 1.5.0、润色 6.6.0、引文 2.1.0、制图 2.8.0 精简版及共享资料 1.6.0。审稿支持三份互盲意见、问题分级和独立数值复核。
+- 保留现有主笔与制图分工，不打包第三方演示图库。调整引文与制图脚本的错误报告，更新 `requirements.txt`、`THIRD_PARTY_NOTICES.md`、`scripts/generate-skill-lock.py` 和 `skills/skill-lock.json`。插件版本仍为 0.5.0。
+- 插件清单及依赖锁校验通过，67 项插件测试、73 项上游测试及 3 项工具自检通过。插件内的引文脚本仍有 6 项原有规则提示，本次无新增。源码和本地缓存已比对，未发布。
+
 ## 0.5.0 — 2026-12-24
 
 - 支持直接从项目目录、普通 Markdown 和实验结果进入论文流程。新增只读 `inventory` 命令，材料不足时由技能按需追问。

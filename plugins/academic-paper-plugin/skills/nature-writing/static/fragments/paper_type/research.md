@@ -8,19 +8,9 @@ A research paper answers: why this phenomenon matters, what was done, what was f
 
 Before drafting, force the user's material into this chain. If one link is missing, mark it as missing rather than writing around it.
 
-## Drafting order
+## LaTeX workflow
 
-For a research paper, draft in evidence-first order:
-
-1. Results — write what was observed before anything else
-2. Introduction and Conclusion — frame around the actual results
-3. Title — derived from the strongest result + scope
-4. Discussion — interpret in dialogue with prior work
-5. Methods — written for reproducibility, not narrative
-6. Authors — order and contributions
-7. Abstract — last, distilled from the rest
-
-Do not draft Introduction before Results. The Introduction's job is to set up the gap that Results actually fills.
+Use the [song-paper LaTeX workflow](../../../../song-paper/SKILL.md#first-action-for-manuscript-writing). Draft title and abstract, introduction and related work together from verified evidence. Write Method separately, followed by experiments, interpretation and conclusion. Cross-check opening claims against the final results. For a targeted edit, revise only the requested content.
 
 ## Hourglass structure
 

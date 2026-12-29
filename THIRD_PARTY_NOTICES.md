@@ -11,7 +11,7 @@ LaTeX Project Public License 1.3 分发：
 
 <https://www.latex-project.org/lppl/lppl-1-3c/>
 
-本项目未修改类文件或 bibliography style 的内容。模板中的 `main.tex`、`README.md` 和
+保留原类文件。2026-12-25 修正衍生样式文件 `IEEEtran_test.bst` 末尾多余的 X，沿用原模板的作者列名和标点设置。模板中的 `main.tex`、`README.md` 和
 示例图片不代表 IEEE 官方背书；作者仍需在投稿前核对目标 IEEE 期刊当前的官方要求。
 
 ## Nature Skills
@@ -26,11 +26,10 @@ Apache License 2.0：
 - `nature-figure`
 - `nature-reviewer`
 
-为适配 Codex 插件验证，本项目移除了这些 Skill Front Matter 中不受当前验证器支持的
-`version`、`author` 或 `status` 字段；版本与来源保存在 `skill-lock.json`。
-
-`nature-figure` 仅打包论文 Agent 实际使用的运行时指令、静态片段和参考资料。上游大型
-演示图库及 `references/demos.md` 未再分发，其余内容仍受 Apache License 2.0 约束。
+本地运行版依据 [上游提交 f8896bc3](https://github.com/Yuan1z0825/nature-skills/tree/f8896bc3cd762aedb1cd5297174574ea9e36da18) 更新。
+共享参考资料和一致性检查脚本来自 nature-shared 1.6.0，作为依赖加载。
+各技能版本及文件摘要见 skill-lock.json。图表技能继续省略第三方演示图库和 demos.md，
+相关说明改指绘图素材适配指南。引文与图表脚本按本地规则明确报告输入和解析错误。写作与润色入口接入所选 LaTeX 工程，科学写作技能按投稿要求选择图表。
 Apache License 2.0 全文见 [licenses/APACHE-2.0.txt](licenses/APACHE-2.0.txt)。
 
 ## Scientific Writing

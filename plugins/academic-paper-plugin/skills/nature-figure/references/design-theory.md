@@ -1,7 +1,24 @@
 # Nature Figure Design Theory
 
-Derived from scripts in the [figures4papers](https://github.com/ChenLiu-1996/figures4papers) repository
-(published in *Nature Machine Intelligence* and top ML/bioinformatics venues).
+## Contents
+
+- [1) Typography](#1-typography)
+- [2) Axes & Spines](#2-axes-spines)
+- [3) Color Palette](#3-color-palette)
+- [4) Layout and Composition](#4-layout-and-composition)
+- [5) Bar Chart Rules](#5-bar-chart-rules)
+- [6) Line / Trend Plots](#6-line-trend-plots)
+- [7) Heatmap Rules](#7-heatmap-rules)
+- [8) Radar / Polar Charts](#8-radar-polar-charts)
+- [9) Export Policy](#9-export-policy)
+- [10) Multi-Panel Information Architecture](#10-multi-panel-information-architecture)
+- [11) Reproduction Checklist](#11-reproduction-checklist)
+
+
+This file is an original synthesis of publication-figure typography, color,
+composition, and export rules. External repositories may be consulted only as
+visual references after their license and reuse terms have been verified; see
+[asset-adaptation.md](asset-adaptation.md).
 
 ---
 
@@ -28,6 +45,8 @@ Derived from scripts in the [figures4papers](https://github.com/ChenLiu-1996/fig
 When targeting the final dimensions of a two-column `Nature` figure page, start smaller than
 slide-sized preview figures. The sampled 2026 papers routinely landed in the `7–9 pt` final-text
 regime for dense composites.
+
+The submission floor applies to rendered glyphs, not only source-level parent sizes. Mathtext often scales scripts to about `0.7×`; a 7 pt `$R^2$` can therefore contain a 4.9 pt superscript. Prefer a supported Unicode glyph such as `R²` when appropriate, or raise the parent size and verify the exported PDF with `scripts/audit_pdf_text.py`. Also compare each long label's rendered bounding-box width with its allocated slot width in millimetres.
 
 ---
 
@@ -121,6 +140,8 @@ Rules:
 3. Reserve green/red for arrows, gains, drops, thresholds, or signed biological direction.
 4. Never remap the same method to a different hue family in another panel.
 5. If in doubt, reduce saturation before adding more categories.
+6. Validate pairwise separation and white-background contrast, then inspect rendered salience. A neutral baseline must not dominate the hero method merely because it is darker.
+7. Sequential light-to-dark scales encode order or magnitude; do not treat their steps as unrelated categories.
 
 ### Modality-specific palette discipline from sampled 2026 Nature figures
 
@@ -144,6 +165,19 @@ colors = [(color[0], color[1], color[2], a) for a in alphas]
 ---
 
 ## 4) Layout and Composition
+
+### Title clearance at final size
+
+At 89 or 183 mm, start with 7 pt text, 8 pt panel titles and
+`axes.titlepad = 3` pt. Keep the numbered title in the caption. If a shared
+heading is needed, use `layout="constrained"` and target 8 pt between
+its bottom and the top of the first row, including panel titles and legends.
+The export helper sets 4 pt of vertical padding on each side of this gap.
+This also affects vertical margins and row gutters in that figure. Check
+the rendered clearance, especially around colorbars and fixed-aspect axes.
+A fixed `tight_layout` pad scales with font size and
+can leave a large gap on a short figure or crowd the heading on a tall grid.
+Outer cropping cannot remove an interior gap.
 
 ### Figure sizes
 | Figure type | Typical figsize |
@@ -195,6 +229,8 @@ archetypes:
 - Prefer one shared legend strip above a row rather than repeating legends inside several axes.
 - Dense categorical area plots often read better with embedded text than with a detached legend.
 - If a legend exists, it should usually be frameless and visually quieter than the data.
+- Measure legend/panel and legend-row spacing from their rendered tight bounding boxes. Do not infer spacing from a full raster row when the objects occupy different horizontal positions.
+- Check long model names at final size against the width allocated to each group. Widen the layout or reduce text size while keeping every PDF glyph at least 5 pt.
 
 ### X-tick suppression
 When bars represent methods and the legend already names them:
@@ -275,6 +311,7 @@ error_kw = {
   # build LineCollection with per-segment alpha
   ```
 - `fill_between` for uncertainty bands (keep alpha low: 0.1–0.2).
+- If comparable panels summarize the same seed/fold/split process, show the same spread definition in all of them. After adding uncertainty, remove arrows or brackets that duplicate the same visual gap and collide with the interval geometry.
 - Reference baseline as dashed horizontal line: `ax.axhline(y=..., linestyle='--', alpha=0.3, linewidth=4)`.
 - No grid; sparse y-ticks guide the eye.
 
@@ -282,18 +319,18 @@ error_kw = {
 
 ## 7) Heatmap Rules
 
+Use a shared scale for the same quantity across methods. Separate scales
+make sense for unlike metrics if the labels explain the units and direction.
+Keep the limits in ascending order. To make smaller values darker, reverse
+the colormap. For signed changes, centre a diverging scale on zero.
+See the [paired example](tutorials.md#tutorial-4-heatmap-of-paired-errors-and-signed-reductions).
+
 ```python
 import matplotlib as mpl
 
-# Diverging (positive/negative): use Red + Blue colormaps per column direction
-cmap_pos = plt.cm.Reds
-cmap_neg = plt.cm.Blues_r
-
-# Masked NaN cells show as white
-cmap.set_bad(color='white')
-
-# Normalize per column
-norm = mpl.colors.Normalize(vmin=col_min, vmax=col_max)
+# Example for percentages where smaller values are better.
+cmap = mpl.colormaps["Blues_r"].with_extremes(bad="#dedfe1")
+norm = mpl.colors.Normalize(vmin=0, vmax=100)
 
 # Remove frame
 ax.set_frame_on(False)
@@ -331,14 +368,18 @@ Illustrator or Inkscape. Always save SVG first.
 
 ```python
 import os
+from audit_panel_alignment import require_matplotlib_panel_alignment
+from figure_safety import apply_journal_suptitle_spacing
 os.makedirs('./figures/', exist_ok=True)
-fig.tight_layout(pad=2)   # default; use pad=1 for compact multi-panel
+# Create the figure with layout="constrained" and check the final layout.
+apply_journal_suptitle_spacing(fig)
+require_matplotlib_panel_alignment(fig, strict=True)
 
 # ── PRIMARY ── editable vector, text as <text> nodes ─────────────────────────
-fig.savefig('./figures/name.svg', bbox_inches='tight')
+fig.savefig('./figures/name.svg')
 
 # ── SECONDARY ── raster for quick preview / submission portals ────────────────
-fig.savefig('./figures/name.png', dpi=300, bbox_inches='tight')
+fig.savefig('./figures/name.png', dpi=300)
 
 plt.close(fig)   # always close to free memory
 ```
@@ -353,11 +394,15 @@ be set before any `savefig` call.
 
 ---
 
-## 11) Multi-Panel Information Architecture
+## 10) Multi-Panel Information Architecture
 
 ### Rule: Every panel must answer a unique scientific question
 
-In a multi-panel figure, each panel should be independently informative. Covering one panel must leave a gap that cannot be recovered from the others.
+In a multi-panel figure, each panel should be independently necessary but need
+not tell an independent story. Covering one panel must remove a distinct
+inferential step that cannot be recovered from the others. For figure-level
+claim design, evidence-role selection, placement decisions and manuscript
+figure progression, load `multipanel-evidence-architecture.md`.
 
 **Recommended three-level progression**:
 
@@ -417,7 +462,7 @@ Label quadrants ("Immune-hot / low tumor", "Immune-desert / high tumor", …) wi
 
 ---
 
-## 10) Reproduction Checklist
+## 11) Reproduction Checklist
 
 To match Nature publication standards:
 
@@ -425,12 +470,15 @@ To match Nature publication standards:
 - [ ] **Save as SVG** (primary). PNG dpi=300 as optional raster preview.
 - [ ] Top and right spines off; frameless legend
 - [ ] Figure architecture chosen intentionally: grid, schematic-led composite, image plate, or asymmetric hero layout
-- [ ] Font size ≥ 16 base; 24 for large bar panels; 32–54 for axis labels on large panels
+- [ ] Journal-final source fonts usually 7–9 pt, and every exported PDF glyph including scripts is ≥ 5 pt
 - [ ] Colors from blue-green-red-neutral semantic palette
+- [ ] Rendered salience hierarchy matches the evidence hierarchy; neutral baselines do not dominate hero evidence
 - [ ] Black background used only for imaging plates, not for ordinary plots
 - [ ] Legends omitted or shared when direct labels or one legend strip read better
 - [ ] Y-limits tightened to data range (not 0–100 when values are 80–95)
 - [ ] X-ticks hidden when methods are named in legend
 - [ ] Legend in dedicated panel or `frameon=False`
-- [ ] `tight_layout(pad=2)` before save
+- [ ] Every comparable stochastic aggregate panel has the intended uncertainty definition
+- [ ] Rotated text uses anchor placement; labels clear data and uncertainty without opaque masks
+- [ ] Inspect the rendered gaps under panel titles and any shared heading at final size
 - [ ] `plt.close(fig)` after save

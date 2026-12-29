@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Academic Paper Plugin 支持 Codex 和 Claude Code。给出论文项目文件夹、普通 Markdown、实验结果，或同时提供几种材料即可。插件先读已有内容，缺什么就针对性追问。无需提前填写 `paper_input.md`。
+Academic Paper Plugin 支持 Codex 和 Claude Code。首次写作即使只写一个章节，也先使用你指定的目录。没指定时先询问，未指定其他位置就用当前项目根目录。插件导入内置 LaTeX 模板或复用现有稿件，直接编辑正文。仅审稿、查资料或预览图件时不初始化论文。
 
 ```text
 $paper-orchestrator 请阅读当前项目中的方法说明.md 和 results 目录，先核对主实验和缺项，再按我的写作风格组织论文。
@@ -69,26 +69,17 @@ Nature 系列 Skill 来自
 
 ```mermaid
 flowchart TD
-A["项目目录、Markdown 或结果文件"] --> B["paper-intake 读取材料"]
-    B --> C{"当前任务证据充分且一致？"}
-    C -->|否| D["向作者追问缺少的材料或选择"]
-    D --> B
-    C -->|全文流程| E["审查实验完备性，作者确认后锁定"]
-    E --> F["核验证据、引用和主张"]
-    F --> G["song-paper 规划章节、术语和图表"]
-    G --> G1["method-system-figure 绘图并核对数据流"]
-    G1 --> H["song-paper 按图写方法，按证据写实验"]
-    C -->|仅预览| P["核对方法并交付静态预览"]
-    H --> I["Discussion 与 Related Work"]
-    I --> J["Introduction"]
-    J --> K["Abstract、Title 与 Conclusion"]
-    K --> L["LaTeX 编译与独立审计"]
-    L -->|发现硬错误| M["定点修正后重新审计"]
-    L -->|全部通过| N["论文、源文件与审计报告"]
+    A["写作请求"] --> B["确认论文目录，优先沿用指定位置"]
+    B --> C["prepare 导入模板或复用已有 LaTeX"]
+    C --> D["核对材料、实测结果和引文"]
+    D -->|指定章节| E["在原稿中只写指定内容并检查"]
+    D -->|开始写作| F["第一批合写题目和摘要、引言、相关工作"]
+    F --> G["核验方法图，单独写方法"]
+    G --> H["写实验、讨论与结论，回查摘要"]
+    H --> I["编译、独立审稿、修订与复核"]
 ```
 
-生成顺序有意不同于论文阅读顺序。Abstract 和 Introduction 必须依赖已经稳定的方法、结果和
-主张，不允许过早承诺尚未被实验支持的结论。
+一般的首次起草先完成第一批。明确要求全文时继续完成后续章节。尚无实测结果时，摘要暂不写量化结论。局部修改不要求填写事实协议。正式流程的证据、状态与审计记录单独保存，正文只在 LaTeX 工程中维护。
 
 ## 系统要求
 
@@ -208,30 +199,27 @@ plugins/academic-paper-plugin/assets/latex-templates/ieee-journal/
 
 其中保留 `IEEEtran.cls`、`IEEEtran_test.bst`、空 `ref.bib` 和带醒目
 `NON-SUBMISSION PLACEHOLDER` 的引导性 `main.tex`。`main.tex` 还保留了 IEEE 作者 `\IEEEmembership` 会员信息，
-以及基金与通讯作者、
-单位与联系方式、数据与代码可用性三类 `\thanks` 页脚格式；所有内容均已替换为中性
+以及基金与通讯作者、单位与联系方式、数据与代码可用性三类 `\thanks` 页脚格式；所有内容均已替换为中性
 占位符，不包含原论文的正文、身份信息、基金信息、实验数值或引用。
 
-`paper-intake` 在目标为 IEEE 且论文项目没有模板时，会把整个目录复制到
-`<paper-root>/template/`。也可以在插件仓库根目录手动复制：
+在插件仓库中可执行以下命令。省略目标目录时，先将工作目录切到论文项目根目录，再用控制器绝对路径运行。
 
 ```powershell
-Copy-Item -Recurse `
-  .\plugins\academic-paper-plugin\assets\latex-templates\ieee-journal `
-  D:\papers\my-paper\template
+python plugins\academic-paper-plugin\scripts\paper_plugin.py prepare "D:\papers\my-paper"
 ```
 
-生成后的入口为 `<paper-root>/template/main.tex`。投稿前必须用已验证图表替换完整的
-LaTeX 图占位环境。作者还需要逐项替换 `\author` 和 `\thanks`
-中的方括号占位符；不适用的声明应删除，不能编造内容。
-
-如果目标是其他期刊，用户需要从期刊官方渠道取得完整 LaTeX 模板，并整体替换
-`<paper-root>/template/`；插件不会把 IEEE 模板自动改造成其他期刊格式，也不会自行搜索
-非官方模板。
+新项目直接得到上述四个文件，入口为 `<paper-root>/main.tex`。已有主文件或旧版 `<paper-root>/template/` 中的唯一入口会直接复用。遇到歧义时先确认，不覆盖已有文件。其他期刊应优先使用官方模板。投稿前替换作者信息、说明文字和示例图表，并核对版式。
 
 ## 第一次使用
 
-### 1. 整理输入
+### 1. 直接写作或整理正式项目
+
+```text
+$song-paper 请在当前项目中开始写论文，先写题目、摘要、引言和相关工作。
+$song-paper 只更新现有论文的实验部分，使用已核对的结果。
+```
+
+需要完整证据管理时再整理输入。
 
 在 Codex 或 Claude Code 中说明论文项目目录和现有材料，并调用对应宿主中的 `paper-intake`：
 
@@ -259,7 +247,7 @@ $paper-intake 请检查这个项目中的实验结果、代码和素材，生成
 python plugins\academic-paper-plugin\scripts\paper_plugin.py inventory "D:\papers\notes.md" "D:\runs\results"
 ```
 
-确定论文目录后可初始化模板。
+正式流程使用 `init`，它会先执行同样的模板准备，再创建 `paper_input.md`。只写指定内容时使用 `prepare` 即可。
 
 ```powershell
 python plugins\academic-paper-plugin\scripts\paper_plugin.py init D:\papers\my-paper
@@ -317,13 +305,15 @@ $paper-orchestrator 从已锁定的 paper_input.md 开始，按证据门禁完�
 
 ```text
 evidence_ledger → citation_verification → claim_ledger → terminology_ledger → story
-→ section_contracts → figure_plan
-→ method → experiments → discussion → related_work → introduction
-→ abstract → title → conclusion → compliance → assembly → polish → latex_compile
+→ section_contracts → title → abstract → introduction → related_work
+→ figure_plan → method → experiments → discussion → conclusion
+→ compliance → assembly → polish → latex_compile
 → independent_review → correction → final_review → delivery
 ```
 
-查看或推进确定性状态：
+完成第一批后可一次运行 `advance "<paper-root>" --stage opening`。四处内容需同时通过，控制器按注释边界分别核对。正式流程保留 `% <paper-plugin:...>` 标记，`assembly` 起核对整稿。旧项目先保留原稿，迁入标记后重新核对。局部编辑无须迁移。
+
+查看状态与推进证据检查的命令如下。
 
 ```powershell
 python plugins\academic-paper-plugin\scripts\paper_plugin.py status D:\papers\my-paper
@@ -337,16 +327,14 @@ python plugins\academic-paper-plugin\scripts\paper_plugin.py advance D:\papers\m
 .paper-plugin/evidence_ledger.jsonl
 .paper-plugin/citation_ledger.jsonl
 .paper-plugin/claim_ledger.jsonl
-.paper-plugin/story.md
-.paper-plugin/figure_plan.md
+.paper-plugin/story.json
+.paper-plugin/section_contracts.json
 .paper-plugin/artifact_plan.json
 .paper-plugin/artifact_manifest.json
-.paper-plugin/sections/*.tex
-.paper-plugin/manuscript_pre_review.tex
+main.tex
 .paper-plugin/builds/pre_review/main.pdf
 .paper-plugin/builds/pre_review/main.log
 .paper-plugin/independent_review_report.md
-.paper-plugin/manuscript_corrected.tex
 .paper-plugin/correction_report.md
 .paper-plugin/final_audit_report.md
 .paper-plugin/final_audit_attestation.json

@@ -16,14 +16,6 @@ Strong research papers mirror an hourglass:
 
 If a paragraph or section violates this architecture, rebuild it before polishing wording.
 
-## Productive writing order
+## LaTeX workflow
 
-1. Results
-2. Introduction and Conclusion
-3. Title
-4. Discussion
-5. Materials and Methods
-6. Authors
-7. Abstract
-
-Follow the logic of evidence and argument, not the raw order in which the user drafted sentences.
+Use the [song-paper LaTeX workflow](../../../../song-paper/SKILL.md#first-action-for-manuscript-writing). Draft title and abstract, introduction and related work together from verified evidence. Write Method separately, followed by experiments, interpretation and conclusion. Cross-check opening claims against the final results. For a targeted edit, revise only the requested content.

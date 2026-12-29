@@ -9,7 +9,7 @@
     {
       "name": "academic-paper-plugin",
       "source": "./plugins/academic-paper-plugin",
-      "description": "From project materials to an evidence-checked manuscript with song-paper and method-system-figure.",
+      "description": "Start any manuscript or section in LaTeX. Draft the opening together, then Method separately, followed by experiments and conclusion. Verify evidence and review the compiled paper.",
       "version": "0.5.0",
       "category": "productivity"
     }

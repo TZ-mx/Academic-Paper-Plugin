@@ -32,28 +32,23 @@ The deterministic controller requires these canonical outputs:
 | `citation_verification` | `.paper-plugin/citation_ledger.jsonl` |
 | `claim_ledger` | `.paper-plugin/claim_ledger.jsonl` |
 | `terminology_ledger` | `.paper-plugin/terminology_ledger.json` |
-| `story` | `.paper-plugin/story.md` |
+| `story` | `.paper-plugin/story.json` |
 | `section_contracts` | `.paper-plugin/section_contracts.json` |
-| `figure_plan` | `.paper-plugin/figure_plan.md`, `.paper-plugin/artifact_plan.json` |
-| `method` | `.paper-plugin/sections/method.tex` |
-| `experiments` | `.paper-plugin/sections/experiments.tex` |
-| `discussion` | `.paper-plugin/sections/discussion.tex` |
-| `related_work` | `.paper-plugin/sections/related_work.tex` |
-| `introduction` | `.paper-plugin/sections/introduction.tex` |
-| `abstract` | `.paper-plugin/sections/abstract.tex` |
-| `title` | `.paper-plugin/sections/title.tex` |
-| `conclusion` | `.paper-plugin/sections/conclusion.tex` |
-| `compliance` | `.paper-plugin/sections/compliance.tex` |
-| `assembly` | `.paper-plugin/manuscript_assembled.tex` |
-| `polish` | `.paper-plugin/manuscript_pre_review.tex` |
+| `title`, `abstract`, `introduction`, `related_work` | Corresponding ranges in `main.tex`, one optional `opening` batch |
+| `figure_plan` | `.paper-plugin/artifact_plan.json` |
+| `method` | `method` range in `main.tex`, separately reviewed |
+| `experiments`, `discussion`, `conclusion` | Corresponding ranges in `main.tex` |
+| `compliance` | Author and declarations range in `main.tex` |
+| `assembly`, `polish` | `main.tex` |
 | `latex_compile` | `.paper-plugin/builds/pre_review/main.pdf`, `.paper-plugin/builds/pre_review/main.log` |
 | `independent_review` | `.paper-plugin/independent_review_report.md` |
-| `correction` | `.paper-plugin/manuscript_corrected.tex`, `.paper-plugin/correction_report.md` |
+| `correction` | `main.tex`, `.paper-plugin/correction_report.md` |
 | `final_review` | `.paper-plugin/final_audit_report.md`, `.paper-plugin/final_audit_attestation.json`, final `main.tex`, `ref.bib`, `main.pdf`, `main.log` |
 | `delivery` | `.paper-plugin/delivery_manifest.json` |
 
-`advance` hashes all canonical outputs. If a passed output is later changed or removed, that stage
-becomes `stale` and every downstream stage returns to `pending`.
+For formal work keep one pair of LaTeX comments per writing stage, for example `% <paper-plugin:title>` and `% </paper-plugin:title>`. The `compliance` pair covers the author block. Keep a checked limitations paragraph in the `discussion` range if it belongs inside Experiments. Formal tracking uses a self-contained `main.tex` with these comments and `ref.bib`. A scoped edit needs no markers or conversion. Preserve custom projects. An older workflow needs an explicit migration of its content and a fresh check before formal advancement.
+
+The opening fields can pass together via `advance "<paper-root>" --stage opening`. A missing or unchanged example fails the batch. Each section has its own digest until assembly. Unplanned edits make the affected stage stale. During deliberate polish or correction, check status before editing, revalidate changes, then advance that stage directly to record the revised manuscript. If facts change, return to intake. Compile `main.tex` and retain the pre-review PDF and log in `.paper-plugin/builds/pre_review/`.
 
 ## Evidence stages
 
@@ -108,7 +103,7 @@ allowed claim IDs, required figures/tables, Demo behavior, and completion criter
 Output: `.paper-plugin/artifact_plan.json` and figure/table plan. This planning artifact is immutable
 after the stage passes; production writes a separate final `artifact_manifest.json`.
 
-Use the [shared Method workflow](../../song-paper/references/section-framework.md#method) in `figure_plan.md`. Record the module titles, evidence, edges and prose headings there before advancing. The writer and illustrator use the same map.
+Use the [shared Method workflow](../../song-paper/references/section-framework.md#method) in `artifact_plan.json`. Record the module titles, evidence, edges and prose headings there before advancing. The writer and illustrator use the same map.
 Plan a readable overview, plus one detail figure when the method needs it. Select TikZ or Visio
 according to the paper's sources and the author's requirements. Plan the experimental figures and
 tables according to the comparisons described in the Section IV rules.
@@ -123,6 +118,10 @@ figures and a same-basename `.m` entry point for experimental figures. Keep resu
 LaTeX and record their source and inclusion path.
 
 ## Writing stages
+
+### title, abstract, introduction and related_work
+
+Write title and abstract together, then the introduction and related work in the same pass. Every quantitative claim needs verified evidence. Each citation must support its sentence.
 
 ### method
 
@@ -147,29 +146,9 @@ In Demo mode, incomplete experiments may appear only as `TBD: EXP-*` structure p
 numeric cell, plotted point, error bar, significance mark, or quantitative conclusion may be
 invented.
 
-### related_work
+### discussion and conclusion
 
-Input: actual method and results.
-
-Gate: each citation is verified and supports a specific sentence.
-
-### discussion
-
-Input: verified results, limitations, deviations from the analysis plan, and scope constraints.
-
-Gate: interpretation introduces no new quantitative result or unsupported generalization.
-
-### introduction
-
-Input: final gap, contribution set, and verified evidence.
-
-Gate: contributions match Method and Experiments.
-
-### abstract, title, conclusion
-
-Input: completed body and final results.
-
-Gate: every quantitative abstract statement maps to a verified claim.
+Work from verified results, limitations and scope. Introduce no unsupported claim or new quantitative result. Check opening claims after the conclusion.
 
 ### polish
 
@@ -185,11 +164,7 @@ item is explicit.
 
 ### assembly
 
-Input: versioned section sources, official template, bibliography, and final artifact manifest.
-
-Output: `.paper-plugin/manuscript_assembled.tex`, the single derived build input. Section files
-remain canonical; correction patches them and assembly regenerates the manuscript. Do not maintain
-parallel monolithic source truths.
+Check `main.tex` in place, including the template, bibliography and artifact manifest. Resolve examples, placeholders, keys and references. Retain one working manuscript through polish and correction.
 
 ## Verification and delivery stages
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "Paper Intake"
   short_description: "Standardize research evidence into a locked paper input"
-  default_prompt: "Use $paper-intake to inspect my folder, notes or results, ask for missing evidence, then prepare paper_input.md."
+  default_prompt: "请用 $paper-intake 写稿时先确定目录并准备 LaTeX。正式项目再核对证据并整理事实协议。"

@@ -106,22 +106,15 @@ correspondence, affiliation and contact details, and data and code availability.
 manuscript body, personal identity, actual funding information, experimental values, or citations
 from the source paper.
 
-When the target venue is IEEE and no template exists, `paper-intake` copies the complete directory
-to `<paper-root>/template/`. It can also be copied manually from the plugin repository root:
+Use the author's chosen directory. Ask once if unspecified and default to the project root. Prepare a LaTeX project even for a first abstract or a single section. From the plugin repository run the following.
 
 ```powershell
-Copy-Item -Recurse `
-  .\plugins\academic-paper-plugin\assets\latex-templates\ieee-journal `
-  D:\papers\my-paper\template
+python plugins\academic-paper-plugin\scripts\paper_plugin.py prepare "D:\papers\my-paper"
 ```
 
-The working entry point is `<paper-root>/template/main.tex`. Replace the complete LaTeX figure
-placeholder with a verified artifact before submission. Replace every bracketed placeholder in
-`\author` and `\thanks`; delete an inapplicable statement instead of inventing content.
+An empty project gets the four working files with `main.tex` at the root. Reuse an existing master, including a unique entry under `<paper-root>/template/`. Prefer the venue's official template. Never overwrite a manuscript or bibliography. Write directly in LaTeX without Markdown drafts. Read-only reviews and figure previews do not initialize a project.
 
-For any other venue, the author must obtain the official template and replace the complete
-`<paper-root>/template/` directory. The plugin does not convert the IEEE class into another venue
-format and does not search for unofficial templates.
+Write title and abstract, introduction and related work together. Write Method separately. Then write experiments, discussion and conclusion and recheck the opening. For a narrow task edit only the requested part. In formal projects keep the paired range comments in `main.tex`. Use `advance "<paper-root>" --stage opening` for the entire opening after the evidence and section contracts pass. Existing single-section edits need no protocol or migration.
 
 ## Use
 

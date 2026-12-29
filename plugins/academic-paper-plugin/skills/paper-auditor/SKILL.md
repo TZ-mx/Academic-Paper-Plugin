@@ -12,7 +12,9 @@ same audit pass.
 
 Read [references/audit-rules.md](references/audit-rules.md) before evaluating a project.
 
-## Inputs
+For advisory review, work read-only on the available manuscript. Respect the requested number of reviewers and target venue. Report a location, reason, concrete revision and verification criterion for each finding. Separate experiments from re-analysis and writing changes. No template or formal workflow is required for advisory review.
+
+## Formal audit inputs
 
 Read:
 
@@ -97,7 +99,7 @@ readiness or permission to advance `final_review`.
 - Compile from a clean build state.
 - Flag compilation errors, missing files, undefined references, undefined citations, duplicate
   labels, overflow that hides content, and blank or malformed pages.
-- Check target-venue constraints and template usage.
+- Check the actual main.tex, venue template, author block, keywords and every section for remaining examples. Verify the rendered PDF came from this source.
 
 ### 6. Language and consistency
 

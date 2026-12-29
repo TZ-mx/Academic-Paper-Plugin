@@ -65,7 +65,7 @@ unsupported and stop before creating experimental objects.
 
 Collect and classify:
 
-- target venue, template, language, paper type, and length;
+- target venue, template, language, paper type, length, and any author or venue constraints on references per the [shared citation rules](../song-paper/references/citation-rules.md). Use the adjustable 30-work default for a full paper if unspecified. Bundle an optional preference question with other intake questions when useful.
 - research question, task input, task output, scope, and success criteria;
 - method modules, dimensions, equations, theoretical basis, and implementation paths;
 - candidate contributions;

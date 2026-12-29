@@ -88,9 +88,16 @@ class RunStateTests(unittest.TestCase):
         self._lock_and_initialize(module)
         for key in module.STAGE_ORDER[3:module.STAGE_ORDER.index("title")]:
             path = self.paper_root / module.STAGE_OUTPUT_PATHS[key][0]
-            path.write_text(json.dumps({
-                "claim_id": "CLM-A", "cite_key": "CITE-A", "evidence_id": "EVD-A", "status": "verified"
-            }), encoding="utf-8")
+            record = {"claim_id": "CLM-A", "evidence_id": "EVD-A", "status": "verified"}
+            if key == "citation_verification":
+                record.update({
+                    "cite_key": "CITE-A",
+                    "verification_url": "https://doi.org/10.1145/3310194",
+                    "verified_at": "2025-01-01",
+                    "metadata_sha256": "a" * 64,
+                    "uses": [{"claim": "Related Work", "location": "Abstract", "support": "background"}],
+                })
+            path.write_text(json.dumps(record), encoding="utf-8")
             module.advance_stage(self.paper_root, key)
         text = main.read_text(encoding="utf-8")
         for key, value in (

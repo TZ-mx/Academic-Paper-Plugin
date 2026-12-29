@@ -81,6 +81,7 @@
             "zh-CN"
           ]
         },
+        "target_reference_count": {"type": "integer", "minimum": 1, "default": 30},
         "target_length_words": {
           "type": "integer",
           "minimum": 1

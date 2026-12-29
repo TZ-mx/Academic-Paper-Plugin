@@ -54,6 +54,8 @@ locked_hash
 
 Use `unknown:UNK-*` when a required semantic value is unknown. Do not use an empty string.
 
+For a full manuscript the optional positive integer `target_reference_count` defaults to 30. It records a planning target. Put author ranges, hard venue limits, ranking system and source preferences in section 1. Distinguish explicit requirements from preferences. Use the [shared citation rules](../../song-paper/references/citation-rules.md).
+
 ## Required registries
 
 Use the fifteen fixed top-level sections from

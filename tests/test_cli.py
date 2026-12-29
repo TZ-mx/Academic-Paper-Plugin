@@ -32,6 +32,74 @@ def load_module():
     return module
 
 
+class ReferenceChecks(unittest.TestCase):
+    def test_cited_works_count_and_verification_are_independent(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            module.initialize_paper_project(root)
+            document = module.parse_paper_input(root / "paper_input.md")
+            self.assertEqual(30, document.metadata["target_reference_count"])
+            (root / "main.tex").write_text(
+                r"\cite{a,b}\citep[Sec. 2]{a} % \cite{ignored}", encoding="utf-8"
+            )
+            bib = root / "ref.bib"
+            bib.write_text(
+                "@article{a,title={Test A},doi={10.1234/a}}\n"
+                "@inproceedings{b,title={Test B}}\n"
+                "@article{unused,title={Test C}}\n", encoding="utf-8"
+            )
+            (root / "main.bbl").write_text(r"\bibitem{a}\bibitem[Author]{b}", encoding="utf-8")
+            report, issues = module._reference_check(root, 24, formal=False)
+            self.assertEqual([], issues)
+            self.assertEqual(24, report["target_reference_count"])
+            self.assertEqual(2, report["distinct_cited_works"])
+            self.assertEqual(["unused"], report["uncited_keys"])
+            self.assertEqual(["b"], report["without_doi"])
+            ledger = root / ".paper-plugin" / "citation_ledger.jsonl"
+            ledger.parent.mkdir(exist_ok=True)
+            rows = [{
+                "cite_key": key, "metadata_sha256": report["metadata_sha256"][key],
+                "verification_url": url, "status": "verified", "verified_at": "2025-01-01",
+                "uses": [{"claim": "Related Work", "support": "background", "location": "Abstract"}],
+            } for key, url in (("a", "https://doi.org/10.1234/a"), ("b", "https://proceedings.example/b"))]
+            ledger.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+            self.assertEqual([], module._reference_check(root, 30, formal=True)[1])
+            bib.write_text(bib.read_text(encoding="utf-8").replace("Test A", "Changed"), encoding="utf-8")
+            rows[0]["verification_url"] = "https://doi.org/10.1234/unrelated"
+            ledger.write_text(json.dumps(rows[0]), encoding="utf-8")
+            codes = {issue.code for issue in module._reference_check(root, 30, formal=True)[1]}
+            self.assertEqual({"CITATION_RECORD_CHANGED", "CITATION_UNVERIFIED", "CITATION_DOI_MISMATCH"}, codes)
+
+    def test_duplicate_doi_and_missing_key(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "main.tex").write_text(r"\cite{one,two,missing}", encoding="utf-8")
+            (root / "ref.bib").write_text(
+                "@article{one,title={Test A},doi={10.1234/abc}}\n"
+                "@article{two,title={Test B},doi={https://doi.org/10.1234/ABC}}", encoding="utf-8"
+            )
+            report, errors = module._reference_check(root, 30, formal=False)
+            self.assertEqual(1, report["distinct_cited_works"])
+            self.assertEqual({"CITATION_KEY_MISSING", "CITATION_DUPLICATE_WORK"}, {i.code for i in errors})
+
+    def test_metadata_only_is_never_verified(self) -> None:
+        module = load_module()
+        with patch.object(module, "urlopen") as query:
+            query.return_value.__enter__.return_value.read.return_value = json.dumps({
+                "message": {"DOI": "10.1234/a", "title": ["Test"],
+                            "updated-by": [{"type": "retraction"}]}
+            })
+            rows = module._lookup_dois(["10.1234/A", "https://doi.org/10.1234/a", "invalid", "10.1234/b"])
+        self.assertEqual(["metadata_only", "unresolved", "unresolved"], [row["status"] for row in rows])
+        self.assertEqual("retraction", rows[0]["metadata"]["updated-by"][0]["type"])
+        self.assertEqual(2, query.call_count)
+        rows[0]["cite_key"] = "a"
+        self.assertEqual("CITATION_EVIDENCE_MISSING", module._citation_record_issues(rows[:1])[0].code)
+        self.assertTrue(module._citation_record_issues([{"cite_key": "a", "status": "verified"}]))
+
+
 class DoctorAndAuditTests(unittest.TestCase):
     def test_submission_audit_rejects_every_demo_marker(self) -> None:
         module = load_module()

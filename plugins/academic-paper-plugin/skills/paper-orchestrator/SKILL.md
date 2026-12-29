@@ -1,6 +1,6 @@
 ---
 name: paper-orchestrator
-description: Plan a paper and its experiments from a project, notes or results, coordinate Song Paper and specialists, and manage formal LaTeX production. Use for 论文整体规划、实验设计、实验结果与章节对应、开始或继续论文、全文统筹.
+description: Plan a paper and its experiments from a project, notes or results, coordinate Song Paper and specialists, and manage formal LaTeX production. Use for 论文整体规划、实验设计、参考文献规划与核验、实验结果与章节对应、开始或继续论文、全文统筹.
 ---
 
 # Paper Orchestrator
@@ -12,6 +12,7 @@ Own the project scope, evidence, experiment design, stage order and handoffs. [S
 | Request | Action and stopping point |
 | --- | --- |
 | Plan a paper, design experiments or assess existing results | Read available evidence and use the [experiment planner](references/experiment-planning.md). Map each contribution to its strongest test and section. Return the requested plan or assessment. No template creation, protocol lock, manuscript edits or runs unless requested. |
+| Plan, find, add or verify references | Use the [shared citation rules](../song-paper/references/citation-rules.md). Use the existing paper and library. For review or discovery return findings only. Edit references only when requested. |
 | Edit or polish an existing paper, including a language-only pass across all sections | Use the existing entry and Song Paper's [dispatch rules](../song-paper/references/tool-dispatch.md). Preserve science, verify edits and stop. No new experiment review or resubmission workflow. |
 | Start drafting from materials | Review the study questions, resolve material conflicts, then write the requested scope. For an open-ended start, stop after the opening batch. |
 | Full production or formal submission | Apply the locked workflow below. Resolve the evidence design before confirming the input. Use the existing state for ongoing projects. |
@@ -140,17 +141,9 @@ run `validate --profile submission` and `audit --profile submission`.
 
 ## Citation gate
 
-Use `CSEED-*` only as search seeds. For each candidate:
+For a full paper use [Song Paper's reference policy](../song-paper/references/citation-rules.md) from intake through delivery. Plan around 30 distinct works by default and adjust to the author's instructions, verified venue rules and coverage. Prioritize high-quality journals in the top two tiers and leading field conferences. Apply the same authenticity standard to existing entries, suggestions and new searches.
 
-1. search by exact title, DOI, or claim-focused query;
-2. verify title, authors, year, venue, pages, and DOI through a publisher, DOI resolver, or
-   legitimate academic metadata source;
-3. read enough of the paper to determine support strength;
-4. associate the citation with a specific `CLM-*`;
-5. record verification URL and date;
-6. only then add it to `ref.bib`.
-
-Do not cite a paper merely because its title sounds relevant.
+Treat each `CSEED-*` as a lead. Verify the publication, status and claim-specific support before citing. For formal production follow the [citation record contract](references/stage-contracts.md#citation_verification). Reconcile the compiled bibliography at submission. Count alone never determines readiness.
 
 ## Figures and tables
 

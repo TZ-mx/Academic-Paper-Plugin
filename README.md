@@ -56,7 +56,7 @@ Studio 不要求用户安装 Codex 或 Claude Code，但它仍复用本仓库定
 | [`method-system-figure`](plugins/academic-paper-plugin/skills/method-system-figure/SKILL.md) | 从代码或实验步骤绘制方法系统图，并把阶段和模块对应到正文标题 |
 | `nature-writing` | Nature 风格章节结构和论证 |
 | `scientific-writing` | 科学写作和报告规范 |
-| `nature-citation` | 面向具体主张的文献检索与引用 |
+| `nature-citation` | 指定 Nature 或 CNS 范围时检索与导出，常规论文由 Song Paper 统筹引用 |
 | `nature-polishing` | 学术语言和 LaTeX 版面润色 |
 | `nature-figure` | 科学图表规划与质量规范 |
 | `nature-reviewer` | 独立审稿视角 |
@@ -69,6 +69,15 @@ Nature 系列 Skill 来自
 ## 论文规划与英文表达
 
 先区分规划、撰写、润色和投稿审计。仅规划时依据[实验规划规则](plugins/academic-paper-plugin/skills/paper-orchestrator/references/experiment-planning.md)，把每个挑战对应到设计、对照、指标、证据和章节。区分已有证据、可复用结果与确需补充的实验。不会因咨询而启动训练或创建论文工程。
+
+全文按[参考文献规则](plugins/academic-paper-plugin/skills/song-paper/references/citation-rules.md)默认规划 **30 篇**，依据实际论证和投稿限制调整。可在 `paper_input.md` 中设置 `target_reference_count`，也可直接告诉插件数量、年份或分区要求。优先选择直接支撑论述的高质量一区、二区期刊和领域顶会，保留方法、数据集与指标的原始出处。中科院分区、JCR 分区和会议目录分开核实。局部润色保留原有引用。
+
+在插件目录中执行以下只读命令。`lookup-doi` 仅把指定 DOI 发送给 Crossref，返回出版信息及更正、撤稿线索。`references` 检查单文件 IEEE 稿件，核对实际引用与编译文献表，列出重复项和缺失项。正式投稿审计还会核对[逐篇核验记录](plugins/academic-paper-plugin/skills/paper-orchestrator/references/stage-contracts.md#citation_verification)。书目信息和原文支持程度分别核实。
+
+~~~powershell
+python plugins/academic-paper-plugin/scripts/paper_plugin.py lookup-doi 10.1145/3310194
+python plugins/academic-paper-plugin/scripts/paper_plugin.py references "<paper-root>"
+~~~
 
 主笔遵循[分章写作指南](plugins/academic-paper-plugin/skills/song-paper/references/section-framework.md)。摘要依次交代背景、挑战、方法、实测结果和结论。引言用挑战引出贡献，相关工作按技术差异组织，方法沿图讲清输入输出，实验先写条件再解释结果，结论回到最初问题。英文段落写成或修改后检查一次，避免提前替审稿人提问、重复限定或夸大结论。技术否定、反例和影响结论的条件要保留。
 

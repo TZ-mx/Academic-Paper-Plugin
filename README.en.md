@@ -12,6 +12,10 @@ Visio Scientific Illustrator is installed separately when Visio is selected.
 
 Use the [experiment planner](plugins/academic-paper-plugin/skills/paper-orchestrator/references/experiment-planning.md) to match each contribution to a comparison, an outcome and a section. A planning request ends with the plan. Existing results, new analyses and proposed runs stay distinct.
 
+The [reference policy](plugins/academic-paper-plugin/skills/song-paper/references/citation-rules.md) starts at **30 distinct cited works** for a full paper. Set `target_reference_count` in `paper_input.md` or give a preference in the request. Adjust to evidence and venue limits. Favor relevant top-tier conferences and journals in the first two tiers under the specified ranking system. Preserve original sources. Check record identity, publication status and claim support separately.
+
+The controller's `lookup-doi` command sends supplied DOI identifiers to Crossref for metadata and update notices. The local `references` command checks the single-file IEEE manuscript, BibTeX entries and compiled bibliography. Use `--ledger` for [formal verification records](plugins/academic-paper-plugin/skills/paper-orchestrator/references/stage-contracts.md#citation_verification). Submission audit includes this consistency check. Reading the source remains essential.
+
 [Song Paper](plugins/academic-paper-plugin/skills/song-paper/references/section-framework.md) owns the argument and chapter structure. Its abstract moves from background and challenge to approach, findings and conclusion. [Academic English Editing](plugins/academic-paper-plugin/skills/academic-anti-defensive-writing/SKILL.md) checks the changed passages for unnecessary disclaimers, stacked hedges and overclaims. It keeps scientific uncertainty, counterexamples and the conditions needed to interpret a result. Request an audit for findings only or an edit for direct revision in the original LaTeX file.
 
 ## Requirements

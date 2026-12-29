@@ -9,6 +9,7 @@ template_path: "main.tex"
 paper_language: "en"
 paper_type: "full-paper"
 target_length_words: 8000
+target_reference_count: 30
 generated_by: "paper-intake"
 input_status: "draft"
 readiness_level: "planning"
@@ -24,6 +25,7 @@ locked_hash: null
 - 语言：英文
 - 目标篇幅：8000 词
 - 投稿约束：未确认
+- 参考文献：按全文实际引用的独立作品计数，可按篇幅和证据调整。优先高质量一区、二区期刊及领域顶会，分区依据和强制限制按作者与投稿要求记录。
 
 # 2. 研究问题与任务定义
 
@@ -80,7 +82,7 @@ locked_hash: null
 
 | citation_seed_id | 题名或检索线索 | DOI 或 URL | 检索关键词 | 时间范围 | 目标来源 | 支持主张或章节 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CSEED-001 | 待确认检索主题 | 无 | 关联 `UNK-021` | 近五年优先 | 合法学术数据库与出版社 | Related Work | lead |
+| CSEED-001 | 待确认检索主题 | 无 | 关联 `UNK-021` | 近五年优先，原创与奠基文献按需保留 | 高质量一区、二区期刊及领域顶会优先，逐篇核验正式出处和原文依据 | Related Work | lead |
 
 # 11. 未知信息
 

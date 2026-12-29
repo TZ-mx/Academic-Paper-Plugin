@@ -119,9 +119,9 @@ $requirementsPath = Join-Path $pluginRoot "requirements.txt"
 if (-not (Test-Path -LiteralPath $requirementsPath -PathType Leaf)) {
     throw "Missing Python requirements: $requirementsPath"
 }
-& python -c "from importlib.metadata import version; print(version('jsonschema'))"
+& python -c "from importlib.metadata import version; print(version('jsonschema'), version('bibtexparser'))"
 if ($LASTEXITCODE -ne 0) {
-    throw "Missing required Python dependency: jsonschema. Install requirements.txt first."
+    throw "Missing required Python dependency: jsonschema or bibtexparser. Install requirements.txt first."
 }
 if (
     $runtimeScripts.Count -ne 1 -or

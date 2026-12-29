@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "academic-paper-plugin",
-  "version": "0.6.1",
-  "description": "Plan studies from project evidence, write engineering papers in LaTeX with Song Paper and edit scientific English while preserving quantitative findings and scope.",
+  "version": "0.7.0",
+  "description": "Plan studies, write engineering papers in LaTeX with Song Paper, verify reference metadata and claim support, and refine scientific English.",
   "author": {
     "name": "Mingxin Song",
     "url": "https://github.com/TZ-mx"

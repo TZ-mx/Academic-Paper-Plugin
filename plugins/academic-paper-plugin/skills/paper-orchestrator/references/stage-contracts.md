@@ -73,12 +73,18 @@ Gate: every formal claim has evidence, scope, allowed sections, and prohibited e
 
 ### citation_verification
 
-Input: citation seeds and literature-dependent claims.
+Read the [shared reference policy](../../song-paper/references/citation-rules.md) for selection and verification. Keep unverified candidates in the citation seeds. Only after checking each publication and its relevant passage, enter the verified BibTeX record in `ref.bib` and run the following read-only checks from the plugin root.
 
-Output: `.paper-plugin/citation_ledger.jsonl` and verified BibTeX candidates.
+~~~powershell
+python scripts/paper_plugin.py references "<paper-root>"
+python scripts/paper_plugin.py references "<paper-root>" --ledger
+~~~
 
-Gate: every novelty, gap, comparison, and background claim has a claim-specific support grade,
-verification URL, date, metadata hash, and stable citation ID before claim/story planning.
+The first command returns `metadata_sha256` for every parsed BibTeX entry. Use it to bind each verification to the exact entry, including before first citation. The lookup command's `source_sha256` identifies the fetched source, a different object. Preserve the evidence for that source. A changed entry calls for rechecking its metadata.
+
+Use one JSON object per verified work in `.paper-plugin/citation_ledger.jsonl`. Required fields are the stable `cite_key`, `status` set to `verified`, a direct `verification_url` for the publisher, DOI or proceedings, the actual `verified_at` date in YYYY-MM-DD form, the matching `metadata_sha256` and a nonempty `uses` list. Reuse an existing `citation_id` if present. Each use gives the `claim` (registered CLM ID or precise section purpose), `support` (direct, partial, background or limiting) and `location` in the source, such as an abstract, section or table. Record a short reason and any update or ranking evidence relevant to the decision. Never mark a metadata-only lookup as verified. Upgrade old records from checked evidence before a formal audit.
+
+At assembly and after final compilation run the second command. Reconcile the reported keys with the compiled references and resolve duplicate versions. The submission audit runs this check automatically for the formal single-file project. Count is advisory. The tool checks records and their consistency, while the authoring and audit passes confirm authenticity and support. For a custom template, multi-file project or nonstandard citation macro inspect the compiled bibliography and source directly before reporting a total.
 
 ### terminology_ledger
 

@@ -40,13 +40,13 @@ Verify:
 - year;
 - journal or conference;
 - volume, issue, pages or article number when applicable;
-- DOI;
+- DOI where assigned and a stable official record for work without one;
 - publisher or legitimate academic metadata URL;
 - verification time;
 - sentence-level support strength.
 
 Metadata validity does not prove claim support. Read the abstract, result, method, or full text
-needed for the cited sentence.
+needed for the cited sentence. Verify the references actually used, including in tables and captions. Reconcile the canonical work, author order and DOI across the bibliography, compiled list and [formal ledger](../../paper-orchestrator/references/stage-contracts.md#citation_verification). Resolve updates and duplicate versions. A local consistency check cannot replace reading a source. Check claimed tiers against the requested system, edition and category. Apply the [shared reference policy](../../song-paper/references/citation-rules.md).
 
 ## Figures and tables
 

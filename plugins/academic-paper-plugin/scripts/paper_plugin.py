@@ -11,12 +11,17 @@ import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from http.client import HTTPException
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator
 
+
+DEFAULT_REFERENCE_COUNT = 30
 
 REQUIRED_METADATA = (
     "schema_version",
@@ -363,6 +368,7 @@ class DoctorReport:
 class AuditReport:
     status: str
     issues: list[ValidationIssue] = field(default_factory=list)
+    references: dict[str, Any] = field(default_factory=dict)
 
     @property
     def blocked(self) -> bool:
@@ -373,6 +379,7 @@ class AuditReport:
             "status": self.status,
             "blocked": self.blocked,
             "issues": [asdict(issue) for issue in self.issues],
+            "references": self.references,
         }
 
 
@@ -577,6 +584,10 @@ def _validate_metadata(document: PaperInputDocument, issues: list[ValidationIssu
             "project_id 必须符合 PAPER-* 规则",
             field_name="project_id",
         )
+    target_count = document.metadata.get("target_reference_count", DEFAULT_REFERENCE_COUNT)
+    if type(target_count) is not int or target_count <= 0:
+        _issue(issues, "INPUT_REFERENCE_COUNT_INVALID", "target_reference_count 必须是正整数",
+               field_name="target_reference_count")
     target_length = document.metadata.get("target_length_words")
     if not isinstance(target_length, int) or isinstance(target_length, bool) or target_length <= 0:
         _issue(
@@ -1833,7 +1844,11 @@ def compute_input_component_hashes(
         "experiments": document.tables["experiments"],
         "claims": document.tables["claims"],
         "assets": document.tables["assets"],
-        "citation_seeds": document.tables["citation_seeds"],
+        "citation_seeds": {
+            "records": document.tables["citation_seeds"],
+            "target": document.metadata.get("target_reference_count", DEFAULT_REFERENCE_COUNT),
+            "venue": document.metadata.get("target_venue"),
+        },
         "unknowns": document.tables["unknowns"],
         "no_inference_rules": document.tables["no_inference_rules"],
         "readiness_reviews": document.tables["readiness_reviews"],
@@ -2358,10 +2373,12 @@ def _enforce_stage_specific_gate(paper_root: Path, stage_id: str) -> None:
             ("claim_id",),
         )
     if stage_id == "citation_verification":
-        _validate_jsonl_stage(
-            paper_root.resolve() / ".paper-plugin" / "citation_ledger.jsonl",
-            ("citation_id", "cite_key"),
-        )
+        ledger = paper_root.resolve() / ".paper-plugin" / "citation_ledger.jsonl"
+        _validate_jsonl_stage(ledger, ("citation_id", "cite_key"))
+        problems = _citation_record_issues(_read_jsonl_objects(ledger))
+        if problems:
+            first = problems[0]
+            raise PaperPluginError("STATE_STAGE_GATE_FAILED", f"{first.object_id}: {first.message}")
     if stage_id == "figure_plan":
         plan_path = paper_root.resolve() / ".paper-plugin" / "artifact_plan.json"
         try:
@@ -2619,6 +2636,10 @@ def _write_audit_report(report: AuditReport, paper_root: Path, profile: str) -> 
         "## 问题清单",
         "",
     ]
+    if "distinct_cited_works" in report.references:
+        actual = report.references["distinct_cited_works"]
+        target = report.references["target_reference_count"]
+        lines.insert(5, f"- 正文去重引文：{actual} 篇，规划目标 {target} 篇。程序检查记录一致性，原文依据由审阅者核实。")
     if report.issues:
         for issue in report.issues:
             owner = f"；对象：`{issue.object_id}`" if issue.object_id else ""
@@ -2664,7 +2685,7 @@ def _write_audit_attestation(paper_root: Path) -> Path:
         "input_hash": canonical_input_hash(normalized_root / "paper_input.md"),
         "state_profile": state.get("profile"),
         "generated_at": _utc_timestamp(),
-        "auditor_version": "0.6.1",
+        "auditor_version": "0.7.0",
         "files": [
             {
                 "path": path.relative_to(normalized_root).as_posix(),
@@ -2882,6 +2903,194 @@ def _audit_run_state_ready(paper_root: Path) -> list[ValidationIssue]:
             )
         )
     return issues
+
+
+def _normalize_doi(value: str) -> str:
+    raw = re.sub(r"^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)", "", value.strip(), flags=re.I)
+    return raw.replace(r"\_", "_").replace(r"\%", "%").casefold()
+
+
+def _lookup_dois(values: list[str]) -> list[dict[str, Any]]:
+    """逐条查询公开标识符，仅返回元数据，原文依据由引文审查环节确认。"""
+    results: list[dict[str, Any]] = []
+    for doi in dict.fromkeys(_normalize_doi(v) for v in values):
+        row: dict[str, Any] = {"doi": doi, "status": "unresolved"}
+        results.append(row)
+        if not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi):
+            row["error"] = "DOI 格式无效"
+            continue
+        url = "https://api.crossref.org/works/" + quote(doi, safe="")
+        row["url"] = url
+        request = Request(url, headers={"User-Agent": "Academic-Paper-Plugin (https://github.com/TZ-mx/Academic-Paper-Plugin)"})
+        try:
+            with urlopen(request, timeout=15) as response:
+                item = json.load(response)["message"]
+            if (not isinstance(item, dict) or str(item.get("DOI", "")).casefold() != doi
+                    or not item.get("title")):
+                row["error"] = "返回的 DOI 或题名缺失或不匹配"
+                continue
+            row["status"] = "metadata_only"
+            row["retrieved_at"] = _utc_timestamp()
+            raw = json.dumps(item, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            row["source_sha256"] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+            row["metadata"] = {
+                field: item[field]
+                for field in ("title", "subtitle", "author", "container-title", "type", "issued",
+                              "published-print", "published-online", "volume", "issue", "page",
+                              "article-number", "updated-by", "update-to", "relation")
+                if field in item
+            }
+        except (OSError, ValueError, KeyError, TypeError, HTTPException) as exc:
+            row["error"] = str(exc)
+    return results
+
+
+def _citation_record_issues(rows: list[dict[str, Any]]) -> list[ValidationIssue]:
+    """核对引文记录是否可追溯。此处不判断来源是否支持具体科学结论。"""
+    issues: list[ValidationIssue] = []
+    keys: set[str] = set()
+    for index, row in enumerate(rows, 1):
+        key = row.get("cite_key")
+        if not isinstance(key, str) or not key.strip() or key in keys:
+            _issue(issues, "CITATION_KEY_INVALID", f"引文记录第 {index} 行缺少唯一 cite_key", field_name="citation_ledger")
+            continue
+        keys.add(key)
+        invalid = []
+        if row.get("status") != "verified":
+            invalid.append("status")
+        if not re.fullmatch(r"https?://[\w.-]+\.[\w-]+/[^\s]+", str(row.get("verification_url", "")), re.I):
+            invalid.append("verification_url")
+        try:
+            checked = date.fromisoformat(str(row.get("verified_at", "")))
+        except ValueError:
+            invalid.append("verified_at")
+        else:
+            if checked > date.today():
+                invalid.append("verified_at")
+        if not isinstance(row.get("metadata_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", row["metadata_sha256"]):
+            invalid.append("metadata_sha256")
+        uses = row.get("uses")
+        if not isinstance(uses, list) or not uses or any(
+            not isinstance(use, dict)
+            or not all(isinstance(use.get(k), str) and use[k].strip() for k in ("claim", "location"))
+            or use.get("support") not in ("direct", "partial", "background", "limiting")
+            for use in uses
+        ):
+            invalid.append("uses")
+        if invalid:
+            _issue(issues, "CITATION_EVIDENCE_MISSING", "请补核引文依据：" + ", ".join(invalid), key, "citation_ledger")
+    return issues
+
+
+def _reference_check(
+    root: Path, target: int, *, formal: bool
+) -> tuple[dict[str, Any], list[ValidationIssue]]:
+    """核对单文件稿件、BibTeX 条目及正式引文账本，数量只用于规划。"""
+    try:
+        from bibtexparser import loads
+        from bibtexparser.bibdatabase import UndefinedString
+        from bibtexparser.bparser import BibTexParser
+    except ImportError as exc:
+        raise PaperPluginError("CITATION_DEPENDENCY_MISSING", "请按插件 requirements.txt 安装 bibtexparser") from exc
+
+    issues: list[ValidationIssue] = []
+    bib = root / "ref.bib"
+    main = root / "main.tex"
+    summary: dict[str, Any] = {
+        "target_reference_count": target,
+        "checked": "ledger_consistency" if formal else "local_bibliography",
+    }
+    if not main.is_file() or not bib.is_file():
+        _issue(issues, "CITATION_SOURCE_MISSING", "引文核查需要 main.tex 和 ref.bib")
+        return summary, issues
+    try:
+        entries = loads(bib.read_text(encoding="utf-8-sig"),
+                        parser=BibTexParser(ignore_nonstandard_types=False, common_strings=True)).entries
+    except (UndefinedString, ValueError, KeyError) as exc:
+        _issue(issues, "CITATION_BIB_INVALID", f"无法解析 ref.bib：{exc}")
+    if issues:
+        return summary, issues
+    records: dict[str, dict[str, str]] = {}
+    hashes: dict[str, str] = {}
+    for entry in entries:
+        key = entry["ID"]
+        if key in records:
+            _issue(issues, "CITATION_DUPLICATE_KEY", "ref.bib 有重复引用键", key)
+        records[key] = entry
+        data = json.dumps(entry, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        hashes[key] = hashlib.sha256(data.encode("utf-8")).hexdigest()
+    tex = re.sub(r"(?<!\\)%[^\n]*", "", main.read_text(encoding="utf-8"))
+    groups = re.findall(
+        r"\\(?:cite(?:p|t|alp|alt|author|year|num)?|parencite|textcite|autocite|footcite|supercite)\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^{}]+)\}",
+        tex, flags=re.I,
+    )
+    cited = {k.strip() for group in groups for k in group.split(",") if k.strip()}
+    bbl = root / "main.bbl"
+    if bbl.is_file():
+        rendered = re.findall(r"\\(?:bibitem(?:\s*\[[^\]]*\])?|entry)\s*\{([^{}]+)\}", bbl.read_text(encoding="utf-8"))
+        if len(rendered) != len(set(rendered)):
+            _issue(issues, "CITATION_PRINTED_DUPLICATE", "编译后的文献表含重复键，请核对 main.bbl")
+        if set(rendered) != cited:
+            _issue(issues, "CITATION_PRINTED_MISMATCH", "正文与编译文献表差异：" + ", ".join(sorted(set(rendered) ^ cited)))
+    elif formal:
+        issues.append(ValidationIssue("CITATION_PRINTED_UNCHECKED", "缺少 main.bbl，请人工复核编译后的文献表", "warning"))
+    if re.search(r"\\nocite\s*\{", tex):
+        issues.append(ValidationIssue("CITATION_UNCITED", r"请核对 \nocite 引入的未引用条目，不计入正文引用数", "warning"))
+    if re.search(r"\\(?:include|input)\s*\{", tex):
+        issues.append(ValidationIssue("CITATION_SCOPE", "只统计 main.tex 内的直接引用，分文件稿件需核对各子文件", "warning"))
+    if formal and not cited:
+        _issue(issues, "CITATION_NONE", "未识别到正文引用，请核对实际入口及引用命令")
+    for key in sorted(cited - records.keys()):
+        _issue(issues, "CITATION_KEY_MISSING", "ref.bib 缺少正文引用", key)
+    work_keys: dict[str, str] = {}
+    titles: dict[str, str] = {}
+    for key in sorted(cited & records.keys()):
+        entry = records[key]
+        doi = _normalize_doi(entry.get("doi", ""))
+        if doi and not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi):
+            _issue(issues, "CITATION_DOI_FORMAT", "DOI 格式无效", key)
+        title = re.sub(r"[\W_]+", "", entry.get("title", "").casefold())
+        if not title:
+            _issue(issues, "CITATION_TITLE_MISSING", "缺少可供核对的题名", key)
+        if title in titles:
+            issues.append(ValidationIssue("CITATION_TITLE_MATCH", f"题名与 {titles[title]} 相同，请核对版本", "warning", key))
+        titles[title] = key
+        identity = doi or (title + "|" + entry.get("author", "").casefold() + "|" + entry.get("year", ""))
+        if identity in work_keys:
+            _issue(issues, "CITATION_DUPLICATE_WORK", f"与 {work_keys[identity]} 的 DOI 或题名、作者和年份相同", key)
+        work_keys[identity] = key
+    summary.update({
+        "distinct_cited_works": len(work_keys),
+        "without_doi": sorted(k for k in cited & records.keys() if not records[k].get("doi")),
+        "uncited_keys": sorted(records.keys() - cited),
+        "compiled_list_checked": bbl.is_file(),
+    })
+    if not formal:
+        summary["metadata_sha256"] = hashes
+        return summary, issues
+    path = root / ".paper-plugin" / "citation_ledger.jsonl"
+    if not path.is_file():
+        _issue(issues, "CITATION_LEDGER_MISSING", "缺少正式引文核验记录")
+        return summary, issues
+    try:
+        _validate_jsonl_stage(path, ("citation_id", "cite_key"))
+    except PaperPluginError as exc:
+        _issue(issues, "CITATION_LEDGER_INVALID", str(exc))
+    else:
+        rows = _read_jsonl_objects(path)
+        issues.extend(_citation_record_issues(rows))
+        ledger = {r["cite_key"]: r for r in rows if isinstance(r.get("cite_key"), str)}
+        for key in sorted(cited & records.keys()):
+            if key not in ledger:
+                _issue(issues, "CITATION_UNVERIFIED", "正文引用缺少核验记录", key)
+                continue
+            if hashes[key] != ledger[key].get("metadata_sha256"):
+                _issue(issues, "CITATION_RECORD_CHANGED", "BibTeX 条目与已核验版本不同，请复核", key)
+            url = str(ledger[key].get("verification_url", ""))
+            if re.match(r"https?://(?:dx\.)?doi\.org/", url, re.I):
+                if _normalize_doi(url) != _normalize_doi(records[key].get("doi", "")):
+                    _issue(issues, "CITATION_DOI_MISMATCH", "DOI 链接与文献条目不匹配", key)
+    return summary, issues
 
 
 def _audit_ledgers(
@@ -3561,6 +3770,10 @@ def audit_project(paper_root: Path, profile: str) -> AuditReport:
     issues.extend(_audit_required_artifacts(normalized_root))
     issues.extend(_audit_run_state_ready(normalized_root))
     issues.extend(_audit_ledgers(normalized_root, document))
+    references, citation_issues = _reference_check(
+        normalized_root, document.metadata.get("target_reference_count", DEFAULT_REFERENCE_COUNT), formal=True
+    )
+    issues.extend(citation_issues)
     validation = validate_paper_input(document, normalized_root, profile)
     for issue in validation.issues:
         if issue.severity == "error":
@@ -3625,7 +3838,7 @@ def audit_project(paper_root: Path, profile: str) -> AuditReport:
     issues.extend(_audit_latex_log(normalized_root))
     issues.extend(_audit_demo_markers(normalized_root))
     status = "blocked" if any(issue.severity == "error" for issue in issues) else "pass"
-    report = AuditReport(status=status, issues=issues)
+    report = AuditReport(status=status, issues=issues, references=references)
     _write_audit_report(report, normalized_root, "submission")
     if report.status == "pass":
         _write_audit_attestation(normalized_root)
@@ -3693,6 +3906,12 @@ def _build_argument_parser() -> argparse.ArgumentParser:
         help="方法制图阶段使用的可编辑图源",
     )
 
+    lookup_parser = subparsers.add_parser("lookup-doi", help="通过 Crossref 查询 DOI 元数据与更正撤稿线索")
+    lookup_parser.add_argument("dois", nargs="+", help="DOI 或 doi.org 链接")
+    references_parser = subparsers.add_parser("references", help="只读检查 main.tex 和 ref.bib 的引用一致性")
+    references_parser.add_argument("paper_root", type=Path)
+    references_parser.add_argument("--target", type=int, help="本次规划目标，默认采用项目设置或 30")
+    references_parser.add_argument("--ledger", action="store_true", help="核对正式引文账本和条目哈希")
     audit_parser = subparsers.add_parser("audit", help="独立审计论文项目")
     audit_parser.add_argument("paper_root", type=Path)
     audit_parser.add_argument(
@@ -3776,6 +3995,22 @@ def _run_command(arguments: argparse.Namespace) -> int:
         report = run_doctor(arguments.paper_root, arguments.stage, arguments.method_backend)
         _print_json(report.to_dict())
         return 3 if report.blocked else 0
+    if command == "lookup-doi":
+        records = _lookup_dois(arguments.dois)
+        _print_json({"records": records})
+        return 3 if any(item["status"] == "unresolved" for item in records) else 0
+    if command == "references":
+        root = arguments.paper_root.resolve()
+        protocol = root / "paper_input.md"
+        target = arguments.target
+        if target is None:
+            metadata = parse_paper_input(protocol).metadata if protocol.is_file() else {}
+            target = metadata.get("target_reference_count", DEFAULT_REFERENCE_COUNT)
+        if type(target) is not int or target <= 0:
+            raise PaperPluginError("INPUT_REFERENCE_COUNT_INVALID", "参考文献规划目标必须是正整数")
+        summary, issues = _reference_check(root, target, formal=arguments.ledger)
+        _print_json({**summary, "issues": [asdict(issue) for issue in issues]})
+        return 3 if any(issue.severity == "error" for issue in issues) else 0
     if command == "audit":
         report = audit_project(arguments.paper_root, arguments.profile)
         _print_json(report.to_dict())

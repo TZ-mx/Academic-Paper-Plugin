@@ -1,6 +1,6 @@
 ---
 name: song-paper
-description: Plan the scientific argument and write the requested sections in Mingxin Song’s engineering-paper style. Use for 论文框架、摘要、引言、相关工作、方法、实验分析、结论、论文改写. Coordinate chapter details with the plugin and apply its English editing rules.
+description: Plan the scientific argument and write the requested sections in Mingxin Song’s engineering-paper style. Use for 论文框架、摘要、引言、相关工作、方法、实验分析、结论、论文改写、参考文献筛选、补引用、核对 DOI 和 BibTeX. Coordinate chapter details with the plugin and apply its English editing rules.
 ---
 
 # Song Paper
@@ -44,7 +44,7 @@ Keep these checks in memory for local edits. In formal production reuse the stru
 - A section-by-section outline whose headings match the method pipeline and experiment logic.
 - A terminology ledger covering full names, abbreviations, notation, and first-use requirements.
 - A figure/table plan that states which results use LaTeX tables and which use Matlab-generated figures.
-- A citation plan matching the claims to relevant verified sources and venue requirements.
+- A [citation plan](references/citation-rules.md) for the whole paper. Start with 30 distinct works unless directed otherwise. Prefer relevant first- and second-tier journals and leading conferences. Verify publication identity and actual support before inserting a citation. Keep scoped edits local.
 - A consistency audit before finalizing a manuscript section.
 - A project asset map when a working directory is provided: main `.tex`, included section files, `ref.bib`, figure folders, original figure folders, and Matlab code folder.
 

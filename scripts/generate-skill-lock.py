@@ -21,22 +21,22 @@ SKILL_METADATA = {
         "license": "MIT",
     },
     "paper-intake": {
-        "version": "0.5.1",
+        "version": "0.7.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-orchestrator": {
-        "version": "0.6.0",
+        "version": "0.7.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "paper-auditor": {
-        "version": "0.5.1",
+        "version": "0.7.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "song-paper": {
-        "version": "2026.12.29",
+        "version": "2026.12.29.1",
         "source": "Mingxin Song personal skill",
         "license": "MIT",
     },

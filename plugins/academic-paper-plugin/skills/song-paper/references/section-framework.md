@@ -37,6 +37,8 @@ Read the challenges and contributions side by side. Every promised advance needs
 
 ## Related Work
 
+Use the manuscript-wide [reference policy](citation-rules.md). Reserve space for original methods, metrics, datasets and baselines cited later. Reuse each verified work where it contributes evidence. Do not allocate the whole target to this section.
+
 Choose the comparison axis that explains the design, such as output representation, measurement assumptions, supervision or deployment requirements. Introduce the axis through a technical observation. Organize subsections by approaches that solve the same subproblem.
 
 Within a paragraph, start with the technical principle. Cite specific studies at the claims they support. Then compare how their inputs, labels, outputs or evaluation protocols affect the task. End with the design implication when it advances the argument. Avoid a sequence of author names and disconnected summaries. Use a compact comparison table only when several verified dimensions are hard to follow in prose.

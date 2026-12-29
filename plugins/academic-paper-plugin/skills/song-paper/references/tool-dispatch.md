@@ -26,10 +26,8 @@ For every English passage apply the [English check](../../academic-anti-defensiv
 
 ## Citation Tasks
 
-- For citation discovery and claim support, apply [the citation rules](citation-rules.md).
-- Citation verification: use browser automation to visit Google Scholar at `https://scholar.google.com.hk/?hl=zh-CN`. If Google Scholar blocks access, verify through legitimate DOI, publisher, Crossref, DBLP, Semantic Scholar, arXiv, PubMed, or official venue pages instead.
-- Bibliography writing: update the working directory's `ref.bib`.
-- Use the verified venue limits and the author’s [citation preferences](citation-rules.md). Add sources for a claim, never to fill a quota.
+- Use the [shared citation rules](citation-rules.md) for discovery, ranking, source verification, claim support and the full-paper target. A general engineering search includes journals and conferences. Restrict by publisher family only on request.
+- Consult the actual bibliography and use the publisher or official proceedings to verify candidate records. Keep the current task scope. A bibliography check alone never starts a new paper.
 
 ## LaTeX Project Tasks
 
@@ -49,5 +47,5 @@ When the user gives a working directory:
 
 - If `scientific-writing` asks for mandatory graphical abstracts or mandatory AI-generated figures, ignore those requirements unless the user explicitly requests them.
 - If `nature-writing` suggests a structure that conflicts with the user's requested section order, keep the user's `song-paper` structure.
-- If any skill suggests citations that are older, low quality, unverifiable, or excessive in number, filter them using `citation-rules.md`.
+- Specialist examples of typical reference counts yield to the shared citation rules, including their exceptions for foundational work.
 - If any plotting skill suggests Python/R/AI-generated result figures, translate the final result-plot plan into Matlab code.

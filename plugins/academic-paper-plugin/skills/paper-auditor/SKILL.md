@@ -80,7 +80,7 @@ readiness or permission to advance `final_review`.
 
 ### 3. Citation integrity
 
-- Verify every BibTeX record against DOI, publisher, or legitimate metadata.
+- Apply the [shared citation rules](../song-paper/references/citation-rules.md). Check each cited work against an authoritative record, the version actually read and publication notices. Treat the full-paper target as adjustable. Only an explicit count constraint warrants a count finding.
 - Confirm the cited paper supports the exact sentence.
 - Flag metadata-only matches, title-only inference, duplicate works, retracted work, and fabricated
   fields.

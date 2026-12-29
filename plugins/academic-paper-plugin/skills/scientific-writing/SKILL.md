@@ -9,7 +9,7 @@ metadata:
 
 # Scientific Writing
 
-In Academic Paper Plugin, use this skill for scientific expression and reporting standards. For manuscript drafting or editing, follow the [LaTeX entry and scope rules](../song-paper/SKILL.md#first-action-for-manuscript-writing) first, including single-section work. Keep the selected master and edit the requested LaTeX in place. For advice or a text-only response, respect that scope.
+In Academic Paper Plugin, use this skill for scientific expression and reporting standards. For manuscript drafting or editing, follow the [LaTeX entry and scope rules](../song-paper/SKILL.md#first-action-for-manuscript-writing) first, including single-section work. Keep the selected master and edit the requested LaTeX in place. For advice or a text-only response, respect that scope. Under Song Paper, use the author’s section structure and requested output. For English manuscript prose, apply the [English editing rules](../academic-anti-defensive-writing/SKILL.md) once to changed text. If the parent skill performs that check, return the edited text to it. Keep the workflow in the original scope.
 
 
 ## Scope
@@ -606,4 +606,3 @@ This skill includes LaTeX style packages and templates for professional report f
 **For venue-specific writing styles** (tone, voice, abstract format, reviewer expectations), see the **venue-templates** skill which provides comprehensive style guides for Nature/Science, Cell Press, medical journals, ML conferences, and CS conferences.
 
 Load these references as needed when working on specific aspects of scientific writing.
-

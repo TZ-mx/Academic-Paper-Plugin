@@ -2,13 +2,13 @@
 
 ## Design the result sequence
 
-Start with the experimental setup. Introduce the dataset and its recording or collection conditions, key training settings, splits, and metrics. In the SDMoRe layout, one short coverage table identifies scenes and participants and a second table lists key reproducibility settings. Use a scenario plate when authentic views clarify the setup. Reuse the corresponding Method reference for preprocessing details.
+Start with the experimental setup. Introduce the dataset and its recording or collection conditions, key training settings, splits, and metrics. For sensing studies, use a compact coverage table when the subject or scene distribution matters. Give key settings in a separate table only when it improves readability. Use a scenario plate when authentic views clarify the setup. Reuse the corresponding Method reference for preprocessing details.
 
 Order the studies to match the contributions. A useful sequence is the main comparison with complexity where relevant, transfer or robustness, sensitivity, strategy comparisons, and ablation. Choose studies that validate claims or design choices. For each study, write three parts in order:
 
 1. State the question, dataset, split, comparison, controlled factors, and relevant metrics.
 2. State the main result and point to the table or figure. Report the comparisons needed for the claim.
-3. Explain a plausible mechanism supported by the method and the observed pattern. Qualify interpretations when the experiment measures an association.
+3. Explain a supported mechanism or the practical meaning of the observed difference. Use a qualified interpretation for an association. Report the finding directly if the evidence leaves its cause open.
 
 Place qualitative comparisons with the quantitative results for the same protocol. Use the same methods, order, conditions, and canonical names across paired figures when the comparison supports them. Captions identify the scenario, metric direction and scale, uncertainty, or sampling rule needed to read the artifact.
 

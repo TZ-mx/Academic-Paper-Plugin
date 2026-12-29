@@ -43,15 +43,16 @@ Studio 不要求用户安装 Codex 或 Claude Code，但它仍复用本仓库定
 第一阶段两种形态可以独立安装在同一台学生电脑上；API Key、模型配置和项目数据分别保存在
 各自的本地边界内，不会因为安装插件就共享明文凭据。
 
-插件内置 12 个 Skill：
+插件内置 13 个 Skill。
 
 | Skill | 职责 |
 | --- | --- |
 | `paper-intake` | 生成、校验和锁定 `paper_input.md` |
 | `experiment-readiness-review` | 从审稿人视角评估最低、推荐和可选补实验，并记录作者决策 |
-| `paper-orchestrator` | 控制完整生命周期、阶段状态和硬门禁 |
+| `paper-orchestrator` | 统筹论文和实验规划、阶段状态与证据检查 |
 | `paper-auditor` | 独立审计主张、数值、引用、图表和 LaTeX |
-| `song-paper` | 个人论文框架、章节逻辑和专业工具调度 |
+| [song-paper](plugins/academic-paper-plugin/skills/song-paper/SKILL.md) | 作者的章节结构、论证、术语和最终行文 |
+| [academic-anti-defensive-writing](plugins/academic-paper-plugin/skills/academic-anti-defensive-writing/SKILL.md) | 英文去冗余辩解、保留科学限定、复核证据与语气 |
 | [`method-system-figure`](plugins/academic-paper-plugin/skills/method-system-figure/SKILL.md) | 从代码或实验步骤绘制方法系统图，并把阶段和模块对应到正文标题 |
 | `nature-writing` | Nature 风格章节结构和论证 |
 | `scientific-writing` | 科学写作和报告规范 |
@@ -65,18 +66,34 @@ Nature 系列 Skill 来自
 许可打包了运行所需子集；`scientific-writing` 的来源和许可见
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
+## 论文规划与英文表达
+
+先区分规划、撰写、润色和投稿审计。仅规划时依据[实验规划规则](plugins/academic-paper-plugin/skills/paper-orchestrator/references/experiment-planning.md)，把每个挑战对应到设计、对照、指标、证据和章节。区分已有证据、可复用结果与确需补充的实验。不会因咨询而启动训练或创建论文工程。
+
+主笔遵循[分章写作指南](plugins/academic-paper-plugin/skills/song-paper/references/section-framework.md)。摘要依次交代背景、挑战、方法、实测结果和结论。引言用挑战引出贡献，相关工作按技术差异组织，方法沿图讲清输入输出，实验先写条件再解释结果，结论回到最初问题。英文段落写成或修改后检查一次，避免提前替审稿人提问、重复限定或夸大结论。技术否定、反例和影响结论的条件要保留。
+
+```text
+$paper-orchestrator 只规划论文和对照实验，指出哪些已有结果能直接复用。
+$song-paper 参考我已有的论文风格，根据项目结果写英文摘要和引言。
+$academic-anti-defensive-writing 只检查英文防御性表达，给出原句位置和建议，不修改文件。
+$academic-anti-defensive-writing 直接润色现有英文稿并重新编译，保留数值、引用及科学含义。
+```
+
 ## 工作流
 
 ```mermaid
 flowchart TD
-    A["写作请求"] --> B["确认论文目录，优先沿用指定位置"]
+    A["用户请求"] -->|仅规划| P["核对主张、证据、对照和成本，交付规划"]
+    A -->|写作或修订| B["确认论文目录，优先沿用指定位置"]
     B --> C["prepare 导入模板或复用已有 LaTeX"]
     C --> D["核对材料、实测结果和引文"]
     D -->|指定章节| E["在原稿中只写指定内容并检查"]
     D -->|开始写作| F["第一批合写题目和摘要、引言、相关工作"]
     F --> G["核验方法图，单独写方法"]
     G --> H["写实验、讨论与结论，回查摘要"]
-    H --> I["编译、独立审稿、修订与复核"]
+    H --> J["检查英文表达与实测证据"]
+    E --> K["核对改动范围和英文措辞后交付"]
+    J --> I["编译、独立审稿、修订与复核"]
 ```
 
 一般的首次起草先完成第一批。明确要求全文时继续完成后续章节。尚无实测结果时，摘要暂不写量化结论。局部修改不要求填写事实协议。正式流程的证据、状态与审计记录单独保存，正文只在 LaTeX 工程中维护。

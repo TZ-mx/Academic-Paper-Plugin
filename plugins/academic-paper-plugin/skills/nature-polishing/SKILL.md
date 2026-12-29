@@ -1,11 +1,11 @@
 ---
 name: nature-polishing
-description: Polish, translate, or tighten existing academic prose while preserving facts, terminology, and evidence boundaries. Use for 论文润色、学术翻译、正文精简, or manuscript LaTeX layout fixes. Use nature-writing when the main task is drafting new sections or rebuilding the manuscript argument.
+description: Polish, translate, or tighten existing academic prose while preserving facts, terminology, and evidence boundaries. Use for 论文润色、学术翻译、正文精简, or manuscript LaTeX layout fixes. Use song-paper for drafting sections and rebuilding the manuscript argument.
 ---
 
 # Nature-Style Academic Polishing — Router
 
-In Academic Paper Plugin, use this skill for language or layout edits. For manuscript drafting or editing, follow the [LaTeX entry and scope rules](../song-paper/SKILL.md#first-action-for-manuscript-writing) first, including single-section work. Keep the selected master and edit the requested LaTeX in place. For advice or a text-only response, respect that scope.
+In Academic Paper Plugin, use this skill for language or layout edits. For manuscript drafting or editing, follow the [LaTeX entry and scope rules](../song-paper/SKILL.md#first-action-for-manuscript-writing) first, including single-section work. Keep the selected master and edit the requested LaTeX in place. For advice or a text-only response, respect that scope. Under Song Paper, use the author’s section structure and requested output. For English manuscript prose, apply the [English editing rules](../academic-anti-defensive-writing/SKILL.md) once to changed text. If the parent skill performs that check, return the edited text to it. Keep the workflow in the original scope. For integrated edits, keep terminology and routing checks internal unless the author requests them or a scientific ambiguity needs a decision.
 
 
 ## Routing protocol
@@ -30,7 +30,7 @@ For each axis in the manifest, decide the value using the manifest's `detect:` h
   Communications and `nat-mach-intell` for Nature Machine Intelligence (NMI).
   Do not route another Nature Portfolio title through flagship Nature rules.
 
-State the detected axis values in one short line to the user before proceeding, so they can correct you cheaply. This is a progress update, not an approval gate; continue unless a necessary decision remains unresolved.
+For standalone specialist work, mention the detected type, language and section when that helps resolve ambiguity. For work inside Song Paper, reuse its choices.
 
 ### 3. Load the matching fragments
 

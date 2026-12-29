@@ -1,6 +1,8 @@
 # Output format (writing)
 
-Default output:
+For Academic Paper Plugin file work, write into the selected LaTeX manuscript. Keep outlines, reasoning and terminology records internal or in existing formal records. Return the changed scope, checks and any material gaps. For a requested passage or a planning-only reply follow the author's format.
+
+Default standalone output:
 
 1. `Draft:` — the requested prose.
 2. `Section outline:` — `3-7` compact bullets when the task involves a full section.

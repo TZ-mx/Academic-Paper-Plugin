@@ -9,8 +9,8 @@
     {
       "name": "academic-paper-plugin",
       "source": "./plugins/academic-paper-plugin",
-      "description": "Start any manuscript or section in LaTeX. Draft the opening together, then Method separately, followed by experiments and conclusion. Verify evidence and review the compiled paper.",
-      "version": "0.5.0",
+      "description": "Plan studies from project evidence, write engineering papers in LaTeX with Song Paper and edit scientific English while preserving quantitative findings and scope.",
+      "version": "0.6.0",
       "category": "productivity"
     }
   ]

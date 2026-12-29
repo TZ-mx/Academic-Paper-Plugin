@@ -3,12 +3,20 @@
   "hash_algorithm": "sha256(path\\0normalized-content\\0)",
   "skills": [
     {
-      "name": "experiment-readiness-review",
-      "version": "0.3.0",
+      "name": "academic-anti-defensive-writing",
+      "version": "1.0.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
       "file_count": 3,
-      "sha256": "d86b317440eb82a388b8f6c0306b5d58a3ceb34f7ffcbe0de51d556a101e6398"
+      "sha256": "fddc44c0fad1271cdf1b8000914af84d3cf222ec7e1e46f2b5a958b52b60d58c"
+    },
+    {
+      "name": "experiment-readiness-review",
+      "version": "0.6.0",
+      "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
+      "license": "MIT",
+      "file_count": 3,
+      "sha256": "96b40f75f2cf0f52e2c9d15bb2faf159e1cf1f719c14a9d602d687850eb76ca2"
     },
     {
       "name": "method-system-figure",
@@ -36,11 +44,11 @@
     },
     {
       "name": "nature-polishing",
-      "version": "6.6.0",
+      "version": "6.6.0+paper.6",
       "source": "https://github.com/Yuan1z0825/nature-skills",
       "license": "Apache-2.0",
       "file_count": 31,
-      "sha256": "73dc4a2190cdc65144494911d6650ef26dc605b111d9c92f7d51469ddff86d94"
+      "sha256": "f0b953de7abe3d2b8df7d00b1f10e30286b6958cd268c7bf0b641718c0c77e69"
     },
     {
       "name": "nature-reviewer",
@@ -52,11 +60,11 @@
     },
     {
       "name": "nature-writing",
-      "version": "1.5.0",
+      "version": "1.5.0+paper.6",
       "source": "https://github.com/Yuan1z0825/nature-skills",
       "license": "Apache-2.0",
       "file_count": 74,
-      "sha256": "329f93974fb8ff1dd16bef216b7a28c4995d5e71bd7eacc34afcf3d0caf638a4"
+      "sha256": "263df96241e523dcc55f3f86e874c958187ab49bae3fad749615a0fba59cd6de"
     },
     {
       "name": "paper-auditor",
@@ -76,27 +84,27 @@
     },
     {
       "name": "paper-orchestrator",
-      "version": "0.5.1",
+      "version": "0.6.0",
       "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
       "license": "MIT",
-      "file_count": 3,
-      "sha256": "ef16d75e7a624bc11237a959450153a22aa2e123857a18e8b395ca516c86517f"
+      "file_count": 4,
+      "sha256": "3684778d7112ba96c4a2abdd3b7f12874633e9c1957c59fe3f64b0037044565d"
     },
     {
       "name": "scientific-writing",
-      "version": "2026.12.25",
+      "version": "2026.12.29",
       "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
       "license": "MIT",
       "file_count": 10,
-      "sha256": "4590502e8d8f37dab7bcfd585b8e0767470f513a0d9953cc9374af8bc6f26172"
+      "sha256": "72354aa1cb2d2203324627a56f07d45e055d17116ca49611a38532d166038bd3"
     },
     {
       "name": "song-paper",
-      "version": "2026.12.25",
+      "version": "2026.12.29",
       "source": "Mingxin Song personal skill",
       "license": "MIT",
       "file_count": 11,
-      "sha256": "4b51ab8c504b73b2b564e96c46a85a41edec4bf255c341c9d637eb08c81b7d29"
+      "sha256": "490f04bd5a9a1820148a92715a1cd588ea235b0009e79cf75ef13107fa7d825e"
     }
   ]
 }

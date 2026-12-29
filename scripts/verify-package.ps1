@@ -27,6 +27,7 @@ $expectedSkills = @(
     "paper-auditor",
     "method-system-figure",
     "song-paper",
+    "academic-anti-defensive-writing",
     "nature-writing",
     "scientific-writing",
     "nature-citation",

@@ -1,7 +1,7 @@
 {
   "name": "academic-paper-plugin",
-  "version": "0.5.0",
-  "description": "Start any manuscript or section in LaTeX. Draft the opening together, then Method separately, followed by experiments and conclusion. Verify evidence and review the compiled paper.",
+  "version": "0.6.0",
+  "description": "Plan studies from project evidence, write engineering papers in LaTeX with Song Paper and edit scientific English while preserving quantitative findings and scope.",
   "author": {
     "name": "Mingxin Song",
     "url": "https://github.com/TZ-mx"
@@ -19,8 +19,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Academic Paper Plugin",
-    "shortDescription": "Draft directly in the selected LaTeX template.",
-    "longDescription": "Start any manuscript or section in LaTeX. Draft the opening together, then Method separately, followed by experiments and conclusion. Verify evidence and review the compiled paper.",
+    "shortDescription": "Plan experiments, write papers and refine English.",
+    "longDescription": "Plan studies from project evidence, write engineering papers in LaTeX with Song Paper and edit scientific English while preserving quantitative findings and scope.",
     "developerName": "Mingxin Song",
     "category": "Productivity",
     "capabilities": [
@@ -29,9 +29,9 @@
     ],
     "websiteURL": "https://github.com/TZ-mx/Academic-Paper-Plugin",
     "defaultPrompt": [
-      "先确认目录，直接在内置 LaTeX 模板中写题目、摘要、引言和相关工作。",
-      "复用当前 LaTeX 稿件，根据代码和方法图单独撰写方法章节。",
-      "核对实测结果，在当前 LaTeX 稿件中完成实验和结论，复查摘要。"
+      "先核对项目材料，为每项贡献规划可验证的对照实验和章节安排。",
+      "按我的写法起草英文摘要、引言和相关工作，说明挑战、方法、结果与结论。",
+      "在现有 LaTeX 中润色英文，删去多余辩解，保留实验范围、反例与数据。"
     ],
     "brandColor": "#315C8C"
   }

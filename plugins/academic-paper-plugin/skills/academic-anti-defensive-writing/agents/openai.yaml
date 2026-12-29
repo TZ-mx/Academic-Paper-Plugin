@@ -1,0 +1,4 @@
+interface:
+  display_name: "Academic English Editing"
+  short_description: "Edit defensive prose while preserving scientific findings"
+  default_prompt: "Use $academic-anti-defensive-writing to edit the English prose in this manuscript while preserving the evidence, scope and terminology."

@@ -1,6 +1,8 @@
 # Output format
 
-Default output:
+For Academic Paper Plugin file edits, write the polished text directly into the selected manuscript and give a brief change and verification summary. Keep editing notes and audits internal unless requested. For a text-only answer follow the requested format.
+
+Default standalone output:
 
 1. The polished text as plain prose, not in a code block.
 2. `Revision notes:` with `3-5` short bullets on the major structural and stylistic changes.

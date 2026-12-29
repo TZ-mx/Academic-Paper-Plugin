@@ -4,8 +4,8 @@ When the source notes are already in English, default to standard scientific-Eng
 
 ## Sentence rules
 
-- Aim for `10-30` word sentences in drafts.
-- One main proposition per sentence; split if the sentence carries two.
+- Vary length with the reasoning. Keep the qualification attached to the fact it governs. Avoid arbitrary sentence-length quotas.
+- State a clear main proposition. Keep dependent steps together when separating them would obscure the mechanism.
 - Prefer subject-verb-object order. Avoid stacked prepositional chains.
 - Avoid em dashes as prose punctuation in drafts unless the user explicitly asks. Use commas, parentheses, or short sentences.
 

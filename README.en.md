@@ -4,9 +4,15 @@
 
 Start with a project folder, Markdown notes, results, or any combination. The plugin reads the supplied materials and asks focused questions about missing or conflicting evidence. It prepares `paper_input.md` for you. The orchestrator controls workflow state. `song-paper` owns the writing. It shares a heading, symbol and data-flow map with `method-system-figure`. A preview request can end with a static figure.
 
-It bundles twelve skills, including a code-grounded method diagram workflow, experiment-readiness
+It bundles thirteen skills, including a code-grounded method diagram workflow, experiment-readiness
 review, lifecycle orchestration, independent audit, scientific writing, and citation verification.
 Visio Scientific Illustrator is installed separately when Visio is selected.
+
+## Planning, writing and editing
+
+Use the [experiment planner](plugins/academic-paper-plugin/skills/paper-orchestrator/references/experiment-planning.md) to match each contribution to a comparison, an outcome and a section. A planning request ends with the plan. Existing results, new analyses and proposed runs stay distinct.
+
+[Song Paper](plugins/academic-paper-plugin/skills/song-paper/references/section-framework.md) owns the argument and chapter structure. Its abstract moves from background and challenge to approach, findings and conclusion. [Academic English Editing](plugins/academic-paper-plugin/skills/academic-anti-defensive-writing/SKILL.md) checks the changed passages for unnecessary disclaimers, stacked hedges and overclaims. It keeps scientific uncertainty, counterexamples and the conditions needed to interpret a result. Request an audit for findings only or an edit for direct revision in the original LaTeX file.
 
 ## Requirements
 

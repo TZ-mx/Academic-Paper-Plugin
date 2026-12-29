@@ -1,12 +1,22 @@
 ---
 name: paper-orchestrator
-description: Coordinate LaTeX paper writing from a folder, notes or results, including a first partial draft. Use for 开始写论文、先写摘要或引言、继续论文、按阶段写全文. Prepare the manuscript and coordinate song-paper, evidence and review.
+description: Plan a paper and its experiments from a project, notes or results, coordinate Song Paper and specialists, and manage formal LaTeX production. Use for 论文整体规划、实验设计、实验结果与章节对应、开始或继续论文、全文统筹.
 ---
 
 # Paper Orchestrator
 
-Control when each paper stage may run. Delegate domain writing to `song-paper`; do not invent
-independent manuscript rules.
+Own the project scope, evidence, experiment design, stage order and handoffs. [Song Paper](../song-paper/SKILL.md) owns the argument, structure inside each section and author voice. Call specialists for a defined question only. Reuse their results without sending the task back through intake.
+
+## Choose the route first
+
+| Request | Action and stopping point |
+| --- | --- |
+| Plan a paper, design experiments or assess existing results | Read available evidence and use the [experiment planner](references/experiment-planning.md). Map each contribution to its strongest test and section. Return the requested plan or assessment. No template creation, protocol lock, manuscript edits or runs unless requested. |
+| Edit or polish an existing paper, including a language-only pass across all sections | Use the existing entry and Song Paper's [dispatch rules](../song-paper/references/tool-dispatch.md). Preserve science, verify edits and stop. No new experiment review or resubmission workflow. |
+| Start drafting from materials | Review the study questions, resolve material conflicts, then write the requested scope. For an open-ended start, stop after the opening batch. |
+| Full production or formal submission | Apply the locked workflow below. Resolve the evidence design before confirming the input. Use the existing state for ongoing projects. |
+
+For a mixed request, start with the shared evidence. Keep new proposals separate from results. Ask once about a missing item only when it affects the requested decision and cannot be resolved from the project. Respect a decision to close experimentation.
 
 ## First action for manuscript writing
 
@@ -26,8 +36,7 @@ For a general request to begin writing, complete the **opening batch** together 
 
 ## Required reference
 
-Read [references/stage-contracts.md](references/stage-contracts.md) before starting, resuming, or
-advancing a paper lifecycle.
+Read [stage contracts](references/stage-contracts.md) before starting, resuming or advancing a formal lifecycle. Use the [experiment planner](references/experiment-planning.md) for an initial study design or a material change to a contribution, comparator, data split or evaluation protocol.
 
 ## Start or resume
 
@@ -39,7 +48,7 @@ python "<resolved-plugin-root>/scripts/paper_plugin.py" inventory "<folder-or-fi
 ```
 
 3. For a full project with new evidence, a missing protocol or an unlocked protocol, call [paper-intake](../paper-intake/SKILL.md) **before** draft validation or status. Ask focused questions about missing or contradictory facts in the user's language. State the affected claim or figure and the smallest useful file or decision. Continue independent preparation. Route unanswered questions back to intake when the author responds.
-4. For a scoped preview or local edit, use only the relevant evidence and [song-paper](../song-paper/SKILL.md) rules. Keep the work provisional if unlocked. A preview request alone never starts full production, runs a submission audit, or advances formal state.
+4. For a scoped preview or local edit, use only the relevant evidence and [song-paper](../song-paper/SKILL.md) rules. Do not advance formal submission status. No new approval or watermark is needed for an edit of verified material. A preview request alone never starts full production, runs a submission audit, or advances formal state.
 5. For a full workflow, check eligibility and planning validation at intake. Call experiment-readiness-review for missing experiment decisions. Obtain explicit confirmation before locking. For existing projects check the lock, its canonical hash and run-state file before resuming. If the state is absent, use the documented lock procedure to initialize it with confirmation.
 6. With a locked input and initialized state run the following commands. Inspect changed external paths, changed components and stage status. Reconcile changed facts through intake before continuing. If blocked, ask for the missing evidence or decision. Report tool errors separately.
 
@@ -55,6 +64,10 @@ Use the recorded state to resume. Never reconstruct passed stages from chat hist
 
 For a non-IEEE submission, use the official venue package. If migration is needed, preserve the original, transfer approved text once and recheck the layout. Remove `NON-SUBMISSION PLACEHOLDER` and every instructional example before delivery.
 
+## Planning handoff
+
+For each central question, agree on the tested condition, observed quantity, comparison, independent unit and strongest supportable conclusion. Connect these to the corresponding challenge, mechanism, study and artifact in the existing story and section contracts. For incomplete evidence, distinguish a missing result file from a genuine experimental gap. Use the readiness skill for formal gap decisions. For a planning request alone, give a ranked set of essential and optional comparisons with the reason and cost of each. Never use an imagined result to plan an assertion.
+
 ## Controller priority
 
 Apply rules in this order:
@@ -66,20 +79,13 @@ Apply rules in this order:
 
 For Method use the [shared figure and writing workflow](../song-paper/references/section-framework.md#method). The orchestrator schedules work. It does not impose a second writing style.
 
-Use bundled specialists:
+## Specialist handoffs
 
-- `experiment-readiness-review` for contribution-to-experiment coverage and author-confirmed
-  supplement experiments;
-- [method-system-figure](../method-system-figure/SKILL.md) for the code-grounded overview and
-  optional detail figure that determine the Method headings;
-- `nature-writing` or `scientific-writing` for language and argument assistance under `song-paper`;
-- `nature-citation` only when the author explicitly selects Nature/CNS source restrictions;
-  otherwise use domain- and venue-appropriate publisher/DOI sources and write the same citation
-  ledger contract;
-- `nature-polishing` for final academic language and LaTeX layout refinement;
-- `nature-figure` for scientific visual evidence planning within the MATLAB output requirement;
-- `nature-reviewer` for three mutually blind perspectives adapted to the target venue when a panel is requested;
-- `paper-auditor` as the final independent evidence and artifact gate.
+Use [Song Paper's dispatch rules](../song-paper/references/tool-dispatch.md) for drafting, specialist language help, Method diagrams and evidence presentation. The orchestrator adds three decisions.
+
+- Ask experiment-readiness-review to evaluate the coverage of proposed contributions and record author-confirmed supplement experiments for formal production.
+- For new or changed English passages, Song Paper applies [academic-anti-defensive-writing](../academic-anti-defensive-writing/SKILL.md) once after the wording is settled. A language check changes neither the protocol nor the stage sequence.
+- Route a requested panel to nature-reviewer using the specified number and venue. Use paper-auditor for final independent verification. Keep private review findings separate from reader-facing text.
 
 ## Fixed execution order
 
@@ -107,13 +113,13 @@ Never mark a stage passed before its output exists and its gate has been checked
 
 ## Evidence and writing
 
-- Build evidence and claim ledgers before choosing contributions.
+- For formal production, build evidence and claim ledgers before choosing contributions. For a scoped edit, use the relevant evidence in memory.
 - Draw and review the Method figures from verified method modules, dimensions, code paths, or
   author-approved procedures. Then draft Method in the panel and module order.
 - Write Experiments from registered experiments and raw evidence in protocol, result, and
   interpretation order. Follow [the Section IV rules](../song-paper/references/experiment-and-figure-rules.md).
 - Verify each source in Related Work. Write the opening in the template and recheck it after experiments. Keep the conclusion within the verified results.
-- Keep every quantitative statement traceable to `CLM-*`, `EXP-*`, and `MET-*`.
+- Keep quantitative statements traceable to the original results. In formal production retain the corresponding claim, experiment and metric IDs.
 - Keep terminology, symbols, dataset names, method names, labels, and units consistent.
 
 ## Parallel Demo mode

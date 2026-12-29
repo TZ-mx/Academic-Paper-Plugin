@@ -1,35 +1,47 @@
 # Song Paper Section Framework
 
-## Global Structure
+## Start from the research question
 
-Use a top-down structure throughout the manuscript. Each major section starts with a short integrative paragraph that explains:
+This is the author’s engineering-paper default. Preserve the required venue structure and any existing section numbering. Read a supplied accepted paper for paragraph rhythm, choice of technical subjects and level of detail. Use its style only. Ground facts, methods, datasets and claims in the current work.
 
-1. What this section solves.
-2. Why this section is necessary for the paper's central claim.
-3. How the following subsections are organized.
+Before a new draft, connect each important question to its design decision, controlled comparison, measured outcome and implication. Use the [experiment planner](../../paper-orchestrator/references/experiment-planning.md) when the evidence design is open. For a language edit use the existing argument. A useful transition is the unresolved technical fact that motivates the next choice. Avoid a paragraph announcing topics when the heading and first sentence already do that job.
 
-Each subsection also starts with a short general statement before technical details.
+## Title and index terms
 
-## Title, Abstract, and Introduction
+Name the output or decision, the source signal and the distinctive mechanism if useful. Keep the intended operating condition when it changes the task. Prefer a short, searchable technical title. An acronym earns space when it helps readers track the contribution. Choose index terms for the task, sensing modality, main method and relevant setting. Check them against the abstract and formal nomenclature.
 
-Use `nature-writing` for title, abstract, and introduction drafting, while enforcing these requirements:
+## Abstract
 
-- Title should expose the task, method nature, and main contribution without overclaiming.
-- Abstract should follow: background -> gap -> proposed method -> technical core -> dataset/experiment -> verified results when available -> contribution.
-- Introduction should follow: broad application background -> current technical routes -> limitations -> specific research gap -> proposed method -> contributions -> paper organization.
-- Contributions should be concrete, countable, and aligned with later method/experiment sections.
-- Avoid claims in the introduction that are not validated in experiments.
+Use the following five moves in this order for a complete research abstract. Combine or split sentences to match the information the reader needs. Use a single coherent paragraph unless the venue requests headings.
+
+1. **Background.** Begin with the concrete application and what must be measured, estimated or recognized. Prefer a technical fact over broad claims about popularity.
+2. **Challenge.** Identify the obstacle, why it affects the output and which operating condition makes it important. A sentence may combine the motivation and the obstacle.
+3. **Method.** Introduce the named approach at the point where the reader needs it. “To address this issue, this paper proposes …” works when the antecedent is clear. Explain how the decisive operation addresses the obstacle. In a multistage system identify the handoff. Keep layer inventories in Method.
+4. **Evidence.** Give the evaluation setting and the decisive measured result with units and a meaningful comparator or condition. Name calibration, data access or latency when essential to interpretation. Preserve an important exception when it qualifies the headline. Choose evidence that answers the challenge, not a list of all metrics.
+5. **Conclusion.** Close with what the result means for the specific engineering task. If the best-supported takeaway is a condition under which one design is preferable, state that condition. Avoid a second method summary, a generic promise of impact or an unsupported deployment claim.
+
+Check the abstract independently of the main text. Define abbreviations again at first use in the body where the venue requires it. Define needed abbreviations, honor the verified word limit, and ensure the last sentence answers the opening problem. The opening draft can leave pending findings out. Reconcile every abstract result with the final tables and the conclusion. Include a resource statement only for a verified release when relevant.
+
+## Introduction
+
+Build the argument from application to research question. Adjacent moves may share a paragraph.
+
+- **Operating need.** Identify the user, system or measurement constraint and its consequence. Explain why this sensing modality or technical route is suitable in that setting.
+- **Existing solutions.** Introduce representative approaches by the information they exploit. Give credit for what each achieves. Keep the detailed comparison for Related Work.
+- **Unresolved challenges.** Derive the specific gap from the signal, assumptions or observed failure. Explain what becomes ambiguous, costly or inaccurate and why a simple alternative is insufficient. Name the affected quantity.
+- **Approach.** Introduce the proposed system and connect each central challenge to a design choice. Explain the mechanism at a level that motivates the later equations. Mention essential supervision and inputs. Avoid an inventory of blocks.
+- **Contributions.** Where appropriate use a short numbered list. Each item states one technical advance, the problem it addresses and how readers can evaluate it. Make a dataset contribution only when its construction or verified availability is part of the work. Treat performance as evidence attached to a contribution.
+- **Navigation.** Use a compact roadmap when customary in the author’s IEEE papers and helpful for the structure. Check all section references after layout.
+
+Read the challenges and contributions side by side. Every promised advance needs a destination in the paper. Drop repeated motivation before cutting a material experimental condition.
 
 ## Related Work
 
-Use a general-to-specific structure:
+Choose the comparison axis that explains the design, such as output representation, measurement assumptions, supervision or deployment requirements. Introduce the axis through a technical observation. Organize subsections by approaches that solve the same subproblem.
 
-- First paragraph: briefly introduce the research area, explain the classification logic, and state how this section supports the paper's problem definition.
-- Subsequent paragraphs: organize by methodology, signal type, task, scenario, or limitation. Choose the taxonomy that best supports the proposed method.
-- End with a gap paragraph that connects directly to the method section. This paragraph must explain why the proposed design is needed.
-- Avoid generic meta-review phrasing such as "the literature", "in the sensing literature", "existing research can be divided into", or "the first stream". Prefer claim-first academic prose: state the technical trend or design lesson first, then cite representative papers as evidence.
+Within a paragraph, start with the technical principle. Cite specific studies at the claims they support. Then compare how their inputs, labels, outputs or evaluation protocols affect the task. End with the design implication when it advances the argument. Avoid a sequence of author names and disconnected summaries. Use a compact comparison table only when several verified dimensions are hard to follow in prose.
 
-Use `nature-writing` or `scientific-writing` for prose generation, but keep the taxonomy and gap logic from this skill.
+Separate original published systems, public implementations and adaptations under a shared framework. Use the source's terminology and credit prior capabilities. Mark an unreported property as unreported. Define the remaining gap as a precise question under named conditions. Close with the design requirement that opens Method. Check priority claims against the closest verified work.
 
 ## Method
 
@@ -66,12 +78,25 @@ Method writing style:
 
 ## Experiments
 
-Use [the experiment rules](experiment-and-figure-rules.md) to choose the study order and result forms. Open with setup, verified dataset coverage, key settings, and metric definitions. Write each study as protocol, result, and grounded interpretation. Integrate matched qualitative evidence with the same study's quantitative results. Keep the prose concise and connect each comparison to the method or claim it tests.
+Use the [experiment and figure rules](experiment-and-figure-rules.md) and the study order agreed with the orchestrator. Reuse the existing evidence and artifact records. Write the following components at the level needed for reproduction.
 
-## Limitations and Conclusion
+1. **Testbed and data.** Describe the equipment, deployment, acquisition, participants, coverage and ground truth. Explain unequal coverage, alignment or exclusions where they affect comparisons. State applicable ethics and consent facts with the verified scope.
+2. **Evaluation protocol.** Define what is held out, the unit of independence and how calibration, training, validation and test data are separated. Name information available at each step. Identify which estimates are averaged over samples, runs, subjects or environments.
+3. **Models and metrics.** Define comparable baselines, controlled budgets, implementation differences and key settings. Explain each main metric's relation to the task. Give equations for unfamiliar measures, including denominator, direction and edge cases. State operating assumptions behind any cost claim.
+4. **Main comparison.** State the question and setting. Give the most informative contrast with its reference and magnitude. Explain why the contrast matters. Use an adjacent qualitative example when it clarifies the metric. Leave the complete ranking in the table.
+5. **Further evidence.** Test the next unresolved claim. For transfer separate data access from generalization. For ablation state exactly what changed, what was held fixed and which outcome responds. For sensitivity identify the useful range and uncertainty. Include a robustness or cost study only if it answers a claim.
+6. **Interpretation.** Within each study move from protocol to observation to explanation. Label a plausible mechanism as such. When the cause is unknown explain the engineering consequence or the evidence needed to distinguish explanations. Report a counterexample where it changes the conclusion. Compare like quantities, schedules and populations.
 
-Use `nature-writing` or `scientific-writing` for prose, while enforcing:
+For integrated Results and Discussion, place the interpretation beside the evidence. Avoid another section that repeats the same comparisons.
 
-- Limitations should be honest, bounded, and connected to future work.
-- Do not introduce new unvalidated claims in the conclusion.
-- Conclusion should restate the problem, method, main quantitative findings, and practical meaning.
+## Discussion and limitations
+
+Start from the answer to the central question. Explain how the combined findings support or constrain the mechanism and relate to the closest prior work. Distinguish an observation from a proposed cause. Discuss deployment implications only under measured or explicitly stated assumptions. Identify the limitation that most changes how the result can be used, the particular inference it affects and, where useful, a concrete way to test it. Keep essential conditions with their claims. Use a separate discussion only when it contributes synthesis or the venue requires one.
+
+## Conclusion
+
+Return to the original engineering problem. Summarize the decisive design choice, the strongest verified comparison and its practical meaning in a compact paragraph. Keep the condition that changes the answer. Give a quantitative anchor when it improves recall. If relevant, end with one testable next step motivated by a specific result. Avoid a second abstract, a catalog of modules, generic promises or new results.
+
+## Final reading
+
+Read the title, abstract, last paragraph of the introduction, contribution list, main result captions and conclusion together. Check that each describes the same output, comparison family, access to labels, test population, metric and limitations. Apply the [English editing rules](../../academic-anti-defensive-writing/SKILL.md) to the affected text once. Keep the strongest sentence when two perform the same function.

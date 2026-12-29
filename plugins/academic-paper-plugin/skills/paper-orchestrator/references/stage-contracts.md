@@ -91,7 +91,7 @@ symbol, and unit has one canonical form and no unresolved collision.
 
 Output: a problem-gap-method-evidence-conclusion chain and final contribution candidates.
 
-Gate: no contribution exceeds its verified claims.
+Gate: each contribution maps to a question and its supporting comparison or analysis. Apply the [experiment planner](experiment-planning.md) to identify confounds, existing evidence and essential gaps. Reuse approved decisions.
 
 ### section_contracts
 
@@ -154,7 +154,7 @@ Work from verified results, limitations and scope. Introduce no unsupported clai
 
 Input: complete manuscript.
 
-Gate: language editing introduces no new fact, number, citation, or scope.
+Gate: apply the [English check](../../academic-anti-defensive-writing/SKILL.md) to revised English once. Match every result with its population, comparator, metric, uncertainty and conditions. Retain material exceptions. Reconcile the abstract, highlights, captions and conclusion. A language edit changes no scientific claim or citation.
 
 ### compliance
 

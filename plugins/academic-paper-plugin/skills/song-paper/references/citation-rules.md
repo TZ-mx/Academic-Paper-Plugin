@@ -20,7 +20,7 @@ Do not cite a paper that cannot be verified.
 
 ## Reference Selection
 
-Target count for a full paper: 30-38 references.
+For a full-length engineering paper, the author often uses 30–38 references. Treat this as a planning range. Follow the venue and include the sources needed to support the actual claims.
 
 Selection priority:
 

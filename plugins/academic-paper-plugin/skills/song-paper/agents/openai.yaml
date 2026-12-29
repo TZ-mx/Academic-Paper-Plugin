@@ -1,4 +1,4 @@
 interface:
   display_name: "Song Paper"
-  short_description: "Personal manuscript framework for Mingxin Song paper writing."
-  default_prompt: "请用 $song-paper 先确定论文目录，直接在 LaTeX 模板里完成指定章节。若未指定章节，先写题目、摘要、引言和相关工作。"
+  short_description: "Write engineering papers in the author’s scientific style"
+  default_prompt: "请用 $song-paper 按我的章节逻辑撰写指定部分，衔接实验依据并检查英文是否自然、准确。"

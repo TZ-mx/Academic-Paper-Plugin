@@ -5,13 +5,18 @@ from pathlib import Path
 
 
 SKILL_METADATA = {
+    "academic-anti-defensive-writing": {
+        "version": "1.0.0",
+        "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
+        "license": "MIT",
+    },
     "method-system-figure": {
         "version": "0.5.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
     "experiment-readiness-review": {
-        "version": "0.3.0",
+        "version": "0.6.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
@@ -21,7 +26,7 @@ SKILL_METADATA = {
         "license": "MIT",
     },
     "paper-orchestrator": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "source": "https://github.com/TZ-mx/Academic-Paper-Plugin",
         "license": "MIT",
     },
@@ -31,12 +36,12 @@ SKILL_METADATA = {
         "license": "MIT",
     },
     "song-paper": {
-        "version": "2026.12.25",
+        "version": "2026.12.29",
         "source": "Mingxin Song personal skill",
         "license": "MIT",
     },
     "nature-writing": {
-        "version": "1.5.0",
+        "version": "1.5.0+paper.6",
         "source": "https://github.com/Yuan1z0825/nature-skills",
         "license": "Apache-2.0",
     },
@@ -46,7 +51,7 @@ SKILL_METADATA = {
         "license": "Apache-2.0",
     },
     "nature-polishing": {
-        "version": "6.6.0",
+        "version": "6.6.0+paper.6",
         "source": "https://github.com/Yuan1z0825/nature-skills",
         "license": "Apache-2.0",
     },
@@ -61,7 +66,7 @@ SKILL_METADATA = {
         "license": "Apache-2.0",
     },
     "scientific-writing": {
-        "version": "2026.12.25",
+        "version": "2026.12.29",
         "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
         "license": "MIT",
     },

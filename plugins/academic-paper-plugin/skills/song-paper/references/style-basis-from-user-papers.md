@@ -4,16 +4,7 @@ This reference summarizes recurring style patterns observed from the user's prio
 
 ## Abstract Pattern
 
-The user's abstracts usually follow this chain:
-
-1. State the application domain and why the sensing/recognition problem matters.
-2. Identify limitations in existing methods or underexplored factors.
-3. Introduce the proposed method or framework.
-4. State the core technical components.
-5. Report key quantitative results.
-6. Mention public dataset availability when applicable.
-
-The style is direct, engineering-oriented, and result-backed. Avoid purely promotional wording.
+Use the [five moves](section-framework.md#abstract). The author's sensing papers typically open with an engineering application, pinpoint the measurement or deployment problem, introduce a concrete solution and tie the operating conditions to a quantitative finding. In a comparison paper, the final sentence can identify which approach suits each setting. In a system paper, it can relate task performance to the measured deployment constraint.
 
 ## Introduction Pattern
 
@@ -38,7 +29,7 @@ Contribution bullets should be concrete:
 - Clarification of relationships among signal features, scenarios, or performance.
 - Quantitative performance, robustness, deployment, or efficiency evidence.
 
-Each contribution must map to a method subsection and an experiment subsection.
+Map each contribution to a method, experiment, analysis or verified resource that establishes it. Use the author’s own examples for voice, without transferring a study design or a scientific claim from another paper.
 
 ## Section Structure Pattern
 
@@ -59,7 +50,7 @@ Preferred style:
 
 - Clear technical claims.
 - Moderate sentence length.
-- Frequent use of "To address this issue...", "Specifically...", "Experimental results demonstrate...".
+- Use familiar transitions such as “To address this issue” at a genuine change of direction. Prefer a concrete subject and verb when the link is already clear. Vary rhythm and sentence lengths without varying established names.
 - Quantitative results appear close to the claims they support.
 - Practical constraints such as cost, deployment complexity, privacy, robustness, and real-world scenarios are emphasized.
 
